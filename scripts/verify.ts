@@ -534,6 +534,13 @@ test('the picker\u2019s own MIME type wins when it gives one', () => {
   assert.equal(fileFromUri('file:///tmp/x.heic', 'image/heic').type, 'image/heic');
 });
 
+test('a browser blob: URL takes its extension from the MIME type', () => {
+  const file = fileFromUri('blob:https://app.tushankar.online/6f1c2a7e-91d4', 'image/png');
+  assert.equal(file.name, 'receipt.png');
+  assert.equal(file.type, 'image/png');
+  assert.equal(fileFromUri('blob:https://app.tushankar.online/6f1c', 'image/jpeg').name, 'receipt.jpg');
+});
+
 test('a URI with a query string still yields an extension', () => {
   assert.equal(fileFromUri('content://media/1234?w=100').type, 'image/jpeg');
 });

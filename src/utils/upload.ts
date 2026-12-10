@@ -8,7 +8,12 @@
 export type UploadFile = { uri: string; name: string; type: string };
 
 export function fileFromUri(uri: string, mimeType?: string | null): UploadFile {
-  const extension = /\.(\w+)(?:\?|$)/.exec(uri)?.[1]?.toLowerCase() ?? 'jpg';
+  // A browser's picker hands back a `blob:` URL, which has no extension at all;
+  // the MIME type it reports is then the only clue to the format.
+  const fromMime = mimeType?.startsWith('image/')
+    ? mimeType.slice('image/'.length).replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '')
+    : undefined;
+  const extension = /\.(\w+)(?:\?|$)/.exec(uri)?.[1]?.toLowerCase() ?? (fromMime || 'jpg');
   return {
     uri,
     name: `receipt.${extension}`,

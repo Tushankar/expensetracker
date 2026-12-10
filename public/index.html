@@ -73,6 +73,14 @@
         /* Removes the double-tap-to-zoom delay on taps. */
         touch-action: manipulation;
       }
+      /* The ambient background is drawn oversized on purpose, so the app's
+         content is taller than the screen. Clipping (not just hiding) the root
+         means nothing can scroll the whole page out from under the app: not a
+         focused field, not the iOS keyboard, not scrollIntoView. */
+      #root {
+        overflow: hidden;
+        overflow: clip;
+      }
       #paisa-splash {
         position: fixed;
         inset: 0;

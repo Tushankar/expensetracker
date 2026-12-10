@@ -17,6 +17,10 @@ import type { RootStackParamList } from './types';
 export const linking: LinkingOptions<RootStackParamList> = {
   prefixes: [Linking.createURL('/'), 'paisa://', 'https://app.tushankar.online'],
   config: {
+    // A link straight to a pushed screen (/transactions/abc, /settings) still
+    // gets the tabs underneath it, so its back button and "go back after
+    // delete" have somewhere to go.
+    initialRouteName: 'Tabs',
     screens: {
       Auth: 'signin',
       Tabs: {
