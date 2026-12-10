@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   errorMessage,
@@ -34,6 +34,7 @@ import {
   paiseToRupeeInput,
   rupeesToPaise,
 } from '@/utils/currency';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 type Scope = 'overall' | 'category';
@@ -155,7 +156,7 @@ export function BudgetFormSheet({
 
   function confirmDelete() {
     if (!budget) return;
-    Alert.alert(
+    showAlert(
       'Remove this budget?',
       'Your transactions stay exactly as they are — only the cap goes.',
       [

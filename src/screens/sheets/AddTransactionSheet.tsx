@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
   errorMessage,
@@ -61,6 +61,7 @@ import {
 } from '@/utils/currency';
 import { rankCategoryChips, recentCategoryIds } from '@/utils/categoryChips';
 import { formatDayLabel } from '@/utils/date';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, mediumFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 const KIND_OPTIONS: readonly SegmentOption<TransactionType>[] = [
@@ -520,7 +521,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (!permission.granted) {
-      Alert.alert(
+      showAlert(
         source === 'camera' ? 'Camera access is off' : 'Photo access is off',
         'Paisa needs it to attach a bill. You can turn it on in Settings.',
       );

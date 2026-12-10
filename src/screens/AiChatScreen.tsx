@@ -1,7 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -35,7 +34,9 @@ import {
 } from '@/components/ui';
 import { DateRangeSheet } from '@/screens/sheets/DateRangeSheet';
 import { useTheme } from '@/theme';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, tapFeedback } from '@/utils/haptics';
+import { useWebKeyboardInset } from '@/utils/useWebKeyboardInset';
 import { periodRange, type PeriodSelection } from '@/utils/period';
 
 /** Long enough for any real question, short enough to keep a prompt cheap. */
@@ -61,6 +62,7 @@ export function AiChatScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const webKeyboardInset = useWebKeyboardInset();
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const inputRef = useRef<TextInputInstance>(null);
@@ -121,7 +123,7 @@ export function AiChatScreen() {
   );
 
   function confirmClear() {
-    Alert.alert('Clear this conversation?', 'The messages are deleted. Your data is untouched.', [
+    showAlert('Clear this conversation?', 'The messages are deleted. Your data is untouched.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Clear',
@@ -147,7 +149,8 @@ export function AiChatScreen() {
     // as the thread slides between them.
     <AmbientField>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        // In a browser the composer is lifted by hand; see useWebKeyboardInset.
+        style={{ flex: 1, paddingBottom: webKeyboardInset }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* ---------------------------------------------------------- header */}

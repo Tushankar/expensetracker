@@ -22,6 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { useWebKeyboardInset } from '@/utils/useWebKeyboardInset';
 
 import { GlassSurface, GlassTargetOverride, useGlassBackdrop } from './GlassSurface';
 import { IconButton } from './IconButton';
@@ -93,6 +94,9 @@ export function BottomSheet({
   const { height: screenHeight } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const glassTarget = useGlassBackdrop();
+  // Browsers only (0 on iOS/Android): KeyboardAvoidingView never hears about the
+  // keyboard there, so the sheet is lifted by the amount it covers instead.
+  const webKeyboardInset = useWebKeyboardInset();
 
   // See the note on the sheet surface: Android cannot blur across windows, so the
   // scrim there is a flat wash instead of the screen going out of focus.
@@ -231,12 +235,23 @@ export function BottomSheet({
           behavior="padding"
           // Never under the status bar: when the keyboard pushes the sheet up, it
           // gives way from the top rather than sliding off the screen.
-          style={[styles.keyboardWrap, { paddingTop: insets.top + theme.spacing.sm }]}
+          style={[
+            styles.keyboardWrap,
+            { paddingTop: insets.top + theme.spacing.sm },
+            webKeyboardInset > 0 ? { paddingBottom: webKeyboardInset } : null,
+          ]}
         >
           <Animated.View
             accessibilityViewIsModal
             accessibilityLabel={headerContent ? title : undefined}
-            style={[sheetStyle, styles.sheet, { maxHeight: screenHeight * maxHeightRatio }]}
+            style={[
+              sheetStyle,
+              styles.sheet,
+              // A desktop browser window is far wider than a phone: the sheet
+              // keeps the content column's width instead of spanning the screen.
+              Platform.OS === 'web' ? { maxWidth: theme.layout.maxContentWidth, alignSelf: 'center' } : null,
+              { maxHeight: screenHeight * maxHeightRatio },
+            ]}
           >
             {/* A modal is its own native window, so the Android blur target that
                 lives behind the app cannot be sampled from in here. Cutting the

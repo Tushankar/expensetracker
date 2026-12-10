@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -41,6 +41,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useAccentStore } from '@/store/themeStore';
 import { accentList, colorsByMode, spacing, useTheme } from '@/theme';
 import { shareTextFile } from '@/services/exportFile';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 import { exportWindow } from '@/utils/period';
 
@@ -174,7 +175,7 @@ export function SettingsScreen() {
     .join('');
 
   function confirmSignOut() {
-    Alert.alert('Sign out?', 'You will need your password to sign back in.', [
+    showAlert('Sign out?', 'You will need your password to sign back in.', [
       { text: 'Stay signed in', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => logout.mutate() },
     ]);

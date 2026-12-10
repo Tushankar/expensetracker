@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useMemo, useState } from 'react';
-import { Alert, RefreshControl, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 
 import {
   useCreateMoneyOwed,
@@ -28,6 +28,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { formatDayLabel } from '@/utils/date';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 export function PersonDetailScreen() {
@@ -79,7 +80,7 @@ export function PersonDetailScreen() {
   function handleWriteOff(obligation: MoneyOwed) {
     tapFeedback();
     const formatted = formatINR(obligation.remainingAmount);
-    Alert.alert(
+    showAlert(
       'Write Off Obligation',
       `Write off ${formatted} owed by ${person?.name}?\n\nWriting this off will mark the amount as no longer collectible without silently deleting financial history.`,
       [
@@ -110,14 +111,14 @@ export function PersonDetailScreen() {
   function handleDeletePerson() {
     tapFeedback();
     if (activeObligations.length > 0) {
-      Alert.alert(
+      showAlert(
         'Cannot Delete Person',
         'This person has active obligations. Settle or write them off before deleting.',
       );
       return;
     }
 
-    Alert.alert(
+    showAlert(
       'Delete Person',
       `Are you sure you want to delete ${person?.name}? This action cannot be undone.`,
       [

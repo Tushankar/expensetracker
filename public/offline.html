@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0E1013" />
+    <title>Paisa · Offline</title>
+    <style>
+      :root {
+        --canvas: #0e1013;
+        --ink: #eceef0;
+        --muted: #8f969e;
+        --accent: #34a97d;
+        --on-accent: #04130d;
+        color-scheme: dark light;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --canvas: #f2f4f7;
+          --ink: #14171a;
+          --muted: #5c636b;
+        }
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 320px;
+        text-align: center;
+      }
+      svg {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+      }
+      h1 {
+        margin: 20px 0 8px;
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.4px;
+      }
+      p {
+        margin: 0 0 24px;
+        font-size: 16px;
+        line-height: 23px;
+        color: var(--muted);
+      }
+      button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="64" height="64" fill="#34A97D" />
+        <g fill="#04130D" transform="translate(17 17)">
+          <rect x="0" y="0" width="18.5" height="6" />
+          <path d="M18.5 0A11.5 11.5 0 0 1 18.5 23V17A5.5 5.5 0 0 0 18.5 6Z" />
+          <rect x="6.5" y="17" width="12" height="6" />
+          <rect x="6.5" y="0" width="6" height="30" />
+          <rect x="0" y="8.5" width="9.5" height="6" />
+        </g>
+      </svg>
+      <h1>You're offline</h1>
+      <p>Paisa keeps your money on the server, so it needs a connection to show it. Nothing you saved has been lost.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // Come back by itself as soon as the connection does.
+      window.addEventListener('online', function () {
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

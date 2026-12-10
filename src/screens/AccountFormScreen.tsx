@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   ACCOUNT_TYPES,
@@ -22,6 +22,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { RUPEE, formatINR, rupeesToPaise } from '@/utils/currency';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 /** Deliberately few. A colour picker with 24 swatches is a decision nobody wants. */
@@ -154,7 +155,7 @@ function AccountForm({ existing }: { existing?: Account }) {
   function confirmDelete() {
     if (!accountId) return;
 
-    Alert.alert(
+    showAlert(
       'Delete this account?',
       'If it has transactions it will be archived instead, so your history stays intact.',
       [

@@ -20,8 +20,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createQueryClient, useTimezoneSync } from '@/api';
 import { AmbientBackground, Toast } from '@/components/ui';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { documentTitle, linking } from '@/navigation/linking';
 import { toNavigationTheme } from '@/navigation/navigationTheme';
 import { AddTransactionSheet } from '@/screens/sheets/AddTransactionSheet';
+import { hideWebSplash, registerServiceWorker, setBrowserThemeColor } from '@/services/pwa';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { ThemeProvider, useTheme, withAlpha } from '@/theme';
@@ -34,6 +36,9 @@ SplashScreen.setOptions({ duration: 300, fade: true });
 // Created once outside the component: a client rebuilt on a re-render would throw
 // away every cached query and refetch the whole app.
 const queryClient = createQueryClient();
+
+// Web production builds only; a no-op everywhere else. See `services/pwa`.
+registerServiceWorker();
 
 if (__DEV__) {
   const originalError = console.error;
@@ -72,7 +77,9 @@ export default function App() {
   const ready = (fontsLoaded || fontError !== null) && authStatus !== 'restoring';
 
   const onLayout = useCallback(() => {
-    if (ready) void SplashScreen.hideAsync();
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+    hideWebSplash();
   }, [ready]);
 
   if (!ready) return null;
@@ -119,6 +126,7 @@ function AppShell() {
         withAlpha(theme.colors.textPrimary, theme.mode === 'dark' ? 0.2 : 0.22),
       );
       root.style.setProperty('--color-selection', withAlpha(theme.colors.brand, 0.26));
+      setBrowserThemeColor(theme.colors.background);
     }
   }, [theme]);
 
@@ -127,7 +135,11 @@ function AppShell() {
       {/* Every surface above this point is glass, and glass needs something to
           refract — see `AmbientBackground`. Which is also why the navigator and
           every screen under it are transparent rather than painted. */}
-      <NavigationContainer theme={toNavigationTheme(theme)}>
+      <NavigationContainer
+        theme={toNavigationTheme(theme)}
+        linking={linking}
+        documentTitle={documentTitle}
+      >
         <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
         <RootNavigator />
         {/* Mounted at the root so it can cover the tab bar it is launched from,

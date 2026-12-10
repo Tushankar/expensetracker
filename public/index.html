@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      viewport-fit=cover lets the app draw under the notch / Dynamic Island and
+      makes env(safe-area-inset-*) report real values, which is what
+      react-native-safe-area-context reads on the web.
+      maximum-scale=1 stops iOS Safari zooming the page when a field under 16px
+      is focused. iOS still allows pinch-zoom, so it costs no accessibility there.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Paisa: track spending, budgets, accounts and money owed." />
+
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0E1013" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)" />
+    <meta name="application-name" content="Paisa" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- iOS: Add to Home Screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Paisa" />
+    <!-- Full-bleed: the page runs under the status bar, which the app's safe-area
+         insets already pad for. Status-bar text is white. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+    <style id="expo-reset">
+      /* react-native-web's recommended reset: https://necolas.github.io/react-native-web/docs/setup/#root-element */
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <style id="paisa-shell">
+      /* Painted before any JavaScript runs, so a cold start shows the app's own
+         canvas instead of a white flash. App.tsx takes over these colours once
+         the theme is known. */
+      html {
+        background-color: #0e1013;
+        color-scheme: dark light;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      @media (prefers-color-scheme: light) {
+        html {
+          background-color: #f2f4f7;
+        }
+      }
+      body {
+        margin: 0;
+        /* No rubber-band of the whole document and no pull-to-refresh of the
+           page: scrolling belongs to the app's own scroll views. */
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+        /* Removes the double-tap-to-zoom delay on taps. */
+        touch-action: manipulation;
+      }
+      #paisa-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #0e1013;
+        transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      @media (prefers-color-scheme: light) {
+        #paisa-splash {
+          background-color: #f2f4f7;
+        }
+      }
+      #paisa-splash.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #paisa-splash svg {
+        width: 76px;
+        height: 76px;
+        border-radius: 18px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Paisa needs JavaScript to run.</noscript>
+    <div id="root"></div>
+    <!-- Mirrors the native splash (the P/₹ mark, 76pt). Removed by the app once
+         fonts and the saved session are ready. -->
+    <div id="paisa-splash" aria-hidden="true">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" fill="#34A97D" />
+        <g fill="#04130D" transform="translate(17 17)">
+          <rect x="0" y="0" width="18.5" height="6" />
+          <path d="M18.5 0A11.5 11.5 0 0 1 18.5 23V17A5.5 5.5 0 0 0 18.5 6Z" />
+          <rect x="6.5" y="17" width="12" height="6" />
+          <rect x="6.5" y="0" width="6" height="30" />
+          <rect x="0" y="8.5" width="9.5" height="6" />
+        </g>
+      </svg>
+    </div>
+  </body>
+</html>

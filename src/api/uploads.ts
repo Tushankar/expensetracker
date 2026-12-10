@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import type { UploadFile } from '@/utils/upload';
 
 import type { UploadTicket, UploadedImage } from './types';
@@ -17,7 +19,7 @@ export { fileFromUri, type UploadFile } from '@/utils/upload';
  * verifies the result afterwards, which is what keeps the API secret on the server
  * while still letting the phone talk to Cloudinary directly.
  */
-export function uploadToCloudinary(
+export async function uploadToCloudinary(
   ticket: UploadTicket,
   file: UploadFile,
   options: {
@@ -25,6 +27,8 @@ export function uploadToCloudinary(
     signal?: AbortSignal;
   } = {},
 ): Promise<UploadedImage> {
+  const webFile = Platform.OS === 'web' ? await readWebFile(file) : null;
+
   return new Promise((resolve, reject) => {
     const form = new FormData();
 
@@ -34,8 +38,12 @@ export function uploadToCloudinary(
     for (const [key, value] of Object.entries(ticket.params)) form.append(key, value);
     form.append('api_key', ticket.apiKey);
     form.append('signature', ticket.signature);
-    // React Native's FormData takes this shape for a local file URI.
-    form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+    if (webFile) {
+      form.append('file', webFile, file.name);
+    } else {
+      // React Native's FormData takes this shape for a local file URI.
+      form.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+    }
 
     const request = new XMLHttpRequest();
     request.open('POST', ticket.uploadUrl);
@@ -94,6 +102,21 @@ export function uploadToCloudinary(
 
     request.send(form);
   });
+}
+
+/**
+ * The browser's FormData only accepts real bytes, not React Native's
+ * `{ uri, name, type }` description of a file. The web image picker hands back a
+ * `blob:` URL (or a `data:` URL), and `fetch` reads either one into a Blob
+ * without a network round trip.
+ */
+async function readWebFile(file: UploadFile): Promise<Blob> {
+  try {
+    const blob = await (await fetch(file.uri)).blob();
+    return blob.type ? blob : new Blob([blob], { type: file.type });
+  } catch {
+    throw new Error('Could not read the selected image');
+  }
 }
 
 /** Cloudinary puts the real reason in `error.message`; everything else is noise. */

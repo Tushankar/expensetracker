@@ -1,7 +1,7 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   errorMessage,
@@ -36,6 +36,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { formatDayLabel, formatTime } from '@/utils/date';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 /**
@@ -69,7 +70,7 @@ export function TransactionDetailScreen() {
   async function attachReceipt() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Photo access is off', 'Paisa needs it to attach a bill.');
+      showAlert('Photo access is off', 'Paisa needs it to attach a bill.');
       return;
     }
 
@@ -94,7 +95,7 @@ export function TransactionDetailScreen() {
   function confirmRemoveReceipt() {
     if (!receipt) return;
     tapFeedback();
-    Alert.alert('Remove this receipt?', 'The image is deleted. The transaction stays.', [
+    showAlert('Remove this receipt?', 'The image is deleted. The transaction stays.', [
       { text: 'Keep it', style: 'cancel' },
       {
         text: 'Remove',
@@ -153,7 +154,7 @@ export function TransactionDetailScreen() {
     const titleText = transaction.merchant || (isTransfer ? 'Transfer' : (category?.name ?? 'Transaction'));
     const amountText = formatINR(transaction.amount);
 
-    Alert.alert(
+    showAlert(
       'Delete transaction?',
       `${amountText}\n${titleText}\n\nThis transaction will be removed from your records.`,
       [

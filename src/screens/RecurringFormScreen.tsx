@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   RECURRENCE_PRESETS,
@@ -52,6 +52,7 @@ import {
   rupeesToPaise,
 } from '@/utils/currency';
 import { formatDayLabel } from '@/utils/date';
+import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 const KIND_OPTIONS: readonly SegmentOption<TransactionType>[] = [
@@ -242,7 +243,7 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
 
   function confirmDelete() {
     if (!existing) return;
-    Alert.alert(
+    showAlert(
       'Delete this recurring transaction?',
       'The transactions it already recorded stay exactly where they are — only the rule goes.',
       [
