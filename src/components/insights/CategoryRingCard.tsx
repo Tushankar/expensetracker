@@ -178,7 +178,7 @@ export function CategoryRingCard({
             />
             {selected ? (
               <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.1}>
-                {`${Math.round(selected.share * 100)}% of spending`}
+                {`${Math.round(selected.share * 100)}%`}
               </Text>
             ) : null}
           </DonutChart>
