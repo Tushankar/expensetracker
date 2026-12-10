@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -20,8 +19,8 @@ export type ButtonVariant =
   /** The one unmistakable action on a screen. High-contrast neutral fill. */
   | 'primary'
   /**
-   * The accent fill — champagne gold in the house theme. The action that commits
-   * a sheet: save, add, confirm. At `lg` it is a glowing capsule.
+   * The accent fill, ledger green in the house theme. The action that commits
+   * a sheet: save, add, confirm. Flat at every size.
    */
   | 'brand'
   /** Paired with a primary. Bordered, sits on a card. */
@@ -80,7 +79,7 @@ function sizeSpec(size: ButtonSize, theme: Theme): SizeSpec {
         iconSize: 20,
         // A capsule. The large button is the one that commits a sheet, and a
         // fully round end is what separates it from every card above it.
-        radius: 28,
+        radius: theme.radius.lg,
         textVariant: 'h3',
       };
     default:
@@ -213,17 +212,6 @@ export function Button({
         ? styles.alignEnd
         : styles.autoWidth;
 
-  /**
-   * The large brand button glows in its own colour — light coming off the metal
-   * rather than a grey drop shadow under it.
-   *
-   * The glow lives on a wrapper with a fill of its own, outside the clipped body:
-   * an iOS shadow is cut off by `overflow: hidden`, and a shadow on a view with
-   * no background has to be computed from its children every frame. Dropped when
-   * disabled, because the faded body would show the solid wrapper through it.
-   */
-  const glow = variant === 'brand' && size === 'lg' && !disabled;
-
   return (
     <Pressable
       onPress={handlePress}
@@ -239,26 +227,7 @@ export function Button({
       hitSlop={size === 'sm' ? 8 : 0}
       style={[alignStyle, style]}
     >
-      <Animated.View
-        style={[
-          animatedStyle,
-          glow
-            ? {
-                borderRadius: spec.radius,
-                backgroundColor: palette.background,
-                ...Platform.select<ViewStyle>({
-                  android: { elevation: 10, shadowColor: theme.colors.brand },
-                  default: {
-                    shadowColor: theme.colors.brand,
-                    shadowOpacity: 0.36,
-                    shadowRadius: 18,
-                    shadowOffset: { width: 0, height: 8 },
-                  },
-                }),
-              }
-            : null,
-        ]}
-      >
+      <Animated.View style={animatedStyle}>
         <Animated.View
           style={[
             styles.base,

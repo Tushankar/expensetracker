@@ -3,12 +3,14 @@ import { View, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { GlassFill, Gloss } from './GlassSurface';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 export type BadgeTone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'info';
 
 export type BadgeProps = {
   label: string;
+  icon?: IconName;
   tone?: BadgeTone;
   style?: ViewStyle;
 };
@@ -20,7 +22,7 @@ export type BadgeProps = {
  * The other five keep their semantic tint — a green badge has to stay green — and
  * take the light over the top of it instead.
  */
-export function Badge({ label, tone = 'neutral', style }: BadgeProps) {
+export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
   const { colors, radius, spacing } = useTheme();
 
   const map: Record<BadgeTone, { bg: string; fg: string }> = {
@@ -37,6 +39,9 @@ export function Badge({ label, tone = 'neutral', style }: BadgeProps) {
       style={[
         {
           alignSelf: 'flex-start',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.xs,
           backgroundColor: tone === 'neutral' ? undefined : map[tone].bg,
           borderRadius: radius.pill,
           paddingHorizontal: spacing.sm + 2,
@@ -51,6 +56,7 @@ export function Badge({ label, tone = 'neutral', style }: BadgeProps) {
       ) : (
         <Gloss radius="pill" />
       )}
+      {icon ? <Icon name={icon} size={12} color={map[tone].fg} strokeWidth={2.2} /> : null}
       <Text variant="caption" color={map[tone].fg} numberOfLines={1} maxFontSizeMultiplier={1.4}>
         {label}
       </Text>

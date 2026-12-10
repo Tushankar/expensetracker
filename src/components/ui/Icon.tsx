@@ -5,6 +5,8 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { iconRegistry, type IconName } from '@/components/icons/registry';
 import { useTheme } from '@/theme';
 
+import { svgIconA11yProps } from './svgA11y';
+
 export type IconProps = {
   name: IconName;
   /** Rendered box, in dp. Defaults to 22 — the app's standard inline icon size. */
@@ -28,7 +30,7 @@ export type IconProps = {
  * near-constant across the sizes the app actually uses.
  */
 function strokeForSize(size: number): number {
-  return 2 * (24 / size) ** 0.6;
+  return 1.75 * (24 / size) ** 0.6;
 }
 
 function IconComponent({
@@ -56,10 +58,7 @@ function IconComponent({
       // is painted *under* its absolutely positioned siblings — which is every
       // glass layer — so without it an icon inside a glass button disappears.
       style={styles.positioned}
-      accessible={!decorative}
-      accessibilityRole={decorative ? 'none' : 'image'}
-      accessibilityLabel={accessibilityLabel}
-      importantForAccessibility={decorative ? 'no-hide-descendants' : 'yes'}
+      {...svgIconA11yProps(decorative, accessibilityLabel)}
     >
       <G
         stroke={stroke}

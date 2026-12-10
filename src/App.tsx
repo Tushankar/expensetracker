@@ -1,12 +1,9 @@
 // Imported per weight, not from the package root. The root barrel `require`s all
-// 18 faces (every weight plus italics), and Metro bundles every asset it sees —
-// about 6MB of fonts the app never renders. Instrument Serif, the display face for
-// large figures and titles, is imported the same way for the same reason.
-import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+// twelve faces (every weight plus italics), and Metro bundles every asset it sees.
+import { HostGrotesk_400Regular } from '@expo-google-fonts/host-grotesk/400Regular';
+import { HostGrotesk_500Medium } from '@expo-google-fonts/host-grotesk/500Medium';
+import { HostGrotesk_600SemiBold } from '@expo-google-fonts/host-grotesk/600SemiBold';
+import { HostGrotesk_700Bold } from '@expo-google-fonts/host-grotesk/700Bold';
 import { NavigationContainer } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -15,6 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect } from 'react';
 import { StyleSheet } from 'react-native';
+
+import './web.css';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -27,8 +26,8 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { ThemeProvider, useTheme } from '@/theme';
 
-// Hold the native splash until Inter is ready, so text never renders in the
-// system font and then reflow into Inter a frame later.
+// Hold the native splash until Host Grotesk is ready, so text never renders in
+// the system font and then reflows a frame later.
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 300, fade: true });
 
@@ -51,11 +50,10 @@ if (__DEV__) {
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    InstrumentSerif_400Regular,
+    HostGrotesk_400Regular,
+    HostGrotesk_500Medium,
+    HostGrotesk_600SemiBold,
+    HostGrotesk_700Bold,
   });
 
   const restore = useAuthStore((state) => state.restore);

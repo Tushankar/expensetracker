@@ -12,6 +12,6 @@ type AccentState = {
  * `persist` middleware once a storage layer lands and nothing else changes.
  */
 export const useAccentStore = create<AccentState>((set) => ({
-  accent: 'gold',
+  accent: 'green',
   setAccent: (accent) => set({ accent }),
 }));

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { GlassFill, Icon, Text, usePressAnimation } from '@/components/ui';
@@ -21,7 +21,7 @@ import { tapFeedback } from '@/utils/haptics';
 export function QuickAddBar() {
   const theme = useTheme();
   const openAddSheet = useUiStore((state) => state.openAddSheet);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [text, setText] = useState('');
   const { animatedStyle, onPressIn, onPressOut } = usePressAnimation(theme.pressScale.card);
 
@@ -62,11 +62,12 @@ export function QuickAddBar() {
         >
           {/* The same thin glass as every other field, lit along the top. */}
           <GlassFill tone="thin" radius="pill" sheen={false} backdropBlur={false} />
-          <Icon name="sparkles" size={16} color={theme.colors.brandText} />
+          <Icon name="assistant" size={16} color={theme.colors.brandText} />
 
           <TextInput
             ref={inputRef}
-            placeholder='Try "Zomato 450" or "Petrol 1200"'
+            nativeID="quick-add-input"
+            placeholder="Try “Zomato 450” or “Chai 40”"
             placeholderTextColor={theme.colors.textTertiary}
             value={text}
             onChangeText={setText}

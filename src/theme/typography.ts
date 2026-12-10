@@ -1,31 +1,28 @@
 import type { TextStyle } from 'react-native';
 
 /**
- * Inter, loaded at runtime in `App.tsx`. React Native has no synthetic weight
- * mapping for custom fonts, so each weight is its own family name and we never
- * set `fontWeight` alongside `fontFamily`.
+ * Host Grotesk, loaded at runtime in `App.tsx`: one family for the whole app.
+ * React Native has no synthetic weight mapping for custom fonts, so each weight
+ * is its own family name and we never set `fontWeight` alongside `fontFamily`.
  *
- * `display` is Instrument Serif, and it is reserved: large money figures and
- * screen titles, nothing that has to be read in a hurry. A serif figure is what
- * makes a balance read as a statement rather than a field; body copy, labels and
- * every column of numbers stay in Inter, where the tabular figures live.
+ * `display` is the same family at 500, set large and tight. Big figures and
+ * screen titles are calm at size rather than heavy, which is what keeps a balance
+ * reading as a fact instead of an advertisement. Host Grotesk's digits are
+ * tabular by default, so a column of amounts lines up without a feature flag.
  */
 export const fontFamily = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  display: 'InstrumentSerif_400Regular',
+  regular: 'HostGrotesk_400Regular',
+  medium: 'HostGrotesk_500Medium',
+  semibold: 'HostGrotesk_600SemiBold',
+  bold: 'HostGrotesk_700Bold',
+  display: 'HostGrotesk_500Medium',
 } as const;
 
 export type FontFamily = keyof typeof fontFamily;
 
 /**
- * One scale for the whole app. Sizes step on a ~1.2 ratio; tracking tightens as
- * size grows, which is what stops large Inter from looking loose.
- *
- * Nothing here is smaller than 12pt — tiny text is the fastest way to make a
- * finance app feel cheap and fail accessibility at the same time.
+ * One scale for the whole app, stepping on a ~1.2 ratio. Tracking tightens as
+ * size grows (about -0.03em at display sizes). Nothing is smaller than 12pt.
  */
 export type TypeVariant =
   | 'displayLg'
@@ -47,78 +44,72 @@ export type TypeVariant =
   | 'amountDisplay'
   | 'titleDisplay';
 
-/** Inter exposes tabular figures via OpenType `tnum`; essential so columns of money don't jitter. */
+/** Harmless on Host Grotesk (already tabular) and kept so a fallback face behaves too. */
 const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const typeScale: Record<TypeVariant, TextStyle> = {
-  displayLg: { fontFamily: fontFamily.bold, fontSize: 40, lineHeight: 46, letterSpacing: -1.1 },
-  display: { fontFamily: fontFamily.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.8 },
-  h1: { fontFamily: fontFamily.bold, fontSize: 26, lineHeight: 32, letterSpacing: -0.6 },
+  displayLg: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
+  display: { fontFamily: fontFamily.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.9 },
+  h1: { fontFamily: fontFamily.semibold, fontSize: 26, lineHeight: 32, letterSpacing: -0.6 },
   h2: { fontFamily: fontFamily.semibold, fontSize: 21, lineHeight: 28, letterSpacing: -0.4 },
   h3: { fontFamily: fontFamily.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2 },
 
-  bodyLg: { fontFamily: fontFamily.regular, fontSize: 17, lineHeight: 26, letterSpacing: -0.1 },
-  body: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22, letterSpacing: 0 },
+  bodyLg: { fontFamily: fontFamily.regular, fontSize: 17, lineHeight: 26, letterSpacing: 0 },
+  body: { fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 23, letterSpacing: 0 },
   bodySm: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
 
-  label: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 18, letterSpacing: -0.05 },
+  label: { fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 18, letterSpacing: 0 },
   labelSm: { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 16, letterSpacing: 0 },
   caption: { fontFamily: fontFamily.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
   overline: {
-    fontFamily: fontFamily.semibold,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0,
   },
 
   amountLg: {
-    fontFamily: fontFamily.bold,
-    fontSize: 38,
-    lineHeight: 46,
-    letterSpacing: -1.4,
+    fontFamily: fontFamily.semibold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1.1,
     ...tabular,
   },
   amount: {
     fontFamily: fontFamily.semibold,
     fontSize: 19,
     lineHeight: 24,
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
     ...tabular,
   },
   amountSm: {
     fontFamily: fontFamily.semibold,
     fontSize: 15,
     lineHeight: 20,
-    letterSpacing: -0.2,
+    letterSpacing: -0.1,
     ...tabular,
   },
 
-  /*
-   * The serif figures. Instrument Serif is narrow and carries tall ascenders, so
-   * the line height is looser than Inter's at the same size — tighter and Android
-   * clips the tops of the digits — and it wants almost no negative tracking.
-   *
-   * No tabular figures: these are single statements, never a column, and the
-   * face's proportional digits are a large part of why it reads as a headline.
-   */
+  /* The large figures: the display weight, tight, never bold. */
   amountHero: {
     fontFamily: fontFamily.display,
-    fontSize: 56,
-    lineHeight: 64,
-    letterSpacing: -0.6,
+    fontSize: 52,
+    lineHeight: 58,
+    letterSpacing: -1.8,
+    ...tabular,
   },
   amountDisplay: {
     fontFamily: fontFamily.display,
-    fontSize: 38,
-    lineHeight: 44,
-    letterSpacing: -0.3,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1.1,
+    ...tabular,
   },
   titleDisplay: {
     fontFamily: fontFamily.display,
-    fontSize: 36,
-    lineHeight: 42,
-    letterSpacing: -0.2,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.9,
   },
 };
 

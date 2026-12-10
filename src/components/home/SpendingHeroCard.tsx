@@ -238,7 +238,7 @@ function BudgetLine({
     budget.overBy > 0
       ? `${formatINR(budget.overBy)} over`
       : `${formatINR(budget.remaining)} left${
-          daysLeft !== null ? ` · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : ''
+          daysLeft !== null ? `, ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : ''
         }`;
 
   return (

@@ -1,25 +1,21 @@
 /**
- * Raw colour values. Nothing in the app should import these directly — they exist
+ * Raw colour values. Nothing in the app should import these directly: they exist
  * only so that `colors.ts` can compose semantic tokens from a single source of
  * truth.
  *
- * The app is dark-only and ships four accents. An accent is not just a brand
- * colour: it tints the whole neutral ramp, so a violet build has violet-cast
- * greys and a green build has green-cast greys. That tint is most of what makes
- * each one feel deliberate rather than recoloured.
+ * The app is dark-only. Every accent sits on the same neutral graphite ramp, so
+ * the ground never carries a hue of its own and the accent is the one colour on
+ * screen that means "act here" or "this is selected". Nothing glows: surfaces are
+ * separated by a step in lightness and a hairline, the way a ledger separates rows.
  *
- * Champagne is the house look and the default: a cool ink canvas, warm ivory
- * text, a gold accent, and a violet and mint glow behind the glass.
+ * Ledger green is the house look and the default.
  */
 
 export type AccentId = 'gold' | 'violet' | 'green' | 'red';
 
 /**
- * One soft bloom in the ambient field behind the glass.
- *
- * Geometry is optional and given as a fraction of the screen. Without it the
- * bloom takes the slot its index has in the default arrangement — see
- * `AmbientBackground`.
+ * One soft bloom in the ambient field. The house look has none; the type stays so
+ * the field component keeps compiling if an accent ever wants light again.
  */
 export type AuroraBloom = {
   color: string;
@@ -31,29 +27,22 @@ export type AuroraBloom = {
 };
 
 /**
- * The house hues, shared by every accent.
- *
- * Gold is the champagne accent itself; mint and violet are the two glows it sits
- * between. They are exposed as tokens so a component that wants "the violet
- * glow" names it rather than re-typing a hex.
+ * Chart and decoration hues, shared by every accent. Meaning still goes through
+ * `brand`, `positive` and `negative`; these only tell categories apart.
  */
 export const signature = {
-  gold: '#E8C987',
-  mint: '#8FE3C4',
-  /** Lavender: violet that still reads as text or a line on the dark canvas. */
-  violet: '#B8AEFF',
-  /** The saturated violet of the glow. Too dark for text; used for light only. */
-  violetGlow: '#5B4BFF',
-  /** The saturated mint of the glow. */
-  mintGlow: '#2FB38A',
-  ivory: '#F4F1EA',
+  gold: '#E3BE74',
+  mint: '#8FD6B4',
+  /** Lavender, kept for chart slices only. */
+  violet: '#B3ADF0',
+  ivory: '#ECEEF0',
 } as const;
 
 export type AccentSpec = {
   id: AccentId;
   label: string;
 
-  /** Canvas → card → nested card → muted fill → pressed → strong border. */
+  /** Canvas, card, nested card, muted fill, pressed, strong border. */
   ink: {
     canvas: string;
     surface: string;
@@ -63,186 +52,125 @@ export type AccentSpec = {
     border: string;
   };
 
-  /** Body text. White unless the accent warms it. */
+  /** Body text. */
   textPrimary?: string;
   textSecondary: string;
-  /**
-   * The quietest text in the app, and the one the glass constrains.
-   *
-   * These are set from a measurement rather than by eye: the brightest surface the
-   * material ladder can produce, over the brightest point of the ambient field, on
-   * the platform whose fallback lightens instead of darkening. Lowering any of
-   * them takes a caption under WCAG AA on that surface.
-   */
+  /** The quietest text in the app. 5:1 or better on `ink.elevated`. */
   textTertiary: string;
 
   /** Solid brand fill. */
   brand: string;
   brandPressed: string;
-  /** Brand as text or an icon on a dark surface — lighter than `brand`. */
+  /** Brand as text or an icon on a dark surface: lighter than `brand`. */
   brandText: string;
   brandSurface: string;
+  /** Kept for the type; no surface in the house look draws a glow. */
   brandGlow: string;
-  /**
-   * Text that sits on a `brand` fill. Green is too light to carry white text, so
-   * it takes near-black; the other two take white.
-   */
+  /** Text that sits on a `brand` fill. */
   textOnAccent: string;
 
-  /** The balance card: a deeper slab the rest of the screen sits under. */
+  /** The lead card on a screen: one step up from a card, no gradient. */
   heroSurface: string;
   heroSurfaceEnd: string;
   heroTile: string;
   heroBorder: string;
-  /**
-   * Quiet text on the hero slab.
-   *
-   * Lifted a step in every accent: the slab carries a corner glow, and at that
-   * glow's peak the old values measured 3.9-4.2:1. Behind glass the glow is
-   * attenuated and these clear AA with room to spare, while still reading as
-   * clearly quieter than the white beside them.
-   */
   heroTextMuted: string;
-  /**
-   * The ambient field, when the accent wants its own light rather than the
-   * default blooms derived from its brand colour.
-   */
   aurora?: readonly AuroraBloom[];
+};
+
+/**
+ * Graphite: a neutral ramp with a trace of blue so it reads cool and clean rather
+ * than brown. Shared by every accent.
+ */
+const graphite = {
+  canvas: '#0E1013',
+  surface: '#15181C',
+  elevated: '#1B1E23',
+  muted: '#22262B',
+  strong: '#2A2F35',
+  border: '#363C43',
+} as const;
+
+const neutralText = {
+  textPrimary: signature.ivory,
+  textSecondary: '#B3B9C0',
+  textTertiary: '#8F969E',
+  heroSurface: '#181B20',
+  heroSurfaceEnd: '#181B20',
+  heroTile: '#20242A',
+  heroBorder: 'rgba(255, 255, 255, 0.09)',
+  heroTextMuted: '#B3B9C0',
+  aurora: [] as readonly AuroraBloom[],
 };
 
 export const accents: Record<AccentId, AccentSpec> = {
   /**
-   * Champagne. The greys are warm rather than tinted by the accent — gold-cast
-   * greys read as beige — and sit on a cool ink canvas, which is what keeps the
-   * gold looking like metal instead of mustard.
-   *
-   * `textTertiary` was set from the same worst case as the others: the thickest
-   * glass rung, at its brightest sheen, over the peak of the violet bloom, with a
-   * lightening fallback on top. It measures 4.6:1 there.
+   * Ledger. A deep, slightly blue green: money and trust, and far enough from the
+   * lighter mint of `money.in` that a primary button is never read as income.
+   * Too light for white text, so the mark on it is near-black (6.4:1).
    */
-  gold: {
-    id: 'gold',
-    label: 'Champagne',
-    ink: {
-      canvas: '#0B0D12',
-      surface: '#15171E',
-      elevated: '#1B1E26',
-      muted: '#22252F',
-      strong: '#2A2E39',
-      border: '#363A47',
-    },
-    textPrimary: signature.ivory,
-    textSecondary: '#BFBCB4',
-    textTertiary: '#ADAAA2',
-    brand: signature.gold,
-    brandPressed: '#D6B470',
-    brandText: signature.gold,
-    brandSurface: '#2A2518',
-    brandGlow: 'rgba(232, 201, 135, 0.16)',
-    // Near-black with a warm cast, 11:1 on the gold.
-    textOnAccent: '#1A1508',
-    heroSurface: '#1C1B25',
-    heroSurfaceEnd: '#111218',
-    heroTile: '#1A1B23',
-    heroBorder: 'rgba(232, 201, 135, 0.2)',
-    heroTextMuted: '#CFCBC2',
-    // Violet high on the left, gold low on the right, mint along the bottom —
-    // the three lights the glass sits between. Held at the strengths the
-    // caption measurement above allows.
-    aurora: [
-      { color: signature.violetGlow, opacity: 0.28, cx: 0.1, cy: 0.07, rx: 0.82, ry: 0.3 },
-      { color: signature.gold, opacity: 0.14, cx: 0.96, cy: 0.36, rx: 0.62, ry: 0.24 },
-      { color: signature.mintGlow, opacity: 0.12, cx: 0.4, cy: 1, rx: 0.8, ry: 0.26 },
-      { color: '#3B2FA8', opacity: 0.2, cx: 0.92, cy: 0.02, rx: 0.5, ry: 0.18 },
-    ],
-  },
-
-  violet: {
-    id: 'violet',
-    label: 'Violet',
-    ink: {
-      canvas: '#07060F',
-      surface: '#110F1D',
-      elevated: '#171426',
-      muted: '#1E1A30',
-      strong: '#262138',
-      border: '#332C48',
-    },
-    textSecondary: '#A29CBD',
-    textTertiary: '#9690AE',
-    brand: '#7856F0',
-    brandPressed: '#6A46E0',
-    // Lifted a step from #9B84FF: on accent glass the fill is this same hue, and
-    // the old value cleared only 4.1:1 against it.
-    brandText: '#A590FF',
-    brandSurface: '#1C1638',
-    brandGlow: 'rgba(165, 144, 255, 0.16)',
-    textOnAccent: '#FFFFFF',
-    heroSurface: '#221A4A',
-    heroSurfaceEnd: '#150F2E',
-    heroTile: '#291F55',
-    heroBorder: 'rgba(155, 132, 255, 0.18)',
-    heroTextMuted: '#C0BADA',
-  },
-
   green: {
     id: 'green',
-    label: 'Emerald',
-    ink: {
-      canvas: '#040C09',
-      surface: '#0A1712',
-      elevated: '#0E1F18',
-      muted: '#122922',
-      strong: '#173028',
-      border: '#1E3C32',
-    },
-    textSecondary: '#8FA69C',
-    textTertiary: '#8DA099',
-    brand: '#00E28C',
-    brandPressed: '#00C97C',
-    brandText: '#00E28C',
-    brandSurface: '#0C2B20',
-    brandGlow: 'rgba(0, 226, 140, 0.16)',
-    // Mint is far too light for white text; near-black on it reads at 11:1.
-    textOnAccent: '#04120C',
-    heroSurface: '#0B2119',
-    heroSurfaceEnd: '#071510',
-    heroTile: '#0E241B',
-    heroBorder: 'rgba(0, 226, 140, 0.16)',
-    heroTextMuted: '#ABBDB5',
+    label: 'Ledger',
+    ink: graphite,
+    ...neutralText,
+    brand: '#34A97D',
+    brandPressed: '#2C946D',
+    brandText: '#4FC496',
+    brandSurface: '#14261F',
+    brandGlow: 'rgba(52, 169, 125, 0)',
+    textOnAccent: '#04130D',
+  },
+
+  /** Amber. The old champagne, flattened into a signal rather than a metal. */
+  gold: {
+    id: 'gold',
+    label: 'Amber',
+    ink: graphite,
+    ...neutralText,
+    brand: '#E6B04E',
+    brandPressed: '#D09C3E',
+    brandText: '#EDBE66',
+    brandSurface: '#2A2416',
+    brandGlow: 'rgba(230, 176, 78, 0)',
+    textOnAccent: '#1A1305',
+  },
+
+  /**
+   * Cobalt. The id stays `violet` because it is stored in the accent store; the
+   * colour moved off purple, which read as a template default.
+   */
+  violet: {
+    id: 'violet',
+    label: 'Cobalt',
+    ink: graphite,
+    ...neutralText,
+    brand: '#5B8DEF',
+    brandPressed: '#4A7BDB',
+    brandText: '#7FA6F4',
+    brandSurface: '#17213A',
+    brandGlow: 'rgba(91, 141, 239, 0)',
+    textOnAccent: '#050B19',
   },
 
   red: {
     id: 'red',
     label: 'Crimson',
-    ink: {
-      canvas: '#0E0608',
-      surface: '#1A1013',
-      elevated: '#22161A',
-      muted: '#2B1D22',
-      strong: '#35252A',
-      border: '#453137',
-    },
-    textSecondary: '#C6A8AE',
-    textTertiary: '#AE8C92',
-    brand: '#D12B40',
-    brandPressed: '#B81F33',
-    brandText: '#FF7A88',
-    brandSurface: '#2E1219',
-    brandGlow: 'rgba(255, 122, 136, 0.16)',
+    ink: graphite,
+    ...neutralText,
+    brand: '#D9485A',
+    brandPressed: '#C23A4C',
+    brandText: '#F08593',
+    brandSurface: '#2E161B',
+    brandGlow: 'rgba(217, 72, 90, 0)',
     textOnAccent: '#FFFFFF',
-    heroSurface: '#3A1520',
-    heroSurfaceEnd: '#1F0C12',
-    heroTile: '#441A26',
-    heroBorder: 'rgba(255, 122, 136, 0.18)',
-    heroTextMuted: '#D1B9BD',
   },
 };
 
 export const accentList: readonly AccentSpec[] = [
+  accents.green,
   accents.gold,
   accents.violet,
-  accents.green,
   accents.red,
 ];
 
@@ -255,18 +183,18 @@ export const accentList: readonly AccentSpec[] = [
  * #00FF-anything reads as neon, and the meaning survives the softening.
  */
 export const money = {
-  in: signature.mint,
-  inSurface: 'rgba(143, 227, 196, 0.14)',
-  out: '#FF7E87',
-  outSurface: 'rgba(255, 126, 135, 0.14)',
+  in: '#7CD3A2',
+  inSurface: 'rgba(124, 211, 162, 0.13)',
+  out: '#F2777F',
+  outSurface: 'rgba(242, 119, 127, 0.13)',
 } as const;
 
 /**
  * Warning is orange rather than amber so it can never be mistaken for the
- * champagne accent — a budget at 85% and a selected chip must not share a hue.
+ * amber accent: a budget at 85% and a selected chip must not share a hue.
  */
-export const amber = { base: '#FFA15E', surface: 'rgba(255, 161, 94, 0.14)' } as const;
-export const blue = { base: '#92B4FF', surface: 'rgba(146, 180, 255, 0.14)' } as const;
+export const amber = { base: '#F0A35A', surface: 'rgba(240, 163, 90, 0.13)' } as const;
+export const blue = { base: '#8DB3F5', surface: 'rgba(141, 179, 245, 0.13)' } as const;
 
 /**
  * Chart and category hues, shared by every accent so a chart reads the same way

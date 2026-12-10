@@ -1,6 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { View } from 'react-native';
 
 import { GlassFill, Icon, PillButton, Text, withAlpha } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -52,10 +51,7 @@ export function ActivitySummaryCard({ summary, onPeriodPress }: ActivitySummaryC
         },
       ]}
     >
-      <SummaryBloom color={theme.colors.heroNegative} />
-      {/* The slab is a gradient for its colour and glass for its surface,
-          like the balance card. The glow above is behind this, so the
-          material diffuses it rather than the text having to survive it. */}
+      {/* The lead card: one flat step up from a card, with a hairline rim. */}
       <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
@@ -293,29 +289,3 @@ function Rule() {
     />
   );
 }
-
-/** Atmosphere on the slab. Non-interactive and outside the layout. */
-function SummaryBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={280}
-      height={200}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="activitySummaryBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.16} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.04} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={200} cy={55} rx={130} ry={95} fill="url(#activitySummaryBloom)" />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -36, right: -36, pointerEvents: 'none' },
-});

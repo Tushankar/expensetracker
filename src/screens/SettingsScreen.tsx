@@ -2,9 +2,8 @@ import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import {
   API_BASE_URL,
@@ -28,11 +27,13 @@ import {
   Screen,
   SegmentedControl,
   Text,
+ 
   withAlpha,
   type IconName,
   type SegmentOption,
 } from '@/components/ui';
 import type { ColorTokens } from '@/theme';
+import { LogoMark } from '@/components/brand/LogoMark';
 import { ChangePasswordSheet } from '@/screens/sheets/ChangePasswordSheet';
 import { CloseAccountSheet } from '@/screens/sheets/CloseAccountSheet';
 import { EditProfileSheet } from '@/screens/sheets/EditProfileSheet';
@@ -192,10 +193,7 @@ export function SettingsScreen() {
             },
           ]}
         >
-          <ProfileBloom color={theme.colors.brandText} />
-          {/* The slab is a gradient for its colour and glass for its surface,
-              like the balance card. The glow above is behind this, so the
-              material diffuses it rather than the text having to survive it. */}
+          {/* The lead card: one flat step up from a card, with a hairline rim. */}
           <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
@@ -472,7 +470,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Design system"
                 subtitle="Components, states and tokens"
-                leading={<IconTile name="sparkles" color={theme.colors.brandText} />}
+                leading={<IconTile name="sliders" color={theme.colors.brandText} />}
                 showChevron
                 onPress={() => navigation.navigate('DesignSystem')}
                 accessibilityHint="Opens the component gallery"
@@ -507,14 +505,12 @@ export function SettingsScreen() {
           </Card>
         ) : null}
 
-        <Text
-          variant="caption"
-          tone="tertiary"
-          align="center"
-          style={{ marginTop: theme.spacing.huge }}
-        >
-          {`Paisa · Version ${version}`}
-        </Text>
+        <View style={{ alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.huge }}>
+          <LogoMark size={28} />
+          <Text variant="caption" tone="tertiary" align="center">
+            {`Paisa, version ${version}`}
+          </Text>
+        </View>
       </Screen>
 
       <EditProfileSheet
@@ -763,29 +759,3 @@ function AccentSwatch({
     </Pressable>
   );
 }
-
-/** Atmosphere on the profile slab. Non-interactive and outside the layout. */
-function ProfileBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={260}
-      height={200}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="profileBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.22} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.05} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={190} cy={50} rx={120} ry={95} fill="url(#profileBloom)" />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -36, right: -36, pointerEvents: 'none' },
-});

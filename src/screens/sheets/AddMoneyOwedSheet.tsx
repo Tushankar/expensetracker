@@ -311,7 +311,7 @@ export function AddMoneyOwedSheet({
 
         {/* Error message */}
         {errorMessage ? (
-          <Text variant="caption" style={{ color: '#EF4444', marginBottom: theme.spacing.sm }}>
+          <Text variant="caption" tone="negative" style={{ marginBottom: theme.spacing.sm }}>
             {errorMessage}
           </Text>
         ) : null}

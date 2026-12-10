@@ -633,7 +633,7 @@ export function TransactionsScreen() {
   );
 
   const footer =
-    list.transactions.length === 0 ? null : hasNextPage ? (
+    list.transactions.length === 0 ? undefined : hasNextPage ? (
       <View style={{ paddingVertical: theme.spacing.xl, alignItems: 'center' }}>
         <ActivityIndicator size="small" color={theme.colors.textTertiary} />
       </View>

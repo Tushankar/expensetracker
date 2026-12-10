@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import { decorativeSvgProps } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 export type SparklineProps = {
@@ -86,8 +87,7 @@ export function Sparkline({
     <Svg
       width={width}
       height={height}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...decorativeSvgProps}
     >
       <Defs>
         <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

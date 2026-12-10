@@ -6,6 +6,7 @@ import {
   View,
   type StyleProp,
   type ViewStyle,
+  type HostInstance,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -20,6 +21,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useTheme } from '@/theme';
 
 import { GlassProvider, GlassTargetOverride } from './GlassSurface';
+import { decorativeSvgProps } from './svgA11y';
 
 /** One soft bloom, as a fraction of the surface it sits on. */
 type Bloom = {
@@ -84,7 +86,7 @@ export type AmbientBackgroundProps = {
  */
 export function AmbientBackground({ children, style, testID }: AmbientBackgroundProps) {
   const theme = useTheme();
-  const target = useRef<View | null>(null);
+  const target = useRef<HostInstance | null>(null);
 
   return (
     <View
@@ -112,7 +114,7 @@ export function AmbientBackground({ children, style, testID }: AmbientBackground
  */
 export function AmbientField({ children, style, testID }: AmbientBackgroundProps) {
   const theme = useTheme();
-  const target = useRef<View | null>(null);
+  const target = useRef<HostInstance | null>(null);
 
   return (
     <View
@@ -125,7 +127,7 @@ export function AmbientField({ children, style, testID }: AmbientBackgroundProps
   );
 }
 
-function Field({ target }: { target: RefObject<View | null> }) {
+function Field({ target }: { target: RefObject<HostInstance | null> }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -133,8 +135,11 @@ function Field({ target }: { target: RefObject<View | null> }) {
 
   const progress = useSharedValue(0);
 
+  const lit = theme.glass.aurora.length > 0;
+
   useEffect(() => {
-    if (reduceMotion) {
+    // A flat ground has nothing to drift; don't spend a frame loop on it.
+    if (reduceMotion || !lit) {
       progress.value = 0;
       return;
     }
@@ -145,7 +150,7 @@ function Field({ target }: { target: RefObject<View | null> }) {
       -1,
       true,
     );
-  }, [progress, reduceMotion]);
+  }, [progress, reduceMotion, lit]);
 
   const drift = useAnimatedStyle(() => ({
     transform: [
@@ -157,6 +162,11 @@ function Field({ target }: { target: RefObject<View | null> }) {
     ],
   }));
 
+  const overscanX = Math.ceil(width * 0.2);
+  const overscanY = Math.ceil(height * 0.12);
+  const svgWidth = width + overscanX;
+  const svgHeight = height + overscanY;
+
   return (
     // `collapsable={false}` keeps the wrapper in the native hierarchy: Android
     // drops container views that draw nothing of their own, and a blur target that
@@ -166,13 +176,19 @@ function Field({ target }: { target: RefObject<View | null> }) {
       collapsable={false}
       style={[StyleSheet.absoluteFill, styles.noTouch]}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, drift]}>
-        <Svg
-          width={width}
-          height={height}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            left: -overscanX / 2,
+            top: -overscanY / 2,
+            width: svgWidth,
+            height: svgHeight,
+          },
+          drift,
+        ]}
+      >
+        <Svg width={svgWidth} height={svgHeight} {...decorativeSvgProps}>
           <Defs>
             {BLOOMS.map((bloom, index) => {
               const hue = theme.glass.aurora[bloom.hue];
@@ -197,11 +213,14 @@ function Field({ target }: { target: RefObject<View | null> }) {
             // An accent that places its own light overrides the default slot;
             // anything it leaves out falls back to where this bloom normally sits.
             const hue = theme.glass.aurora[bloom.hue];
+            // No light for this slot (the house look has none): draw nothing,
+            // rather than an ellipse pointing at a gradient that was never defined.
+            if (!hue) return null;
             return (
               <Ellipse
                 key={`ambient-ellipse-${prefix}-${bloom.hue}-${index}`}
-                cx={width * (hue?.cx ?? bloom.cx)}
-                cy={height * (hue?.cy ?? bloom.cy)}
+                cx={overscanX / 2 + width * (hue?.cx ?? bloom.cx)}
+                cy={overscanY / 2 + height * (hue?.cy ?? bloom.cy)}
                 rx={width * (hue?.rx ?? bloom.rx)}
                 ry={height * (hue?.ry ?? bloom.ry)}
                 fill={`url(#${prefix}-${index})`}

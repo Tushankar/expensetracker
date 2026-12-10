@@ -76,7 +76,7 @@ export function BudgetSnapshot({
             color={theme.colors.heroTextMuted}
             style={{ marginTop: theme.spacing.xs, lineHeight: 20 }}
           >
-            Set a cap and Paisa watches the pace — a nudge at 80%, a flag if you
+            Set a cap and Paisa watches the pace: a nudge at 80%, a flag if you
             cross it, and a safe daily figure in between.
           </Text>
 
@@ -99,7 +99,7 @@ export function BudgetSnapshot({
             variant="brand"
             size="lg"
             fullWidth
-            leftIcon="sparkle"
+            leftIcon="plus"
             style={{ marginTop: theme.spacing.xl }}
           />
         </Card>

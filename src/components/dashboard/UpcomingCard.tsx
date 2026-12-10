@@ -101,7 +101,7 @@ function UpcomingRow({
           color={soon ? theme.colors.warning : theme.colors.textTertiary}
           numberOfLines={1}
         >
-          {rule.autoCreate ? when : `${when} · reminder only`}
+          {rule.autoCreate ? when : `${when}, reminder only`}
         </Text>
       </View>
 

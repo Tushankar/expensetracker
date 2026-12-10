@@ -6,7 +6,8 @@ import {
   Platform,
   ScrollView,
   View,
-  type TextInput,
+  type ScrollViewInstance,
+  type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -61,8 +62,8 @@ export function AiChatScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
-  const scrollRef = useRef<ScrollView>(null);
-  const inputRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const [draft, setDraft] = useState('');
   const [selection, setSelection] = useState<PeriodSelection>({ period: 'month' });
@@ -375,12 +376,12 @@ function Welcome({ unavailable, onSelect }: { unavailable: boolean; onSelect: (q
             backgroundColor: theme.colors.brandSurface,
           }}
         >
-          <Icon name="sparkles" size={22} color={theme.colors.brandText} strokeWidth={2} />
+          <Icon name="assistant" size={22} color={theme.colors.brandText} strokeWidth={2} />
         </View>
         <Text variant="h2">Ask about your money</Text>
         <Text variant="body" tone="secondary" style={{ lineHeight: 23 }}>
-          Every answer is worked out from your own transactions before it is written
-          — no estimates, no guesses, and no investment advice.
+          Every answer is worked out from your own transactions before it is written:
+          no estimates, no guesses, and no investment advice.
         </Text>
       </View>
 

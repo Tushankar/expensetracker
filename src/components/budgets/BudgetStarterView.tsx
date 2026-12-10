@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fragment } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { Pressable, View } from 'react-native';
 
 import type { Category } from '@/api/types';
 import {
@@ -13,6 +12,7 @@ import {
   Icon,
   IconTile,
   Text,
+ 
   withAlpha,
   type IconName,
 } from '@/components/ui';
@@ -144,10 +144,7 @@ export function BudgetStarterView({
           },
         ]}
       >
-        <StarterBloom color={theme.colors.brandText} />
-        {/* The slab is a gradient for its colour and glass for its surface,
-            like the balance card. The glow above is behind this, so the
-            material diffuses it rather than the text having to survive it. */}
+        {/* The lead card: one flat step up from a card, with a hairline rim. */}
         <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
         <View
@@ -167,7 +164,7 @@ export function BudgetStarterView({
           color={theme.colors.heroTextMuted}
           style={{ marginTop: theme.spacing.xs, lineHeight: 21 }}
         >
-          Set a cap and Paisa watches the pace for you — a nudge at 80%, a flag the
+          Set a cap and Paisa watches the pace for you: a nudge at 80%, a flag the
           moment you cross it, and a safe daily number in between.
         </Text>
 
@@ -187,7 +184,7 @@ export function BudgetStarterView({
         <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.xl }}>
           <Button
             label="Create your first budget"
-            leftIcon="sparkle"
+            leftIcon="plus"
             variant="brand"
             size="lg"
             fullWidth
@@ -211,7 +208,7 @@ export function BudgetStarterView({
           </Text>
           <Text variant="h3">Recommended starter caps</Text>
           <Text variant="caption" tone="secondary">
-            Typical monthly limits for an Indian household. Tap one — the amount is
+            Typical monthly limits for an Indian household. Tap one: the amount is
             already filled in, and you can change it before saving.
           </Text>
         </View>
@@ -384,47 +381,3 @@ function HeroChip({ icon, label }: { icon: IconName; label: string }) {
     </View>
   );
 }
-
-/** Purely atmospheric — the same bloom the active hero uses, so the two states match. */
-function StarterBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={320}
-      height={260}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="budgetStarterBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.22} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.05} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={240} cy={60} rx={160} ry={120} fill="url(#budgetStarterBloom)" />
-      <Circle
-        cx={248}
-        cy={52}
-        r={86}
-        stroke={color}
-        strokeOpacity={0.09}
-        strokeWidth={1}
-        fill="none"
-      />
-      <Circle
-        cx={248}
-        cy={52}
-        r={124}
-        stroke={color}
-        strokeOpacity={0.05}
-        strokeWidth={1}
-        fill="none"
-      />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -40, right: -40, pointerEvents: 'none' },
-});

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { decorativeSvgProps } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 export type HeaderGlowProps = {
@@ -28,8 +29,7 @@ export function HeaderGlow({ width, height = 220 }: HeaderGlowProps) {
       height={height}
       // Anchored at the content top: a ScrollView clips anything above it.
       style={styles.glow}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...decorativeSvgProps}
     >
       <Circle
         cx={width * 0.88}

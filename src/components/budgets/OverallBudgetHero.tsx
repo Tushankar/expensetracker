@@ -1,6 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { View } from 'react-native';
 
 import type { BudgetProgress } from '@/api/types';
 import { BudgetGauge } from '@/components/budgets/BudgetGauge';
@@ -95,10 +94,7 @@ export function OverallBudgetHero({
         },
       ]}
     >
-      <HeroBloom color={accent} />
-      {/* The slab is a gradient for its colour and glass for its surface,
-          like the balance card. The glow above is behind this, so the
-          material diffuses it rather than the text having to survive it. */}
+      {/* The lead card: one flat step up from a card, with a hairline rim. */}
       <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
@@ -300,50 +296,3 @@ function PillarDivider() {
     />
   );
 }
-
-/**
- * Atmosphere behind the dial. Absolutely positioned and non-interactive, so it
- * costs the layout nothing and can never swallow a tap.
- */
-function HeroBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={300}
-      height={240}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="budgetHeroBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.2} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.05} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={80} cy={130} rx={150} ry={110} fill="url(#budgetHeroBloom)" />
-      <Circle
-        cx={80}
-        cy={130}
-        r={96}
-        stroke={color}
-        strokeOpacity={0.08}
-        strokeWidth={1}
-        fill="none"
-      />
-      <Circle
-        cx={80}
-        cy={130}
-        r={132}
-        stroke={color}
-        strokeOpacity={0.05}
-        strokeWidth={1}
-        fill="none"
-      />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -24, left: -34, pointerEvents: 'none' },
-});

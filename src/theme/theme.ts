@@ -57,5 +57,5 @@ export const themes: Record<AccentId, Theme> = {
   red: make('red'),
 };
 
-/** Champagne: the house look. The other accents stay one tap away in Settings. */
-export const defaultTheme = themes.gold;
+/** Ledger green: the house look. The other accents stay one tap away in Settings. */
+export const defaultTheme = themes.green;

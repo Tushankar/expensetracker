@@ -1,5 +1,5 @@
 /**
- * Icon geometry, all drawn on a 24x24 grid with a 2px stroke, round caps and
+ * Icon geometry, all drawn on a 24x24 grid with a 1.75px stroke, round caps and
  * round joins. Keeping every icon on one grid and one stroke weight is what makes
  * a line-icon set look bought rather than assembled.
  *
@@ -29,6 +29,17 @@ export const iconRegistry = {
   pieChart: [
     { t: 'path', d: 'M21.2 15.9A10 10 0 1 1 8 2.8' },
     { t: 'path', d: 'M22 12A10 10 0 0 0 12 2v10z' },
+  ],
+  /**
+   * The assistant: a message with text in it. Used wherever the app reads or
+   * writes words for you (quick add, the chat, a summary, a suggestion), in place
+   * of the sparkle every AI feature reaches for. `sparkles` stays for the
+   * Personal Care and Beauty categories, where it means what it shows.
+   */
+  assistant: [
+    { t: 'path', d: 'M20 13.5a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5z' },
+    { t: 'path', d: 'M8 8h8' },
+    { t: 'path', d: 'M8 11.5h5' },
   ],
   sparkles: [
     {

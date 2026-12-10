@@ -5,13 +5,13 @@ import {
   Pressable,
   ScrollView,
   View,
-  type TextInput,
+  type TextInputInstance,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage, isApiError, useLogin, useRegister } from '@/api';
-import { HeaderGlow } from '@/components/home';
+import { LogoMark } from '@/components/brand/LogoMark';
 import {
   AmbientField,
   Button,
@@ -57,8 +57,8 @@ export function AuthScreen() {
   const [formError, setFormError] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const login = useLogin();
   const register = useRegister();
@@ -138,23 +138,8 @@ export function AuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <HeaderGlow width={theme.layout.maxContentWidth} height={260} />
-
           <Animated.View entering={FadeIn.duration(theme.duration.slow)}>
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: theme.radius.lg,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.colors.brandSurface,
-                borderWidth: theme.layout.hairline,
-                borderColor: theme.colors.brand,
-              }}
-            >
-              <Icon name="rupee" size={28} color={theme.colors.brandText} strokeWidth={2} />
-            </View>
+            <LogoMark size={52} />
 
             <Text variant="displayLg" style={{ marginTop: theme.spacing.xxl }}>
               Paisa

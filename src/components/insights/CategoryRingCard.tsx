@@ -27,10 +27,8 @@ const THICKNESS = 14;
 const SIDE_BY_SIDE_MIN = 300;
 /**
  * Ten thousand and up is shown short in the ring's hole — "₹48.2K", as the design
- * has it. Five serif digits is as wide as the hole takes, and the serif's
- * proportional figures make "98,819" far wider than "11,111", so a length rule
- * alone cannot guarantee a fit. The exact figure is in the legend and the trend
- * card's total either way.
+ * has it. Five figures is as wide as the hole takes; `fit` shrinks anything
+ * longer. The exact figure is in the legend and the trend card's total.
  */
 const COMPACT_FROM: Paise = 10_000_00;
 
@@ -158,6 +156,7 @@ export function CategoryRingCard({
               align="center"
               // Held inside the hole; the figure shrinks to fit rather than
               // running into the ring.
+              fit={hole}
               style={{ maxWidth: hole }}
             />
           </DonutChart>

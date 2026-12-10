@@ -6,6 +6,7 @@ import {
   View,
   type TextInputProps,
   type ViewStyle,
+  type TextInputInstance,
 } from 'react-native';
 import Animated, {
   interpolateColor,
@@ -54,7 +55,7 @@ export type InputProps = Omit<TextInputProps, 'style'> & {
  * the material stays exactly as it is from rest to focus, so the eye is drawn to
  * the one edge that changed rather than to the whole box lighting up.
  */
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   {
     label,
     helperText,

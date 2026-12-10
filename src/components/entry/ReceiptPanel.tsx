@@ -169,8 +169,8 @@ export function ReceiptPanel({
                 gap: 4,
               }}
             >
-              <Icon name="eye" size={12} color="#FFFFFF" />
-              <Text variant="caption" style={{ color: '#FFFFFF', fontSize: 11 }}>
+              <Icon name="eye" size={12} color={theme.colors.heroText} />
+              <Text variant="caption" color={theme.colors.heroText}>
                 View Full
               </Text>
             </View>
@@ -204,9 +204,9 @@ export function ReceiptPanel({
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Icon name="sparkles" size={14} color={theme.colors.brandText} />
+                    <Icon name="assistant" size={14} color={theme.colors.brandText} />
                     <Text variant="caption" tone="tertiary">
-                      RECEIPT INTELLIGENCE
+                      Read from the receipt
                     </Text>
                   </View>
                   <Badge
@@ -436,7 +436,7 @@ export function ReceiptPanel({
             >
               <Icon name="alertCircle" size={18} color={theme.colors.warning} />
               <Text variant="caption" tone="warning" style={{ flex: 1 }}>
-                Account needs confirmation before saving. Tap "Account" above to select.
+                Account needs confirmation before saving. Tap “Account” above to select.
               </Text>
             </View>
           ) : null}
@@ -560,7 +560,7 @@ export function ReceiptPanel({
               padding: 10,
             }}
           >
-            <Icon name="close" size={20} color="#FFFFFF" />
+            <Icon name="close" size={20} color={theme.colors.heroText} />
           </Pressable>
 
           <ScrollView
@@ -590,7 +590,8 @@ function ConfidenceChip({ label, status }: { label: string; status: ReceiptConfi
 
   return (
     <Badge
-      label={`${label} ${isHigh ? '✓' : isReview ? '⚠' : '?'}`}
+      label={label}
+      icon={isHigh ? 'check' : isReview ? 'alertTriangle' : 'info'}
       tone={tone}
     />
   );

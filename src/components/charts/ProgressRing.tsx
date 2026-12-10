@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Stop } from 'react-native-svg';
 
-import { GlassSurface } from '@/components/ui';
+import { GlassSurface, svgRotateProps } from '@/components/ui';
 import { useTheme, type GlassTone } from '@/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -80,7 +80,7 @@ export function ProgressRing({
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}
     >
       {centerTone === 'none' || holeSize <= 0 ? null : (
         <View style={[StyleSheet.absoluteFill, styles.center, styles.noTouch]}>
@@ -103,7 +103,7 @@ export function ProgressRing({
           </LinearGradient>
         </Defs>
 
-        <G rotation={-90} originX={size / 2} originY={size / 2}>
+        <G {...svgRotateProps(-90, size / 2, size / 2)}>
           <Circle
             cx={size / 2}
             cy={size / 2}

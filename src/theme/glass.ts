@@ -1,9 +1,8 @@
 import type { BlurTint } from 'expo-blur';
 
-import { shadeBlack, sheenWhite, withAlpha } from './alpha';
+import { sheenWhite, withAlpha } from './alpha';
 import {
   accents,
-  categoryHues,
   type AccentId,
   type AccentSpec,
   type AuroraBloom,
@@ -62,6 +61,10 @@ export type GlassLayer = {
   blurTint: BlurTint;
   /** `expo-blur` intensity, 1–100. */
   intensity: number;
+  /** CSS backdrop blur radius in px on web (`liquidglassdesign.com` uses 16–30px). */
+  webBlur: number;
+  /** Soft ambient lift shadow opacity on web (`0`–`1`). */
+  liftOpacity: number;
   /** Android divisor that brings the perceived blur back in line with iOS. */
   blurReduction: number;
   /**
@@ -136,6 +139,8 @@ export type GlassTokens = Record<GlassTone, GlassLayer> & {
 type LayerSpec = {
   blurTint: BlurTint;
   intensity: number;
+  webBlur: number;
+  liftOpacity?: number;
   /** How much of the body colour survives. Thicker rungs hide more. */
   alpha: number;
   border: number;
@@ -166,26 +171,28 @@ function build(accent: AccentSpec): GlassTokens {
   function layer(
     spec: LayerSpec,
     material: { body: string; solid: string; nativeTint?: string },
+    rim?: string,
   ): GlassLayer {
     const fill = withAlpha(material.body, spec.alpha);
 
     return {
       blurTint: spec.blurTint,
       intensity: spec.intensity,
+      webBlur: spec.webBlur,
+      // Nothing floats: panels sit on the ground, separated by a hairline.
+      liftOpacity: 0,
       blurReduction: spec.blurReduction ?? 4,
       fill,
       nativeFillScale: spec.nativeFillScale,
       opaqueFill: material.solid,
-      border: sheenWhite(spec.border),
-      highlight: sheenWhite(spec.highlight),
-      lowlight: shadeBlack(spec.lowlight),
-      sheen: [
-        sheenWhite(spec.sheenTop),
-        sheenWhite(spec.sheenMid),
-        spec.sheenBottom >= 0 ? sheenWhite(spec.sheenBottom) : shadeBlack(-spec.sheenBottom),
-      ],
-      // The sweep resolves early: a highlight that runs the full diagonal looks
-      // like a gradient, one that stops around 45% looks like light on a surface.
+      // Matte. The rim is one even hairline all the way round and the face
+      // carries no sweep: a lit top edge and a specular diagonal are what made
+      // every card read as a glossy sticker. The ladder still steps in blur and
+      // fill, which is all the separation a flat ground needs.
+      border: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
+      highlight: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
+      lowlight: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
+      sheen: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
       sheenLocations: [0, 0.45, 1],
       nativeStyle: spec.nativeStyle,
       nativeTint: material.nativeTint,
@@ -196,19 +203,19 @@ function build(accent: AccentSpec): GlassTokens {
     ultraThin: layer(
       {
         blurTint: 'systemUltraThinMaterialDark',
-        intensity: 22,
-        // Darker and less lit than its thinness suggests, because this is the rung
-        // that ends up *inside* a card carrying a corner glow — a badge or a chip
-        // on top of the brightest surface the app can produce.
-        alpha: 0.42,
-        border: 0.09,
-        highlight: 0.16,
-        lowlight: 0.1,
-        sheenTop: 0.035,
-        sheenMid: 0.01,
+        intensity: 40,
+        webBlur: 16,
+        liftOpacity: 0.16,
+        // Clear, luminous glass so underlying blooms and cards refract cleanly.
+        alpha: 0.22,
+        border: 0.14,
+        highlight: 0.24,
+        lowlight: 0.08,
+        sheenTop: 0.09,
+        sheenMid: 0.02,
         sheenBottom: 0,
         nativeStyle: 'clear',
-        nativeFillScale: 0.4,
+        nativeFillScale: 0.35,
       },
       { body: accent.ink.surface, solid: accent.ink.elevated },
     ),
@@ -216,16 +223,18 @@ function build(accent: AccentSpec): GlassTokens {
     thin: layer(
       {
         blurTint: 'systemThinMaterialDark',
-        intensity: 32,
-        alpha: 0.48,
-        border: 0.11,
-        highlight: 0.2,
-        lowlight: 0.14,
-        sheenTop: 0.06,
-        sheenMid: 0.015,
+        intensity: 54,
+        webBlur: 20,
+        liftOpacity: 0.22,
+        alpha: 0.3,
+        border: 0.16,
+        highlight: 0.28,
+        lowlight: 0.1,
+        sheenTop: 0.11,
+        sheenMid: 0.025,
         sheenBottom: 0,
         nativeStyle: 'clear',
-        nativeFillScale: 0.45,
+        nativeFillScale: 0.4,
       },
       { body: accent.ink.surface, solid: accent.ink.muted },
     ),
@@ -233,16 +242,18 @@ function build(accent: AccentSpec): GlassTokens {
     regular: layer(
       {
         blurTint: 'systemMaterialDark',
-        intensity: 48,
-        alpha: 0.6,
-        border: 0.13,
-        highlight: 0.26,
-        lowlight: 0.18,
-        sheenTop: 0.07,
-        sheenMid: 0.02,
-        sheenBottom: -0.05,
+        intensity: 72,
+        webBlur: 26,
+        liftOpacity: 0.32,
+        alpha: 0.4,
+        border: 0.16,
+        highlight: 0.32,
+        lowlight: 0.14,
+        sheenTop: 0.13,
+        sheenMid: 0.03,
+        sheenBottom: -0.04,
         nativeStyle: 'regular',
-        nativeFillScale: 0.4,
+        nativeFillScale: 0.38,
       },
       { body: accent.ink.surface, solid: accent.ink.surface },
     ),
@@ -250,88 +261,89 @@ function build(accent: AccentSpec): GlassTokens {
     thick: layer(
       {
         blurTint: 'systemThickMaterialDark',
-        intensity: 66,
-        alpha: 0.72,
-        border: 0.17,
-        highlight: 0.34,
-        lowlight: 0.22,
-        sheenTop: 0.055,
-        sheenMid: 0.02,
-        sheenBottom: -0.07,
+        intensity: 88,
+        webBlur: 28,
+        liftOpacity: 0.38,
+        alpha: 0.48,
+        border: 0.2,
+        highlight: 0.4,
+        lowlight: 0.18,
+        sheenTop: 0.14,
+        sheenMid: 0.035,
+        sheenBottom: -0.05,
         nativeStyle: 'regular',
-        nativeFillScale: 0.45,
+        nativeFillScale: 0.42,
         blurReduction: 3,
       },
       { body: accent.ink.elevated, solid: accent.ink.strong },
     ),
 
     /**
-     * Chrome carries text over whatever is scrolling beneath it, so this rung is
-     * tuned for legibility first: the heaviest blur on the ladder, and a fill dark
-     * enough that a caption never has to compete with a passing chart.
+     * Chrome carries text over whatever is scrolling beneath it, so this rung uses
+     * the heaviest blur (`30px` on web) while staying translucent enough to refract.
      */
     chrome: layer(
       {
         blurTint: 'systemChromeMaterialDark',
-        intensity: 88,
-        alpha: 0.84,
-        border: 0.15,
-        highlight: 0.3,
-        lowlight: 0.24,
-        sheenTop: 0.08,
-        sheenMid: 0.02,
-        sheenBottom: -0.06,
+        intensity: 100,
+        webBlur: 30,
+        liftOpacity: 0.45,
+        // Text rides over scrolling content here, so the fill is near-solid:
+        // at 0.56 a row of the list underneath was legible through the tab bar.
+        alpha: 0.92,
+        border: 0.18,
+        highlight: 0.36,
+        lowlight: 0.2,
+        sheenTop: 0.15,
+        sheenMid: 0.04,
+        sheenBottom: -0.05,
         nativeStyle: 'regular',
-        nativeFillScale: 0.5,
+        nativeFillScale: 0.45,
         blurReduction: 2.5,
       },
       { body: accent.ink.elevated, solid: accent.ink.elevated },
     ),
 
-    /**
-     * The one rung whose body is lighter than the canvas rather than darker, since
-     * the accent *is* the message on a selected chip or an offered card.
-     *
-     * Which is why almost all of that accent is in the rim rather than the fill.
-     * The text on a brand surface is `brandText` — the same hue as the tint — so
-     * every point of alpha in the fill is taken directly out of the contrast
-     * between them. A bright accent edge says "selected" just as loudly and costs
-     * the caption inside nothing.
-     */
     brand: layer(
       {
         blurTint: 'systemThinMaterialDark',
-        intensity: 44,
-        alpha: 0.05,
+        intensity: 64,
+        webBlur: 22,
+        liftOpacity: 0.28,
+        alpha: 0.09,
         border: 0.55,
-        highlight: 0.28,
+        highlight: 0.34,
         lowlight: 0.14,
-        sheenTop: 0.02,
-        sheenMid: 0.008,
+        sheenTop: 0.1,
+        sheenMid: 0.025,
         sheenBottom: 0,
         nativeStyle: 'regular',
-        nativeFillScale: 0.65,
+        nativeFillScale: 0.6,
       },
       {
         body: brand,
         solid: accent.brandSurface,
         nativeTint: withAlpha(brand, 0.28),
       },
+      // Selected and brand-owned surfaces say so with an accent rim, not a glow.
+      withAlpha(brand, 0.55),
     ),
 
     hero: layer(
       {
         blurTint: 'systemThickMaterialDark',
-        intensity: 60,
-        alpha: 0.55,
-        border: 0.22,
-        highlight: 0.32,
-        lowlight: 0.26,
-        sheenTop: 0.13,
-        sheenMid: 0.03,
-        sheenBottom: -0.1,
+        intensity: 84,
+        webBlur: 28,
+        liftOpacity: 0.42,
+        alpha: 0.44,
+        border: 0.24,
+        highlight: 0.42,
+        lowlight: 0.22,
+        sheenTop: 0.18,
+        sheenMid: 0.05,
+        sheenBottom: -0.08,
         nativeStyle: 'regular',
-        nativeFillScale: 0.75,
+        nativeFillScale: 0.68,
       },
       {
         body: accent.heroTile,
@@ -349,32 +361,29 @@ function build(accent: AccentSpec): GlassTokens {
     //
     // An accent can bring its own light instead — champagne does, because a gold
     // bloom behind gold glass would only make the whole screen beige.
-    aurora: accent.aurora ?? [
-      { color: accent.brand, opacity: 0.22 },
-      { color: brand, opacity: 0.16 },
-      { color: categoryHues.transport, opacity: 0.11 },
-      { color: accent.heroSurface, opacity: 0.34 },
-    ],
+    // No field of colour behind the glass. The ground is flat graphite.
+    aurora: accent.aurora ?? [],
 
+    // Solid fills stay solid: no wet highlight, just the hairline.
     gloss: {
       soft: {
-        colors: [sheenWhite(0.16), sheenWhite(0.03), shadeBlack(0.1)],
+        colors: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
         locations: [0, 0.5, 1],
-        border: sheenWhite(0.1),
-        highlight: sheenWhite(0.24),
+        border: sheenWhite(0.08),
+        highlight: sheenWhite(0.08),
       },
       bright: {
-        colors: [sheenWhite(0.34), sheenWhite(0.06), shadeBlack(0.16)],
-        locations: [0, 0.48, 1],
-        border: sheenWhite(0.16),
-        highlight: sheenWhite(0.45),
+        colors: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
+        locations: [0, 0.5, 1],
+        border: sheenWhite(0),
+        highlight: sheenWhite(0),
       },
     },
 
     scrim: withAlpha(canvas, 0.58),
     scrimIntensity: 34,
     pressed: sheenWhite(0.09),
-    activeBorder: withAlpha(brand, 0.55),
+    activeBorder: withAlpha(brand, 0.6),
   };
 }
 

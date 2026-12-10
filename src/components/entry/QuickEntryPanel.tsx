@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View, type TextInput } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { QUICK_ENTRY_EXAMPLES, errorMessage, isNetworkError } from '@/api';
@@ -31,7 +31,7 @@ const MAX_LENGTH = 160;
  */
 export function QuickEntryPanel({ onSubmit, loading, error, initialText }: QuickEntryPanelProps) {
   const theme = useTheme();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [text, setText] = useState(initialText ?? '');
   const autoSubmitted = useRef(false);
 
@@ -67,7 +67,7 @@ export function QuickEntryPanel({ onSubmit, loading, error, initialText }: Quick
         autoCorrect={false}
         editable={!loading}
         onSubmitEditing={() => submit(text)}
-        leftIcon="sparkles"
+        leftIcon="assistant"
       />
 
       <View style={{ gap: theme.spacing.sm }}>

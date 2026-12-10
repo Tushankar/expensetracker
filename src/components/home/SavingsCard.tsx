@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { ProgressRing } from '@/components/charts';
 import { AmountDisplay, Card, Icon, Text, withAlpha } from '@/components/ui';
@@ -57,7 +56,7 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
           };
 
   return (
-    <Card radius="xl" padding="xl" style={styles.clip} backdrop={<SavingsBloom color={accent} />}>
+    <Card radius="xl" padding="xl" style={styles.clip}>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -151,28 +150,6 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
         ) : null}
       </Pressable>
     </Card>
-  );
-}
-
-/** Atmosphere behind the ring, so the card is not a flat rectangle. */
-function SavingsBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={240}
-      height={200}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="savingsBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.14} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.035} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={170} cy={70} rx={110} ry={90} fill="url(#savingsBloom)" />
-    </Svg>
   );
 }
 

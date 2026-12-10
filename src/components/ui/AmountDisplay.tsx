@@ -30,11 +30,14 @@ type Scale = {
 };
 
 const SCALES: Record<AmountDisplaySize, Scale> = {
-  hero: { figure: 56, mark: 26, minor: 26, comfortable: 11 },
-  display: { figure: 38, mark: 20, minor: 20, comfortable: 9 },
-  entry: { figure: 72, mark: 32, minor: 36, comfortable: 9 },
-  entryCompact: { figure: 56, mark: 26, minor: 28, comfortable: 10 },
-  entryTiny: { figure: 46, mark: 22, minor: 24, comfortable: 10 },
+  // `comfortable` is the length a figure can run before it steps down. Host
+  // Grotesk's figures are wide and tabular, so these sit lower than a narrow
+  // face would need.
+  hero: { figure: 56, mark: 26, minor: 26, comfortable: 9 },
+  display: { figure: 38, mark: 20, minor: 20, comfortable: 7 },
+  entry: { figure: 72, mark: 32, minor: 36, comfortable: 7 },
+  entryCompact: { figure: 56, mark: 26, minor: 28, comfortable: 8 },
+  entryTiny: { figure: 46, mark: 22, minor: 24, comfortable: 8 },
 };
 
 /** Floor for the length-based step-down; `adjustsFontSizeToFit` goes further if needed. */
@@ -55,6 +58,12 @@ export type AmountDisplayProps = {
   /** Replaces the figure with dots, for a hidden balance. */
   masked?: boolean;
   align?: 'left' | 'center' | 'right';
+  /**
+   * Width in dp the whole figure must fit. The size is capped from an estimate of
+   * the figure's width, which holds on the web too, where `adjustsFontSizeToFit`
+   * does nothing and a long figure would otherwise be cut off with an ellipsis.
+   */
+  fit?: number;
   /** Overrides the figure's colour. The mark and paise stay quiet. */
   color?: string;
   accessibilityLabel?: string;
@@ -66,12 +75,7 @@ type Parts = { sign: string; whole: string; minor: string | null; suffix: string
 
 /**
  * A money figure set as a headline: the rupee mark small and quiet, the rupees in
- * Instrument Serif, the paise stepped down beside them.
- *
- * The one place a serif amount is drawn, and the reason is a font detail worth
- * knowing: Instrument Serif has no ₹. Left to itself the platform would borrow
- * the glyph from whatever system face it likes, so the mark is set in Inter on
- * purpose — a crisp sans sign against the serif figure, the same on every phone.
+ * the display weight, the paise stepped down beside them.
  *
  * It is one `Text` with nested spans rather than a row of three, so the three
  * sizes share a real typographic baseline and `adjustsFontSizeToFit` can shrink
@@ -87,6 +91,7 @@ export function AmountDisplay({
   muted = false,
   masked = false,
   align = 'left',
+  fit,
   color,
   accessibilityLabel,
   style,
@@ -102,7 +107,12 @@ export function AmountDisplay({
     parts.whole.length +
     parts.suffix.length +
     (parts.minor === null ? 0 : parts.minor.length + 1);
-  const step = length > scale.comfortable ? Math.max(MIN_STEP, scale.comfortable / length) : 1;
+  const lengthStep =
+    length > scale.comfortable ? Math.max(MIN_STEP, scale.comfortable / length) : 1;
+  // Host Grotesk's figures are 0.65em wide; the mark and its gap add about one
+  // more figure at the mark's size. Only ever shrinks.
+  const estimate = scale.figure * lengthStep * (length * 0.65) + scale.mark * lengthStep * 1.1;
+  const step = fit && estimate > fit ? lengthStep * (fit / estimate) : lengthStep;
 
   const figureSize = Math.round(scale.figure * step);
   const quiet = muted ? theme.colors.textTertiary : theme.colors.textSecondary;
@@ -143,8 +153,7 @@ export function AmountDisplay({
         }}
       >
         {`${parts.sign}${RUPEE}`}
-        {/* A narrow gap after the mark. The serif has no thin space of its own,
-            so this is an ordinary space set small. */}
+        {/* A narrow gap after the mark: an ordinary space set small. */}
         <RNText style={{ fontSize: Math.max(6, Math.round(scale.mark * step * 0.4)) }}> </RNText>
       </RNText>
       {parts.whole}

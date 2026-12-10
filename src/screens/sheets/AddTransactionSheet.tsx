@@ -999,7 +999,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     sideSlot
   ) : (
     <IconButton
-      name="sparkles"
+      name="assistant"
       onPress={() => {
         tapFeedback();
         parseQuick.reset();
@@ -1536,7 +1536,7 @@ function CategoryProposal({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <Icon name="sparkles" size={15} color={theme.colors.brandText} strokeWidth={2} />
+        <Icon name="assistant" size={15} color={theme.colors.brandText} strokeWidth={2} />
         <Text variant="caption" tone="tertiary" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
           Suggested category
         </Text>

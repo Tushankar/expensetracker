@@ -17,6 +17,7 @@ import {
   View,
   type StyleProp,
   type ViewStyle,
+  type HostInstance,
 } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -73,7 +74,7 @@ type GlassContextValue = {
    * one, `expo-blur` warns and silently degrades, so we check before ever asking
    * for a blur method. `null` means there is nothing samplable from here.
    */
-  target: RefObject<View | null> | null;
+  target: RefObject<HostInstance | null> | null;
   /** The OS has been asked for solid backgrounds. Nothing may be see-through. */
   reduceTransparency: boolean;
 };
@@ -87,7 +88,7 @@ export function useGlassContext(): GlassContextValue {
   return useContext(GlassContext);
 }
 
-export function useGlassBackdrop(): RefObject<View | null> | null {
+export function useGlassBackdrop(): RefObject<HostInstance | null> | null {
   return useGlassContext().target;
 }
 
@@ -104,7 +105,7 @@ export function GlassProvider({
   target,
   children,
 }: {
-  target: RefObject<View | null> | null;
+  target: RefObject<HostInstance | null> | null;
   children: ReactNode;
 }) {
   const [reduceTransparency, setReduceTransparency] = useState(false);
@@ -152,7 +153,7 @@ export function GlassTargetOverride({
   target,
   children,
 }: {
-  target: RefObject<View | null> | null;
+  target: RefObject<HostInstance | null> | null;
   children: ReactNode;
 }) {
   const parent = useGlassContext();
@@ -316,22 +317,57 @@ export function GlassSurface({
     );
   }
 
+  const isWeb = Platform.OS === 'web';
+  const webGlassShadow = isWeb
+    ? [
+        `0 0 0 1px ${rimColor ?? layer.border}`,
+        `inset 0 1px 0 ${rimColor ?? layer.highlight}`,
+        `inset 0 -1px 0 ${layer.lowlight}`,
+        layer.liftOpacity > 0
+          ? `0 20px 50px -18px ${withAlpha(theme.colors.background, Math.min(0.75, layer.liftOpacity + 0.2))}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : undefined;
+
   return (
-    <View testID={testID} pointerEvents={pointerEvents} style={[shell, elevation, style]}>
+    <View
+      testID={testID}
+      pointerEvents={pointerEvents}
+      style={[
+        shell,
+        isWeb ? (webGlassShadow ? ({ boxShadow: webGlassShadow } as ViewStyle) : null) : elevation,
+        style,
+      ]}
+    >
       {backdrop}
 
       {mode === 'native' ? (
         <GlassView
-          style={layerStyle}
+          style={[layerStyle, shape]}
           glassEffectStyle={layer.nativeStyle}
           tintColor={tint ?? layer.nativeTint}
           isInteractive={interactive}
           // The app is dark-only, so the material must not follow the system.
           colorScheme="dark"
         />
+      ) : isWeb ? (
+        backdropBlur === false ? null : (
+          <View
+            style={[
+              layerStyle,
+              shape,
+              {
+                backdropFilter: `blur(${layer.webBlur}px) saturate(1.85)`,
+                WebkitBackdropFilter: `blur(${layer.webBlur}px) saturate(1.85)`,
+              } as ViewStyle,
+            ]}
+          />
+        )
       ) : (
         <BlurView
-          style={layerStyle}
+          style={[layerStyle, shape]}
           tint={layer.blurTint}
           intensity={layer.intensity}
           blurReductionFactor={layer.blurReduction}
@@ -341,9 +377,11 @@ export function GlassSurface({
         />
       )}
 
-      <View style={[layerStyle, { backgroundColor: fill }]} />
+      <View style={[layerStyle, shape, { backgroundColor: fill }]} />
 
-      {tint && mode !== 'native' ? <View style={[layerStyle, { backgroundColor: tint }]} /> : null}
+      {tint && mode !== 'native' ? (
+        <View style={[layerStyle, shape, { backgroundColor: tint }]} />
+      ) : null}
 
       {sheen ? (
         <LinearGradient
@@ -353,11 +391,11 @@ export function GlassSurface({
           // than as a gradient that happens to start where the box does.
           start={{ x: 0.08, y: 0 }}
           end={{ x: 0.92, y: 1 }}
-          style={layerStyle}
+          style={[layerStyle, shape]}
         />
       ) : null}
 
-      {rim ? (
+      {rim && !isWeb ? (
         <View
           style={[
             layerStyle,
@@ -465,11 +503,15 @@ export function Gloss({ radius, corners, strength = 'soft', rim = true, style }:
           style={[
             layerStyle,
             shape,
-            {
-              borderWidth: theme.layout.hairline,
-              borderColor: gloss.border,
-              borderTopColor: gloss.highlight,
-            },
+            Platform.OS === 'web'
+              ? ({
+                  boxShadow: `0 0 0 1px ${gloss.border}, inset 0 1px 0 ${gloss.highlight}`,
+                } as ViewStyle)
+              : {
+                  borderWidth: theme.layout.hairline,
+                  borderColor: gloss.border,
+                  borderTopColor: gloss.highlight,
+                },
           ]}
         />
       ) : null}

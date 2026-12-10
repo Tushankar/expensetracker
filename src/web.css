@@ -1,0 +1,75 @@
+/* Hallmark · checked: 2026-12-10 · genre: modern-minimal · scope: app · shape: app screen
+ * theme: console (lent: graphite ground, hairline panels, one signal; accent moved to ledger green by request)
+ * floor: see sweep · built: the project · redesign: restyle · v2.0.0 */
+
+:root {
+  --color-canvas: #0e1013;
+  --color-surface: #15181c;
+  --color-ink: #eceef0;
+  --color-muted: #8f969e;
+  --color-accent: #34a97d;
+  --color-focus: #4fc496;
+  --color-scrollbar: rgba(236, 238, 240, 0.2);
+  --color-selection: rgba(52, 169, 125, 0.3);
+  --dur-micro: 90ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-ink);
+}
+
+input,
+textarea {
+  caret-color: var(--color-accent);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="link"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button:active,
+a:active,
+[role="button"]:active,
+[role="tab"]:active {
+  transform: translateY(1px);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active,
+  a:active,
+  [role="button"]:active,
+  [role="tab"]:active {
+    transform: none;
+    transition: none;
+  }
+}

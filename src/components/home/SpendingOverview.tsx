@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { DonutChart } from '@/components/charts';
 import { toIconName } from '@/components/icons/registry';
@@ -11,6 +10,7 @@ import {
   MerchantAvatar,
   SectionHeader,
   Text,
+ 
   withAlpha,
 } from '@/components/ui';
 import { merchantDomain } from '@/data/merchants';
@@ -24,15 +24,6 @@ const HOLE_WIDTH = 116;
 
 const RING_SIZE = 184;
 const RING_THICKNESS = 20;
-
-/**
- * How far the ring's halo spreads past it.
- *
- * Kept modest on purpose: the card clips its own overflow so the corner wash
- * cannot escape the rounded edge, which means a wide halo would be cut off on
- * the side the ring is flush against once the layout goes side by side.
- */
-const GLOW_SPREAD = 26;
 
 /**
  * Inner width at which the ring and the category list can sit side by side.
@@ -152,7 +143,6 @@ export function SpendingOverview({
         radius="xl"
         padding="xl"
         style={styles.clip}
-        backdrop={<CornerBloom color={segments[0]?.color ?? theme.colors.brandText} />}
       >
         <Header periodLabel={periodLabel} onPeriodPress={onPeriodPress} />
 
@@ -164,7 +154,6 @@ export function SpendingOverview({
           }}
         >
           <View style={{ width: RING_SIZE, height: RING_SIZE }}>
-            <RingGlow color={segments[0]?.color ?? theme.colors.brandText} />
             <DonutChart
               segments={segments}
               size={RING_SIZE}
@@ -186,6 +175,7 @@ export function SpendingOverview({
                 showPaise={false}
                 align="center"
                 accessibilityLabel={`Total spent ${formatINR(spent)}`}
+                fit={HOLE_WIDTH}
                 style={{ maxWidth: HOLE_WIDTH }}
               />
 
@@ -606,68 +596,6 @@ function FooterStrip({
   );
 }
 
-/**
- * The halo behind the ring.
- *
- * Sized to the ring and centred on it, which a card-level glow cannot be — and a
- * real shadow cannot do this at all: `shadowColor` is ignored on Android, and
- * `elevation` draws a grey box rather than a coloured bloom.
- */
-function RingGlow({ color }: { color: string }) {
-  const box = RING_SIZE + GLOW_SPREAD * 2;
-  // Put the gradient's brightest ring on the stroke itself, so the halo reads as
-  // light coming off the arc rather than a disc sitting behind it.
-  const peak = (RING_SIZE - RING_THICKNESS) / 2 / (box / 2);
-
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.ringGlow}
-    >
-      <Svg width={box} height={box}>
-        <Defs>
-          <RadialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
-            <Stop offset={peak * 0.6} stopColor={color} stopOpacity={0} />
-            <Stop offset={peak} stopColor={color} stopOpacity={0.13} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={box / 2} cy={box / 2} rx={box / 2} ry={box / 2} fill="url(#ringGlow)" />
-      </Svg>
-    </View>
-  );
-}
-
-/** Faint wash in the card's top corner, in the colour of the biggest slice. */
-function CornerBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={260}
-      height={200}
-      style={styles.cornerBloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="splitCornerBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.14} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.035} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={190} cy={50} rx={120} ry={95} fill="url(#splitCornerBloom)" />
-    </Svg>
-  );
-}
-
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
-  cornerBloom: { position: 'absolute', top: -40, right: -40, pointerEvents: 'none' },
-  ringGlow: {
-    position: 'absolute',
-    top: -GLOW_SPREAD,
-    left: -GLOW_SPREAD,
-    pointerEvents: 'none',
-  },
 });

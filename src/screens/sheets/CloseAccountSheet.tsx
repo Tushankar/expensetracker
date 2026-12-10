@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, type TextInput } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 
 import { errorMessage, useDeleteProfile } from '@/api';
 import { BottomSheet, Button, Icon, Input, Text } from '@/components/ui';
@@ -31,7 +31,7 @@ export function CloseAccountSheet({ visible, onClose }: CloseAccountSheetProps) 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string>();
-  const confirmRef = useRef<TextInput>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
 
   const deleteProfile = useDeleteProfile();
 
@@ -145,7 +145,7 @@ export function CloseAccountSheet({ visible, onClose }: CloseAccountSheetProps) 
 
         <Text variant="bodySm" tone="secondary">
           Want a copy first? Close this and use{' '}
-          <Text variant="labelSm">Export transactions</Text> — it takes a few seconds and the file
+          <Text variant="labelSm">Export transactions</Text>: it takes a few seconds and the file
           is yours to keep.
         </Text>
 

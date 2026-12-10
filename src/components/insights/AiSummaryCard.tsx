@@ -36,7 +36,7 @@ export function AiSummaryCard({ summary, loading, error, onRetry, onAsk }: AiSum
             backgroundColor: theme.colors.brandSurface,
           }}
         >
-          <Icon name="sparkles" size={15} color={theme.colors.brandText} strokeWidth={2} />
+          <Icon name="assistant" size={15} color={theme.colors.brandText} strokeWidth={2} />
         </View>
         <Text variant="labelSm" style={{ flex: 1, minWidth: 0 }}>
           Your month, in a line
@@ -93,7 +93,7 @@ export function AiSummaryCard({ summary, loading, error, onRetry, onAsk }: AiSum
 
       <Button
         label="Ask about your money"
-        leftIcon="sparkles"
+        leftIcon="assistant"
         variant="tonal"
         size="md"
         fullWidth

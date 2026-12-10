@@ -111,17 +111,17 @@ function build(accent: AccentSpec): ColorTokens {
     // reading exactly as they did — and lets the field behind it through.
     // A muted panel is the most transparent of the four because it is almost
     // always sitting inside something that is already tinted.
-    surface: withAlpha(accent.ink.surface, 0.82),
-    surfaceElevated: withAlpha(accent.ink.elevated, 0.85),
-    surfaceMuted: withAlpha(accent.ink.muted, 0.62),
-    surfaceStrong: withAlpha(accent.ink.strong, 0.78),
+    surface: withAlpha(accent.ink.surface, 0.94),
+    surfaceElevated: withAlpha(accent.ink.elevated, 0.96),
+    surfaceMuted: withAlpha(accent.ink.muted, 0.72),
+    surfaceStrong: withAlpha(accent.ink.strong, 0.86),
 
     // Edges are white rather than a lighter grey. On a translucent surface a
     // grey border has to compete with whatever is showing through, while a
     // white one always reads as the lit edge of the pane.
-    border: sheenWhite(0.12),
-    borderStrong: sheenWhite(0.2),
-    divider: sheenWhite(0.07),
+    border: sheenWhite(0.09),
+    borderStrong: sheenWhite(0.16),
+    divider: sheenWhite(0.06),
 
     textPrimary: accent.textPrimary ?? '#FFFFFF',
     textSecondary: accent.textSecondary,
@@ -137,7 +137,7 @@ function build(accent: AccentSpec): ColorTokens {
     brandGlow: accent.brandGlow,
 
     inverse: accent.textPrimary ?? '#FFFFFF',
-    inversePressed: '#DCD7EC',
+    inversePressed: '#D3D7DC',
 
     positive: money.in,
     positiveSurface: money.inSurface,
@@ -166,7 +166,7 @@ function build(accent: AccentSpec): ColorTokens {
     // carries a glow, so a white tile on it left quiet text at 3.5:1. Recessed
     // rather than raised, with the white kept where it belongs, on the rim.
     heroTile: shadeBlack(0.18),
-    heroTileBorder: sheenWhite(0.16),
+    heroTileBorder: sheenWhite(0.1),
     heroPositive: money.in,
     heroNegative: money.out,
 

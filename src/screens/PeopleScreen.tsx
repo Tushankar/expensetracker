@@ -19,6 +19,7 @@ import {
   Screen,
   Skeleton,
   Text,
+  decorativeSvgProps,
   withAlpha,
 } from '@/components/ui';
 import { AddPersonSheet } from '@/screens/sheets/AddPersonSheet';
@@ -464,8 +465,7 @@ function PeopleBloom({ color }: { color: string }) {
       width={280}
       height={200}
       style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...decorativeSvgProps}
     >
       <Defs>
         <RadialGradient id="peopleBloom" cx="50%" cy="50%" r="50%">

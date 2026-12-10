@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Stop } from 'react-native-svg';
 
-import { GlassSurface } from '@/components/ui';
+import { GlassSurface, svgRotateProps } from '@/components/ui';
 import { useTheme, type GlassTone } from '@/theme';
 
 /** How far the ring turns as it settles, in degrees. */
@@ -179,7 +179,7 @@ export function DonutChart({
           ) : null}
 
           {/* -90° puts the first segment at twelve o'clock. */}
-          <G rotation={-90} originX={size / 2} originY={size / 2}>
+          <G {...svgRotateProps(-90, size / 2, size / 2)}>
             <Circle
               cx={size / 2}
               cy={size / 2}

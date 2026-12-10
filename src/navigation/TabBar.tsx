@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   GlassSurface,
-  Gloss,
   Icon,
   Text,
   usePressAnimation,
@@ -161,8 +160,8 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
       >
         <GlassSurface
           tone="chrome"
-          shadow="lg"
-          radius={theme.layout.tabBarHeight / 2}
+          shadow="none"
+          radius={theme.radius.xxl}
           style={[StyleSheet.absoluteFill, styles.noTouch]}
         />
 
@@ -270,39 +269,13 @@ function AddButton({ onPress }: { onPress: () => void }) {
       accessibilityHint="Opens the new transaction sheet"
       hitSlop={6}
     >
-      {/* Two layers: the outer one carries the glow and the press scale, the inner
-          one clips the gloss. An iOS shadow on a view with `overflow: hidden` is
-          cut off along with everything else, which is how a glowing button ends
-          up with no glow. */}
+      {/* The one control on the bar that stays solid: the primary action, a flat
+          square of the accent that reads at a glance against anything scrolling
+          behind it. No glow, no gloss. */}
       <Animated.View
-        style={[
-          animatedStyle,
-          styles.fab,
-          {
-            backgroundColor: theme.colors.brand,
-            ...Platform.select({
-              // A tinted elevation shadow reads better than Android's default grey
-              // under a saturated fill.
-              android: { elevation: 8, shadowColor: theme.colors.brand },
-              default: {
-                shadowColor: theme.colors.brand,
-                shadowOpacity: 0.45,
-                shadowRadius: 14,
-                shadowOffset: { width: 0, height: 6 },
-              },
-            }),
-          },
-        ]}
+        style={[animatedStyle, styles.fab, { backgroundColor: theme.colors.brand }]}
       >
-        <View style={[StyleSheet.absoluteFill, styles.fabClip]}>
-          {/* The one control on the bar that stays solid: it is the primary
-              action and it has to read at a glance against anything scrolling
-              behind it. What it borrows from the glass is the optics — a lit top
-              edge, a diagonal sheen and a shaded underside — so a flat circle of
-              gold becomes a bead of it. */}
-          <Gloss radius={FAB_SIZE / 2} strength="bright" />
-        </View>
-        <Icon name="plus" size={26} color={theme.colors.textOnAccent} strokeWidth={2.4} />
+        <Icon name="plus" size={24} color={theme.colors.textOnAccent} strokeWidth={2.2} />
       </Animated.View>
     </Pressable>
   );
@@ -346,13 +319,8 @@ const styles = StyleSheet.create({
   fab: {
     width: FAB_SIZE,
     height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  fabClip: {
-    borderRadius: FAB_SIZE / 2,
-    overflow: 'hidden',
-    pointerEvents: 'none',
   },
 });

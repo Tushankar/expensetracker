@@ -174,7 +174,7 @@ export function DesignSystemScreen() {
             ))}
 
             <Text variant="caption" tone="tertiary" style={{ marginTop: theme.spacing.sm }}>
-              Gloss — the same light on a surface that has to stay solid
+              Gloss: the same light on a surface that has to stay solid
             </Text>
             <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
               {(['soft', 'bright'] as const).map((strength) => (
