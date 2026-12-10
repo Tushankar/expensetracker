@@ -110,9 +110,7 @@ export function SpendingOverview({
   }));
 
   const delta =
-    previousSpent === undefined || previousSpent === 0
-      ? null
-      : percentChange(spent, previousSpent);
+    previousSpent === undefined || previousSpent === 0 ? null : percentChange(spent, previousSpent);
   const spendingUp = (delta ?? 0) > 0;
 
   const selected = segments.find((segment) => segment.key === selectedKey) ?? null;
@@ -149,11 +147,7 @@ export function SpendingOverview({
         actionLabel={onSeeAll ? 'See all' : undefined}
         onActionPress={onSeeAll}
       />
-      <Card
-        radius="xl"
-        padding="xl"
-        style={styles.clip}
-      >
+      <Card radius="xl" padding="xl" style={styles.clip}>
         <Header periodLabel={periodLabel} onPeriodPress={onPeriodPress} />
 
         <View
@@ -200,57 +194,57 @@ export function SpendingOverview({
                   </Text>
                 </View>
               ) : (
-              <>
-              <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.15}>
-                Total spent
-              </Text>
-              <AmountDisplay
-                value={spent}
-                size="display"
-                compact={spent >= COMPACT_FROM}
-                showPaise={false}
-                align="center"
-                accessibilityLabel={`Total spent ${formatINR(spent)}`}
-                fit={HOLE_WIDTH}
-                style={{ maxWidth: HOLE_WIDTH }}
-              />
-
-              {delta !== null ? (
-                <View style={{ alignItems: 'center', gap: 2, marginTop: 6 }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 3,
-                      paddingHorizontal: 7,
-                      paddingVertical: 2,
-                      borderRadius: theme.radius.pill,
-                      backgroundColor: withAlpha(
-                        spendingUp ? theme.colors.negative : theme.colors.positive,
-                        0.16,
-                      ),
-                    }}
-                  >
-                    <Icon
-                      name={spendingUp ? 'trendingUp' : 'trendingDown'}
-                      size={11}
-                      color={spendingUp ? theme.colors.negative : theme.colors.positive}
-                      strokeWidth={2.4}
-                    />
-                    <Text
-                      variant="caption"
-                      color={spendingUp ? theme.colors.negative : theme.colors.positive}
-                      maxFontSizeMultiplier={1.2}
-                    >
-                      {`${spendingUp ? '+' : '−'}${Math.abs(delta).toFixed(0)}%`}
-                    </Text>
-                  </View>
-                  <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.15}>
-                    vs last period
+                <>
+                  <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.15}>
+                    Total spent
                   </Text>
-                </View>
-              ) : null}
-              </>
+                  <AmountDisplay
+                    value={spent}
+                    size="display"
+                    compact={spent >= COMPACT_FROM}
+                    showPaise={false}
+                    align="center"
+                    accessibilityLabel={`Total spent ${formatINR(spent)}`}
+                    fit={HOLE_WIDTH}
+                    style={{ maxWidth: HOLE_WIDTH }}
+                  />
+
+                  {delta !== null ? (
+                    <View style={{ alignItems: 'center', gap: 2, marginTop: 6 }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 3,
+                          paddingHorizontal: 7,
+                          paddingVertical: 2,
+                          borderRadius: theme.radius.pill,
+                          backgroundColor: withAlpha(
+                            spendingUp ? theme.colors.negative : theme.colors.positive,
+                            0.16,
+                          ),
+                        }}
+                      >
+                        <Icon
+                          name={spendingUp ? 'trendingUp' : 'trendingDown'}
+                          size={11}
+                          color={spendingUp ? theme.colors.negative : theme.colors.positive}
+                          strokeWidth={2.4}
+                        />
+                        <Text
+                          variant="caption"
+                          color={spendingUp ? theme.colors.negative : theme.colors.positive}
+                          maxFontSizeMultiplier={1.2}
+                        >
+                          {`${spendingUp ? '+' : '−'}${Math.abs(delta).toFixed(0)}%`}
+                        </Text>
+                      </View>
+                      <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.15}>
+                        vs last period
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
               )}
             </DonutChart>
           </View>
@@ -304,7 +298,13 @@ export function SpendingOverview({
  * The line under the section heading: what the card shows, and the period it
  * covers — which is also the control that changes it.
  */
-function Header({ periodLabel, onPeriodPress }: { periodLabel?: string; onPeriodPress?: () => void }) {
+function Header({
+  periodLabel,
+  onPeriodPress,
+}: {
+  periodLabel?: string;
+  onPeriodPress?: () => void;
+}) {
   const theme = useTheme();
 
   return (
@@ -319,9 +319,7 @@ function Header({ periodLabel, onPeriodPress }: { periodLabel?: string; onPeriod
       <Text variant="bodySm" tone="secondary" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>
         A breakdown of your spending
       </Text>
-      {periodLabel ? (
-        <PeriodControl label={periodLabel} onPress={onPeriodPress} compact />
-      ) : null}
+      {periodLabel ? <PeriodControl label={periodLabel} onPress={onPeriodPress} compact /> : null}
     </View>
   );
 }
@@ -421,7 +419,10 @@ function CategoryCard({
   share,
   color,
   first = false,
+  selected = false,
+  dimmed = false,
   onPress,
+  onOpen,
 }: {
   label: string;
   group?: string;
@@ -431,114 +432,133 @@ function CategoryCard({
   share: number;
   color: string;
   first?: boolean;
-  onPress?: () => void;
+  /** This row is the one picked on the ring: it shows the way into its transactions. */
+  selected?: boolean;
+  /** Another row is picked, so this one steps back. */
+  dimmed?: boolean;
+  /** Picks this category on the ring. */
+  onPress: () => void;
+  /** Opens Activity filtered to this category. */
+  onOpen?: () => void;
 }) {
   const theme = useTheme();
   const domain = merchantDomain(label);
 
-  const body = (
-    <View
-      style={{
-        gap: theme.spacing.sm,
-        paddingVertical: theme.spacing.md,
-        borderTopWidth: first ? 0 : theme.layout.hairline,
-        borderTopColor: theme.colors.divider,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        {/* A real brand mark when the label names one — the same lookup the
-            transaction rows use, so Netflix is the Netflix logo here too. A
-            category that is not a business keeps its own glyph, which says more
-            than a monogram letter would. */}
-        {domain ? (
-          <MerchantAvatar name={label} domain={domain} size={36} />
-        ) : (
-          <IconTile name={toIconName(icon)} size="sm" />
-        )}
-
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="label" numberOfLines={1}>
-            {label}
-          </Text>
-          {group ? (
-            <Text variant="caption" tone="tertiary" numberOfLines={1}>
-              {group}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text variant="amountSm" numberOfLines={1}>
-            {formatINR(amount)}
-          </Text>
-          <Text
-            variant="caption"
-            tone="tertiary"
-            numberOfLines={1}
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {`${percent}%`}
-          </Text>
-        </View>
-
-        {onPress ? (
-          <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} strokeWidth={2} />
-        ) : null}
-      </View>
-
-      <View
-        style={{
-          height: 4,
-          borderRadius: 2,
-          backgroundColor: theme.colors.surfaceStrong,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          style={{
-            // Floored so a tiny slice is still a bar, but never rounded up.
-            width: `${Math.min(100, Math.max(2, share * 100))}%`,
-            height: '100%',
-            borderRadius: 2,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-    </View>
-  );
-
-  const accessibilityLabel = [
-    label,
-    group,
-    formatINR(amount),
-    `${percent} percent of this period`,
-  ]
+  const accessibilityLabel = [label, group, formatINR(amount), `${percent} percent of this period`]
     .filter(Boolean)
     .join(', ');
 
-  if (!onPress) {
-    return (
-      <View accessible accessibilityLabel={accessibilityLabel}>
-        {body}
-      </View>
-    );
-  }
-
   return (
-    <Pressable
-      onPress={() => {
-        tapFeedback();
-        onPress();
+    <View
+      style={{
+        borderTopWidth: first ? 0 : theme.layout.hairline,
+        borderTopColor: theme.colors.divider,
+        opacity: dimmed ? 0.5 : 1,
       }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      // Says what it does, not what it looks like it should do: the list it opens
-      // is not filtered to this category yet.
-      accessibilityHint="Opens your transactions"
-      style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
     >
-      {body}
-    </Pressable>
+      <Pressable
+        onPress={() => {
+          tapFeedback();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected }}
+        accessibilityHint={selected ? 'Shows the total again' : 'Shows this category on the chart'}
+        style={({ pressed }) => ({
+          gap: theme.spacing.sm,
+          paddingVertical: theme.spacing.md,
+          opacity: pressed ? 0.75 : 1,
+        })}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+          {/* A real brand mark when the label names one, the same lookup the
+              transaction rows use; otherwise the category's own glyph. */}
+          {domain ? (
+            <MerchantAvatar name={label} domain={domain} size={36} />
+          ) : (
+            <IconTile name={toIconName(icon)} size="sm" />
+          )}
+
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {/* The key back to this category's slice of the ring. */}
+              <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
+              <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {label}
+              </Text>
+            </View>
+            {group ? (
+              <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                {group}
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+            <Text variant="amountSm" numberOfLines={1}>
+              {formatINR(amount)}
+            </Text>
+            <Text
+              variant="caption"
+              tone="tertiary"
+              numberOfLines={1}
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {`${percent}%`}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          style={{
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: theme.colors.surfaceStrong,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={{
+              // Floored so a tiny slice is still a bar, but never rounded up.
+              width: `${Math.min(100, Math.max(2, share * 100))}%`,
+              height: '100%',
+              borderRadius: 2,
+              backgroundColor: color,
+            }}
+          />
+        </View>
+      </Pressable>
+
+      {selected && onOpen ? (
+        <Pressable
+          onPress={() => {
+            tapFeedback();
+            onOpen();
+          }}
+          accessibilityRole="link"
+          accessibilityLabel={`See ${label} transactions`}
+          hitSlop={6}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: theme.spacing.md,
+            paddingHorizontal: theme.spacing.md,
+            minHeight: 40,
+            borderRadius: theme.radius.md,
+            backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
+            borderWidth: theme.layout.hairline,
+            borderColor: theme.colors.border,
+          })}
+        >
+          <Text variant="labelSm" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            {`See ${label} transactions`}
+          </Text>
+          <Icon name="chevronRight" size={16} color={theme.colors.textSecondary} strokeWidth={2} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 

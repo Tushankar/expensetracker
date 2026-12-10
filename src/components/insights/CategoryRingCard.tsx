@@ -143,7 +143,6 @@ export function CategoryRingCard({
             segments={segments}
             size={ring}
             thickness={THICKNESS}
-            rounded
             gradientId="insightsRing"
             accessibilityLabel={`Spending by category: ${segments
               .map((segment) => `${segment.label} ${Math.round(segment.share * 100)}%`)
