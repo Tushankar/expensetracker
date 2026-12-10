@@ -1,4 +1,4 @@
-import { DarkTheme, type Theme as NavTheme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, type Theme as NavTheme } from '@react-navigation/native';
 
 import type { Theme } from '@/theme';
 
@@ -9,11 +9,12 @@ import type { Theme } from '@/theme';
  * Backgrounds come through transparent on purpose — see the note inline.
  */
 export function toNavigationTheme(theme: Theme): NavTheme {
-  const base = DarkTheme;
+  const isDark = theme.mode === 'dark';
+  const base = isDark ? DarkTheme : DefaultTheme;
 
   return {
     ...base,
-    dark: true,
+    dark: isDark,
     colors: {
       ...base.colors,
       primary: theme.colors.brand,

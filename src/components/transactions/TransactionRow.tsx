@@ -85,7 +85,7 @@ export const TransactionRow = memo(function TransactionRow({
 
   const accent = isTransfer
     ? theme.colors.textTertiary
-    : categoryColor(category?.color ?? 'other');
+    : categoryColor(category?.color ?? 'other', theme.mode);
 
   // A transaction with no merchant falls back to its category, which is what the
   // fast entry path produces and is still a perfectly readable row.

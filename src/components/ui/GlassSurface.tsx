@@ -23,6 +23,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import {
   useTheme,
+  shadeBlack,
   withAlpha,
   type GlassTone,
   type GlossStrength,
@@ -320,11 +321,13 @@ export function GlassSurface({
   const isWeb = Platform.OS === 'web';
   const webGlassShadow = isWeb
     ? [
-        `0 0 0 1px ${rimColor ?? layer.border}`,
-        `inset 0 1px 0 ${rimColor ?? layer.highlight}`,
-        `inset 0 -1px 0 ${layer.lowlight}`,
+        rim ? `0 0 0 1px ${rimColor ?? layer.border}` : '',
+        rim ? `inset 0 1px 0 ${rimColor ?? layer.highlight}` : '',
+        rim ? `inset 0 -1px 0 ${layer.lowlight}` : '',
         layer.liftOpacity > 0
-          ? `0 20px 50px -18px ${withAlpha(theme.colors.background, Math.min(0.75, layer.liftOpacity + 0.2))}`
+          ? `0 22px 54px -20px ${shadeBlack(
+              theme.mode === 'dark' ? Math.min(0.75, layer.liftOpacity + 0.22) : layer.liftOpacity,
+            )}`
           : '',
       ]
         .filter(Boolean)
@@ -350,7 +353,7 @@ export function GlassSurface({
           tintColor={tint ?? layer.nativeTint}
           isInteractive={interactive}
           // The app is dark-only, so the material must not follow the system.
-          colorScheme="dark"
+          colorScheme={theme.mode}
         />
       ) : isWeb ? (
         backdropBlur === false ? null : (

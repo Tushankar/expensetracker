@@ -97,7 +97,6 @@ export function ChoiceChip({
           // Lit all the way round once chosen: the rim is the selection, and a
           // top-only highlight would read as "slightly nicer glass".
           rimColor={selected ? theme.glass.thick.highlight : undefined}
-          backdropBlur={false}
         />
         <PressWash progress={progress} radius="pill" />
 

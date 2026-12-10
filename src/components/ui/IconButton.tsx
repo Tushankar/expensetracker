@@ -45,10 +45,8 @@ export function IconButton({
 
   const box = BOX[size];
 
-  // `plain` has no material at rest — it is a glyph until you touch it, and then
-  // the glass forms under your finger. The other two are simply thicker.
-  const material: GlassTone | null =
-    variant === 'surface' ? 'regular' : variant === 'tonal' ? 'thin' : null;
+  const material: GlassTone =
+    variant === 'surface' ? 'thick' : variant === 'tonal' ? 'thin' : 'ultraThin';
 
   const glyphColor =
     color ?? (variant === 'tonal' ? theme.colors.textSecondary : theme.colors.textPrimary);
@@ -86,7 +84,7 @@ export function IconButton({
           },
         ]}
       >
-        {material ? <GlassFill tone={material} radius={box / 2} sheen={false} /> : null}
+        <GlassFill tone={material} radius={box / 2} sheen={variant !== 'plain'} />
         {disabled ? null : <PressWash progress={progress} radius={box / 2} />}
         <Icon name={name} size={GLYPH[size]} color={glyphColor} />
       </Animated.View>

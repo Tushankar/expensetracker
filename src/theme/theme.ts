@@ -1,7 +1,7 @@
-import { colorsByAccent, type ColorTokens } from './colors';
-import { glassByAccent, type GlassTokens } from './glass';
+import { colorsByMode, type ColorTokens } from './colors';
+import { glassByMode, type GlassTokens } from './glass';
 import { duration, easing, pressScale, spring } from './motion';
-import { accents, type AccentId } from './palette';
+import { accents, type AccentId, type ThemeMode } from './palette';
 import { radius } from './radius';
 import { shadows, type Shadows } from './shadows';
 import { layout, spacing } from './spacing';
@@ -12,6 +12,7 @@ export type Theme = {
   /** Which accent is active. Components should not branch on this — use tokens. */
   accent: AccentId;
   accentLabel: string;
+  mode: ThemeMode;
   colors: ColorTokens;
   /** Liquid-glass materials. Read by `GlassSurface`, rarely by anything else. */
   glass: GlassTokens;
@@ -40,22 +41,33 @@ const shared = {
   pressScale,
 } as const;
 
-function make(accent: AccentId): Theme {
+function make(accent: AccentId, mode: ThemeMode): Theme {
   return {
     accent,
     accentLabel: accents[accent].label,
-    colors: colorsByAccent[accent],
-    glass: glassByAccent[accent],
+    mode,
+    colors: colorsByMode[mode][accent],
+    glass: glassByMode[mode][accent],
     ...shared,
   };
 }
 
-export const themes: Record<AccentId, Theme> = {
-  gold: make('gold'),
-  violet: make('violet'),
-  green: make('green'),
-  red: make('red'),
+export const themesByMode: Record<ThemeMode, Record<AccentId, Theme>> = {
+  dark: {
+    gold: make('gold', 'dark'),
+    violet: make('violet', 'dark'),
+    green: make('green', 'dark'),
+    red: make('red', 'dark'),
+  },
+  light: {
+    gold: make('gold', 'light'),
+    violet: make('violet', 'light'),
+    green: make('green', 'light'),
+    red: make('red', 'light'),
+  },
 };
 
+export const themes: Record<AccentId, Theme> = themesByMode.dark;
+
 /** Ledger green: the house look. The other accents stay one tap away in Settings. */
-export const defaultTheme = themes.green;
+export const defaultTheme = themesByMode.dark.green;

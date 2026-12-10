@@ -1175,7 +1175,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
               <ChoiceChip
                 key={entry.id}
                 label={entry.name}
-                dotColor={categoryColor(entry.color)}
+                dotColor={categoryColor(entry.color, theme.mode)}
                 selected={entry.id === categoryId}
                 size={compact ? 'sm' : 'md'}
                 onPress={() => {

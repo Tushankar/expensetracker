@@ -2,7 +2,7 @@ import { View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { GlassFill, Gloss } from './GlassSurface';
+import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -42,7 +42,6 @@ export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.xs,
-          backgroundColor: tone === 'neutral' ? undefined : map[tone].bg,
           borderRadius: radius.pill,
           paddingHorizontal: spacing.sm + 2,
           paddingVertical: spacing.xs + 1,
@@ -51,11 +50,11 @@ export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
         style,
       ]}
     >
-      {tone === 'neutral' ? (
-        <GlassFill tone="ultraThin" radius="pill" sheen={false} />
-      ) : (
-        <Gloss radius="pill" />
-      )}
+      <GlassFill
+        tone="ultraThin"
+        radius="pill"
+        tint={tone === 'neutral' ? undefined : map[tone].bg}
+      />
       {icon ? <Icon name={icon} size={12} color={map[tone].fg} strokeWidth={2.2} /> : null}
       <Text variant="caption" color={map[tone].fg} numberOfLines={1} maxFontSizeMultiplier={1.4}>
         {label}

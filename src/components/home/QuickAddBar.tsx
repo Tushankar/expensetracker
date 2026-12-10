@@ -60,8 +60,8 @@ export function QuickAddBar() {
             overflow: 'hidden',
           }}
         >
-          {/* The same thin glass as every other field, lit along the top. */}
-          <GlassFill tone="thin" radius="pill" sheen={false} backdropBlur={false} />
+          {/* Liquid glass capsule, matching the floating controls above and below. */}
+          <GlassFill tone="regular" radius="pill" />
           <Icon name="assistant" size={16} color={theme.colors.brandText} />
 
           <TextInput

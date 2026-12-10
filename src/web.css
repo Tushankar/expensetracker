@@ -46,6 +46,20 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+button,
+a,
+[role="button"],
+[role="tab"] {
+  transition: filter var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+button:hover,
+a:hover,
+[role="button"]:hover,
+[role="tab"]:hover {
+  filter: brightness(1.08);
+}
+
 button:active,
 a:active,
 [role="button"]:active,
@@ -62,9 +76,17 @@ textarea:disabled,
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  [role="button"],
+  [role="tab"] {
+    transition: none;
+  }
+
   button:active,
   a:active,
   [role="button"]:active,

@@ -156,15 +156,15 @@ export function HomeScreen() {
         return {
           key: entry.categoryId,
           label: category?.name ?? 'Uncategorised',
-          color: categoryColor(category?.color ?? 'other'),
+          color: categoryColor(category?.color ?? 'other', theme.mode),
           amount: entry.amount,
           group: category?.group,
           icon: category?.icon,
         };
       }),
-      { othersColor: categoryColor('other') },
+      { othersColor: categoryColor('other', theme.mode) },
     );
-  }, [summary, categories]);
+  }, [summary, categories, theme.mode]);
 
   const accountMap = useMemo(
     () => new Map(accounts.map((account) => [account.id, account])),

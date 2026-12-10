@@ -1,11 +1,13 @@
 import type { BlurTint } from 'expo-blur';
 
-import { sheenWhite, withAlpha } from './alpha';
+import { shadeBlack, sheenWhite, withAlpha } from './alpha';
 import {
   accents,
+  lightAccents,
   type AccentId,
   type AccentSpec,
   type AuroraBloom,
+  type ThemeMode,
 } from './palette';
 
 /**
@@ -155,44 +157,69 @@ type LayerSpec = {
   blurReduction?: number;
 };
 
-function build(accent: AccentSpec): GlassTokens {
+function build(accent: AccentSpec, mode: ThemeMode = 'dark'): GlassTokens {
+  const isLight = mode === 'light';
   const canvas = accent.ink.canvas;
   const brand = accent.brandText;
 
   /**
    * One rung of the ladder.
    *
-   * `body` is the colour the material is made of and `solid` is where it lands
-   * when translucency is off — two separate values rather than one derived from
-   * the other, because the ladder is ordered by thickness while the ink ramp is
-   * ordered by lightness, and a quiet panel *inside* a card has to end up lighter
-   * than the card even though it is the thinner glass of the two.
+   * Light mode follows liquidglassdesign.com's light glass surface recipe:
+   * `#fafafaa8` translucent white body, `rgba(0,0,0,0.08)` outer ring, and a
+   * crisp `rgba(255,255,255,0.95)` top specular catchlight.
    */
   function layer(
     spec: LayerSpec,
     material: { body: string; solid: string; nativeTint?: string },
     rim?: string,
   ): GlassLayer {
-    const fill = withAlpha(material.body, spec.alpha);
+    const lightTintMap: Record<BlurTint, BlurTint> = {
+      systemUltraThinMaterialDark: 'systemUltraThinMaterialLight',
+      systemThinMaterialDark: 'systemThinMaterialLight',
+      systemMaterialDark: 'systemMaterialLight',
+      systemThickMaterialDark: 'systemThickMaterialLight',
+      systemChromeMaterialDark: 'systemChromeMaterialLight',
+      systemUltraThinMaterialLight: 'systemUltraThinMaterialLight',
+      systemThinMaterialLight: 'systemThinMaterialLight',
+      systemMaterialLight: 'systemMaterialLight',
+      systemThickMaterialLight: 'systemThickMaterialLight',
+      systemChromeMaterialLight: 'systemChromeMaterialLight',
+      default: 'light',
+      light: 'light',
+      dark: 'dark',
+      extraLight: 'extraLight',
+      regular: 'regular',
+      prominent: 'prominent',
+      systemUltraThinMaterial: 'systemUltraThinMaterialLight',
+      systemThinMaterial: 'systemThinMaterialLight',
+      systemMaterial: 'systemMaterialLight',
+      systemThickMaterial: 'systemThickMaterialLight',
+      systemChromeMaterial: 'systemChromeMaterialLight',
+    };
+
+    const lightAlpha = Math.min(0.84, spec.alpha + 0.28);
+    const fill = withAlpha(material.body, isLight ? lightAlpha : spec.alpha);
 
     return {
-      blurTint: spec.blurTint,
+      blurTint: isLight ? lightTintMap[spec.blurTint] : spec.blurTint,
       intensity: spec.intensity,
       webBlur: spec.webBlur,
-      // Nothing floats: panels sit on the ground, separated by a hairline.
-      liftOpacity: 0,
+      liftOpacity: isLight ? Math.min(0.24, (spec.liftOpacity ?? 0) * 0.52) : (spec.liftOpacity ?? 0),
       blurReduction: spec.blurReduction ?? 4,
       fill,
       nativeFillScale: spec.nativeFillScale,
       opaqueFill: material.solid,
-      // Matte. The rim is one even hairline all the way round and the face
-      // carries no sweep: a lit top edge and a specular diagonal are what made
-      // every card read as a glossy sticker. The ladder still steps in blur and
-      // fill, which is all the separation a flat ground needs.
-      border: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
-      highlight: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
-      lowlight: rim ?? sheenWhite(Math.min(spec.border, 0.1)),
-      sheen: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
+      border: rim ?? (isLight ? shadeBlack(0.08) : sheenWhite(spec.border)),
+      highlight: rim ?? (isLight ? sheenWhite(0.95) : sheenWhite(spec.highlight)),
+      lowlight: isLight ? shadeBlack(0.05) : sheenWhite(spec.lowlight * 0.35),
+      sheen: isLight
+        ? [sheenWhite(0.36), sheenWhite(0.08), sheenWhite(0)]
+        : [
+            sheenWhite(spec.sheenTop),
+            sheenWhite(spec.sheenMid),
+            spec.sheenBottom >= 0 ? sheenWhite(spec.sheenBottom) : sheenWhite(0),
+          ],
       sheenLocations: [0, 0.45, 1],
       nativeStyle: spec.nativeStyle,
       nativeTint: material.nativeTint,
@@ -287,16 +314,17 @@ function build(accent: AccentSpec): GlassTokens {
         blurTint: 'systemChromeMaterialDark',
         intensity: 100,
         webBlur: 30,
-        liftOpacity: 0.45,
-        // Text rides over scrolling content here, so the fill is near-solid:
-        // at 0.56 a row of the list underneath was legible through the tab bar.
-        alpha: 0.92,
+        liftOpacity: 0.48,
+        // Matches liquidglassdesign.com's dark floating panel (#20202299 = 0.60):
+        // translucent enough that blurred cards shimmer softly underneath while
+        // keeping tab labels crisp.
+        alpha: 0.62,
         border: 0.18,
-        highlight: 0.36,
-        lowlight: 0.2,
-        sheenTop: 0.15,
-        sheenMid: 0.04,
-        sheenBottom: -0.05,
+        highlight: 0.34,
+        lowlight: 0.16,
+        sheenTop: 0.12,
+        sheenMid: 0.03,
+        sheenBottom: 0,
         nativeStyle: 'regular',
         nativeFillScale: 0.45,
         blurReduction: 2.5,
@@ -364,32 +392,42 @@ function build(accent: AccentSpec): GlassTokens {
     // No field of colour behind the glass. The ground is flat graphite.
     aurora: accent.aurora ?? [],
 
-    // Solid fills stay solid: no wet highlight, just the hairline.
+    // Specular optics for solid fills, matching the glass edge language.
     gloss: {
       soft: {
-        colors: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
+        colors: [sheenWhite(isLight ? 0.38 : 0.18), sheenWhite(isLight ? 0.1 : 0.04), sheenWhite(0)],
         locations: [0, 0.5, 1],
-        border: sheenWhite(0.08),
-        highlight: sheenWhite(0.08),
+        border: isLight ? shadeBlack(0.08) : sheenWhite(0.14),
+        highlight: sheenWhite(isLight ? 0.72 : 0.28),
       },
       bright: {
-        colors: [sheenWhite(0), sheenWhite(0), sheenWhite(0)],
-        locations: [0, 0.5, 1],
-        border: sheenWhite(0),
-        highlight: sheenWhite(0),
+        colors: [sheenWhite(isLight ? 0.44 : 0.32), sheenWhite(isLight ? 0.12 : 0.07), sheenWhite(0)],
+        locations: [0, 0.48, 1],
+        border: isLight ? shadeBlack(0.1) : sheenWhite(0.22),
+        highlight: sheenWhite(isLight ? 0.85 : 0.46),
       },
     },
 
-    scrim: withAlpha(canvas, 0.58),
+    scrim: withAlpha(isLight ? '#141414' : canvas, isLight ? 0.18 : 0.58),
     scrimIntensity: 34,
-    pressed: sheenWhite(0.09),
+    pressed: isLight ? shadeBlack(0.06) : sheenWhite(0.09),
     activeBorder: withAlpha(brand, 0.6),
   };
 }
 
-export const glassByAccent: Record<AccentId, GlassTokens> = {
-  gold: build(accents.gold),
-  violet: build(accents.violet),
-  green: build(accents.green),
-  red: build(accents.red),
+export const glassByMode: Record<ThemeMode, Record<AccentId, GlassTokens>> = {
+  dark: {
+    gold: build(accents.gold, 'dark'),
+    violet: build(accents.violet, 'dark'),
+    green: build(accents.green, 'dark'),
+    red: build(accents.red, 'dark'),
+  },
+  light: {
+    gold: build(lightAccents.gold, 'light'),
+    violet: build(lightAccents.violet, 'light'),
+    green: build(lightAccents.green, 'light'),
+    red: build(lightAccents.red, 'light'),
+  },
 };
+
+export const glassByAccent: Record<AccentId, GlassTokens> = glassByMode.dark;

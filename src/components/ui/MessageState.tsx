@@ -1,9 +1,10 @@
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 
 import { Button, type ButtonVariant } from './Button';
+import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -69,13 +70,16 @@ export function MessageState({
           borderRadius: theme.radius.md,
           alignItems: 'center',
           justifyContent: 'center',
-          // Graphite, never a colour wash: only the error glyph may carry a tone.
-          backgroundColor: haloColor ?? theme.colors.surfaceMuted,
-          borderWidth: theme.layout.hairline,
-          borderColor: theme.colors.border,
+          overflow: 'hidden',
           marginBottom: theme.spacing.sm,
         }}
       >
+        <GlassFill
+          tone="thin"
+          radius="md"
+          tint={haloColor}
+          rimColor={accent ? withAlpha(accent, 0.3) : undefined}
+        />
         <Icon name={icon} size={19} color={glyph} strokeWidth={1.75} />
       </View>
 

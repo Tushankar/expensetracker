@@ -141,8 +141,7 @@ function variantSpec(variant: ButtonVariant, theme: Theme): VariantSpec {
         background: 'transparent',
         backgroundPressed: 'transparent',
         foreground: colors.textPrimary,
-        // No material at rest: a ghost button is a word until you touch it, and
-        // then the glass forms under your finger.
+        glass: 'ultraThin',
       };
     case 'destructive':
       return {
@@ -155,9 +154,8 @@ function variantSpec(variant: ButtonVariant, theme: Theme): VariantSpec {
       return {
         background: colors.inverse,
         backgroundPressed: colors.inversePressed,
-        foreground: colors.textOnAccent,
-        // The only white surface in the app. A white sheen over it would be
-        // invisible and a dark one would dirty it, so it stays as it is.
+        foreground: colors.textOnInverse,
+        gloss: 'soft',
       };
   }
 }

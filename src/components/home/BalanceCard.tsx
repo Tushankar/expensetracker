@@ -99,11 +99,10 @@ export function BalanceCard({
               paddingHorizontal: theme.spacing.md,
               paddingVertical: theme.spacing.sm,
               borderRadius: theme.radius.pill,
-              backgroundColor: theme.colors.heroTile,
-              borderWidth: theme.layout.hairline,
-              borderColor: theme.colors.heroTileBorder,
+              overflow: 'hidden',
             }}
           >
+            <GlassFill tone="thin" radius="pill" />
             <Icon name="calendar" size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
             <Text
               variant="caption"

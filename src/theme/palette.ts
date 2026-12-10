@@ -12,6 +12,8 @@
  */
 
 export type AccentId = 'gold' | 'violet' | 'green' | 'red';
+export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = 'system' | ThemeMode;
 
 /**
  * One soft bloom in the ambient field. The house look has none; the type stays so
@@ -167,6 +169,86 @@ export const accents: Record<AccentId, AccentSpec> = {
   },
 };
 
+/**
+ * Cool neutral studio light ramp matching `graphite`.
+ * Off-pure-white canvas (`#F2F4F7`) lets luminous `#FFFFFF` Liquid Glass slabs
+ * catch light along their top rim and float cleanly above the ground.
+ */
+const lightGraphite = {
+  canvas: '#F2F4F7',
+  surface: '#FFFFFF',
+  elevated: '#FAFBFD',
+  muted: '#EAECEF',
+  strong: '#DFE3E8',
+  border: '#D1D6DD',
+} as const;
+
+const lightText = {
+  textPrimary: '#111418',
+  textSecondary: '#4A525D',
+  textTertiary: '#66707D',
+  heroSurface: '#FFFFFF',
+  heroSurfaceEnd: '#F6F8FA',
+  heroTile: '#ECEFF3',
+  heroBorder: 'rgba(17, 20, 24, 0.08)',
+  heroTextMuted: '#505863',
+  aurora: [] as readonly AuroraBloom[],
+};
+
+export const lightAccents: Record<AccentId, AccentSpec> = {
+  green: {
+    id: 'green',
+    label: 'Ledger',
+    ink: lightGraphite,
+    ...lightText,
+    brand: '#24946B',
+    brandPressed: '#1E7D5A',
+    brandText: '#1A7A56',
+    brandSurface: '#E4F4ED',
+    brandGlow: 'rgba(36, 148, 107, 0)',
+    textOnAccent: '#FFFFFF',
+  },
+
+  gold: {
+    id: 'gold',
+    label: 'Amber',
+    ink: lightGraphite,
+    ...lightText,
+    brand: '#C98A22',
+    brandPressed: '#B0771A',
+    brandText: '#9B650D',
+    brandSurface: '#FBF2DF',
+    brandGlow: 'rgba(201, 138, 34, 0)',
+    textOnAccent: '#FFFFFF',
+  },
+
+  violet: {
+    id: 'violet',
+    label: 'Cobalt',
+    ink: lightGraphite,
+    ...lightText,
+    brand: '#3E6FE0',
+    brandPressed: '#2F5EC9',
+    brandText: '#2D59C4',
+    brandSurface: '#E7EEFC',
+    brandGlow: 'rgba(62, 111, 224, 0)',
+    textOnAccent: '#FFFFFF',
+  },
+
+  red: {
+    id: 'red',
+    label: 'Crimson',
+    ink: lightGraphite,
+    ...lightText,
+    brand: '#CC3347',
+    brandPressed: '#B32639',
+    brandText: '#B8283B',
+    brandSurface: '#FCE8EB',
+    brandGlow: 'rgba(204, 51, 71, 0)',
+    textOnAccent: '#FFFFFF',
+  },
+};
+
 export const accentList: readonly AccentSpec[] = [
   accents.green,
   accents.gold,
@@ -189,12 +271,21 @@ export const money = {
   outSurface: 'rgba(242, 119, 127, 0.13)',
 } as const;
 
+export const lightMoney = {
+  in: '#1C8552',
+  inSurface: 'rgba(28, 133, 82, 0.12)',
+  out: '#C93643',
+  outSurface: 'rgba(201, 54, 67, 0.12)',
+} as const;
+
 /**
  * Warning is orange rather than amber so it can never be mistaken for the
  * amber accent: a budget at 85% and a selected chip must not share a hue.
  */
 export const amber = { base: '#F0A35A', surface: 'rgba(240, 163, 90, 0.13)' } as const;
 export const blue = { base: '#8DB3F5', surface: 'rgba(141, 179, 245, 0.13)' } as const;
+export const lightAmber = { base: '#C26A1B', surface: 'rgba(194, 106, 27, 0.12)' } as const;
+export const lightBlue = { base: '#2D62C8', surface: 'rgba(45, 98, 200, 0.12)' } as const;
 
 /**
  * Chart and category hues, shared by every accent so a chart reads the same way
@@ -236,6 +327,28 @@ export const categoryHues = {
   financial: signature.violet,
   personal: '#8FD3F7',
 } as const;
+
+/** Deepened category hues for AA contrast on light Liquid Glass surfaces. */
+export const lightCategoryHues: Record<keyof typeof categoryHues, string> = {
+  food: '#9E6E10',
+  rent: '#B85627',
+  transport: '#2F5EC9',
+  shopping: '#B83D5B',
+  bills: '#C43838',
+  health: '#1F6BA8',
+  entertainment: '#8B3AA8',
+  education: '#176E99',
+  investment: '#5A4EC2',
+  income: '#1C8552',
+  transfer: '#565A69',
+  other: '#5D6270',
+  grocery: '#4A7A1D',
+  travel: '#137A70',
+  home: '#C43838',
+  alcohol: '#B85627',
+  financial: '#5A4EC2',
+  personal: '#176E99',
+};
 
 export type CategoryHue = keyof typeof categoryHues;
 

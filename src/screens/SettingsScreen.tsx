@@ -21,18 +21,18 @@ import {
   Card,
   Divider,
   GlassFill,
+  GlassSurface,
   Icon,
   IconTile,
   ListRow,
   Screen,
   SegmentedControl,
   Text,
- 
   withAlpha,
   type IconName,
   type SegmentOption,
 } from '@/components/ui';
-import type { ColorTokens } from '@/theme';
+import type { ColorTokens, ThemePreference } from '@/theme';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { ChangePasswordSheet } from '@/screens/sheets/ChangePasswordSheet';
 import { CloseAccountSheet } from '@/screens/sheets/CloseAccountSheet';
@@ -40,7 +40,7 @@ import { EditProfileSheet } from '@/screens/sheets/EditProfileSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { useAccentStore } from '@/store/themeStore';
-import { accentList, colorsByAccent, spacing, useTheme } from '@/theme';
+import { accentList, colorsByMode, spacing, useTheme } from '@/theme';
 import { shareTextFile } from '@/services/exportFile';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 import { exportWindow } from '@/utils/period';
@@ -64,6 +64,16 @@ const PREVIEW_HINTS: Record<NotificationPreviewMode, string> = {
   detailed: 'Shows the full line, amount included.',
 };
 
+const APPEARANCE_OPTIONS: readonly {
+  value: ThemePreference;
+  label: string;
+  icon: IconName;
+}[] = [
+  { value: 'system', label: 'System', icon: 'smartphone' },
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+];
+
 /**
  * Settings: who you are, how the app looks, and the way out.
  *
@@ -79,6 +89,8 @@ export function SettingsScreen() {
 
   const accent = useAccentStore((state) => state.accent);
   const setAccent = useAccentStore((state) => state.setAccent);
+  const preference = useAccentStore((state) => state.preference);
+  const setPreference = useAccentStore((state) => state.setPreference);
 
   const user = useAuthStore((state) => state.user);
   const sessionQuery = useSession();
@@ -416,13 +428,41 @@ export function SettingsScreen() {
           </Card>
         </Group>
 
+        <Group
+          title="Appearance"
+          caption={
+            preference === 'system'
+              ? `Follows your device (${theme.mode === 'light' ? 'Light' : 'Dark'})`
+              : preference === 'light'
+                ? 'Always light'
+                : 'Always dark'
+          }
+        >
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Appearance"
+            style={{ flexDirection: 'row', gap: theme.spacing.sm }}
+          >
+            {APPEARANCE_OPTIONS.map((option) => (
+              <AppearanceSwatch
+                key={option.value}
+                option={option}
+                lightPreview={colorsByMode.light[accent]}
+                darkPreview={colorsByMode.dark[accent]}
+                selected={option.value === preference}
+                onPress={() => setPreference(option.value)}
+              />
+            ))}
+          </View>
+        </Group>
+
         <Group title="Accent" caption="Tints the whole app, greys included">
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
             {accentList.map((option) => (
               <AccentSwatch
                 key={option.id}
                 label={option.label}
-                preview={colorsByAccent[option.id]}
+                preview={colorsByMode[theme.mode][option.id]}
                 selected={option.id === accent}
                 onPress={() => setAccent(option.id)}
               />
@@ -652,6 +692,161 @@ function Group({
 }
 
 /**
+ * One appearance option (`System`, `Light` or `Dark`), shown as a miniature
+ * glass card so switching modes reads immediately at a glance.
+ */
+function AppearanceSwatch({
+  option,
+  lightPreview,
+  darkPreview,
+  selected,
+  onPress,
+}: {
+  option: { value: ThemePreference; label: string; icon: IconName };
+  lightPreview: ColorTokens;
+  darkPreview: ColorTokens;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const isSplit = option.value === 'system';
+  const left = option.value === 'dark' ? darkPreview : lightPreview;
+  const right = darkPreview;
+
+  return (
+    <Pressable
+      onPress={() => {
+        if (selected) return;
+        tapFeedback();
+        onPress();
+      }}
+      accessibilityRole="radio"
+      accessibilityLabel={option.label}
+      accessibilityState={{ selected, checked: selected }}
+      accessibilityHint={selected ? 'Currently selected' : `Switches appearance to ${option.label}`}
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, opacity: pressed ? 0.78 : 1 })}
+    >
+      <GlassSurface
+        tone={selected ? 'thick' : 'regular'}
+        radius="lg"
+        padding={theme.spacing.sm}
+        rimColor={selected ? theme.colors.brandText : undefined}
+        style={{ gap: theme.spacing.sm }}
+      >
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            height: 54,
+            borderRadius: theme.radius.sm,
+            backgroundColor: left.background,
+            borderWidth: theme.layout.hairline,
+            borderColor: left.borderStrong,
+            overflow: 'hidden',
+            flexDirection: 'row',
+          }}
+        >
+          <View style={{ flex: 1, padding: 6, justifyContent: 'space-between' }}>
+            <View
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                backgroundColor: left.brand,
+              }}
+            />
+            <View style={{ gap: 3 }}>
+              <View
+                style={{
+                  height: 3,
+                  width: '82%',
+                  borderRadius: 2,
+                  backgroundColor: left.textPrimary,
+                  opacity: 0.7,
+                }}
+              />
+              <View
+                style={{
+                  height: 3,
+                  width: '52%',
+                  borderRadius: 2,
+                  backgroundColor: left.textTertiary,
+                  opacity: 0.65,
+                }}
+              />
+            </View>
+          </View>
+
+          {isSplit ? (
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: right.background,
+                borderLeftWidth: theme.layout.hairline,
+                borderLeftColor: theme.colors.divider,
+                padding: 6,
+                justifyContent: 'space-between',
+              }}
+            >
+              <View
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: 7,
+                  backgroundColor: right.brand,
+                }}
+              />
+              <View style={{ gap: 3 }}>
+                <View
+                  style={{
+                    height: 3,
+                    width: '82%',
+                    borderRadius: 2,
+                    backgroundColor: right.textPrimary,
+                    opacity: 0.7,
+                  }}
+                />
+                <View
+                  style={{
+                    height: 3,
+                    width: '52%',
+                    borderRadius: 2,
+                    backgroundColor: right.textTertiary,
+                    opacity: 0.65,
+                  }}
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Icon
+            name={option.icon}
+            size={13}
+            color={selected ? theme.colors.brandText : theme.colors.textTertiary}
+            strokeWidth={2}
+          />
+          <Text
+            variant="labelSm"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={{ flex: 1, minWidth: 0 }}
+            color={selected ? theme.colors.textPrimary : theme.colors.textSecondary}
+          >
+            {option.label}
+          </Text>
+          {selected ? (
+            <Icon name="check" size={14} color={theme.colors.brandText} strokeWidth={2.6} />
+          ) : null}
+        </View>
+      </GlassSurface>
+    </Pressable>
+  );
+}
+
+/**
  * One accent, previewed as the thing it actually changes.
  *
  * An accent here is not just a brand colour — it tints the whole neutral ramp —
@@ -684,15 +879,12 @@ function AccentSwatch({
       accessibilityHint={selected ? 'Currently selected' : 'Applies this accent'}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, opacity: pressed ? 0.75 : 1 })}
     >
-      <View
-        style={{
-          padding: theme.spacing.sm,
-          gap: theme.spacing.sm,
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.colors.surface,
-          borderWidth: selected ? 1.5 : theme.layout.hairline,
-          borderColor: selected ? preview.brandText : theme.colors.border,
-        }}
+      <GlassSurface
+        tone={selected ? 'thick' : 'regular'}
+        radius="lg"
+        padding={theme.spacing.sm}
+        rimColor={selected ? preview.brandText : undefined}
+        style={{ gap: theme.spacing.sm }}
       >
         <View
           accessibilityElementsHidden
@@ -754,7 +946,7 @@ function AccentSwatch({
             <Icon name="check" size={14} color={preview.brandText} strokeWidth={2.6} />
           ) : null}
         </View>
-      </View>
+      </GlassSurface>
     </Pressable>
   );
 }

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paisa",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#0E1013",
     "ios": {
       "icon": "./assets/expo.icon",
@@ -38,7 +38,7 @@
       [
         "expo-system-ui",
         {
-          "userInterfaceStyle": "dark"
+          "userInterfaceStyle": "automatic"
         }
       ],
       "expo-secure-store",

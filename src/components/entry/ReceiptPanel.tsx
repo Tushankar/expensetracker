@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Divider,
+  GlassFill,
   Icon,
   ProgressBar,
   Spinner,
@@ -160,17 +161,18 @@ export function ReceiptPanel({
                 position: 'absolute',
                 right: theme.spacing.sm,
                 bottom: theme.spacing.sm,
-                backgroundColor: 'rgba(0,0,0,0.65)',
                 borderRadius: theme.radius.pill,
                 paddingHorizontal: 8,
                 paddingVertical: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,
+                overflow: 'hidden',
               }}
             >
-              <Icon name="eye" size={12} color={theme.colors.heroText} />
-              <Text variant="caption" color={theme.colors.heroText}>
+              <GlassFill tone="chrome" radius="pill" />
+              <Icon name="eye" size={12} color={theme.colors.textPrimary} />
+              <Text variant="caption" color={theme.colors.textPrimary}>
                 View Full
               </Text>
             </View>
@@ -555,12 +557,13 @@ export function ReceiptPanel({
               top: 50,
               right: 20,
               zIndex: 10,
-              backgroundColor: 'rgba(255,255,255,0.2)',
               borderRadius: theme.radius.pill,
               padding: 10,
+              overflow: 'hidden',
             }}
           >
-            <Icon name="close" size={20} color={theme.colors.heroText} />
+            <GlassFill tone="chrome" radius="pill" />
+            <Icon name="close" size={20} color={theme.colors.textPrimary} />
           </Pressable>
 
           <ScrollView

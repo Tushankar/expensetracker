@@ -131,12 +131,12 @@ export function InsightsScreen() {
       categories.map((entry) => ({
         key: entry.categoryId ?? entry.name,
         label: entry.name,
-        color: categoryColor(entry.color),
+        color: categoryColor(entry.color, theme.mode),
         amount: entry.amount,
       })),
-      { othersColor: categoryColor('other') },
+      { othersColor: categoryColor('other', theme.mode) },
     );
-  }, [overview]);
+  }, [overview, theme.mode]);
 
   const refresh = useCallback(() => {
     void analyticsQuery.refetch();

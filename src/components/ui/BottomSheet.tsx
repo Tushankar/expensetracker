@@ -193,7 +193,7 @@ export function BottomSheet({
           {blurScrim ? (
             <BlurView
               style={StyleSheet.absoluteFill}
-              tint="systemChromeMaterialDark"
+              tint={theme.mode === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
               intensity={theme.glass.scrimIntensity}
               pointerEvents="none"
             />

@@ -40,7 +40,7 @@ function BudgetItemCard({ item }: { item: BudgetItem }) {
   const exceeded = item.state === 'exceeded';
   const warning = item.state === 'warning';
   // An overall budget has no category, so it takes the accent.
-  const hue = item.color ? categoryColor(item.color) : theme.colors.brand;
+  const hue = item.color ? categoryColor(item.color, theme.mode) : theme.colors.brand;
   const barColor = exceeded ? theme.colors.negative : warning ? theme.colors.warning : hue;
 
   const remaining = exceeded

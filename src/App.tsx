@@ -11,7 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import './web.css';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -24,7 +24,7 @@ import { toNavigationTheme } from '@/navigation/navigationTheme';
 import { AddTransactionSheet } from '@/screens/sheets/AddTransactionSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
-import { ThemeProvider, useTheme } from '@/theme';
+import { ThemeProvider, useTheme, withAlpha } from '@/theme';
 
 // Hold the native splash until Host Grotesk is ready, so text never renders in
 // the system font and then reflows a frame later.
@@ -103,7 +103,24 @@ function AppShell() {
     // Paints the window behind the React tree, which is what shows during rotation
     // and overscroll. Without it Android flashes white when switching to dark.
     void SystemUI.setBackgroundColorAsync(theme.colors.background);
-  }, [theme.colors.background]);
+
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.dataset.theme = theme.mode;
+      root.style.colorScheme = theme.mode;
+      root.style.setProperty('--color-canvas', theme.colors.background);
+      root.style.setProperty('--color-surface', theme.colors.surface);
+      root.style.setProperty('--color-ink', theme.colors.textPrimary);
+      root.style.setProperty('--color-muted', theme.colors.textTertiary);
+      root.style.setProperty('--color-accent', theme.colors.brand);
+      root.style.setProperty('--color-focus', theme.colors.focusRing);
+      root.style.setProperty(
+        '--color-scrollbar',
+        withAlpha(theme.colors.textPrimary, theme.mode === 'dark' ? 0.2 : 0.22),
+      );
+      root.style.setProperty('--color-selection', withAlpha(theme.colors.brand, 0.26));
+    }
+  }, [theme]);
 
   return (
     <AmbientBackground>
@@ -111,7 +128,7 @@ function AppShell() {
           refract — see `AmbientBackground`. Which is also why the navigator and
           every screen under it are transparent rather than painted. */}
       <NavigationContainer theme={toNavigationTheme(theme)}>
-        <StatusBar style="light" />
+        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
         <RootNavigator />
         {/* Mounted at the root so it can cover the tab bar it is launched from,
             and only while there is a session for it to write to. */}

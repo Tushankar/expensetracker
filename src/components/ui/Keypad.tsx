@@ -4,6 +4,7 @@ import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reani
 import { useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
+import { GlassFill } from './GlassSurface';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { usePressAnimation } from './usePressAnimation';
@@ -117,9 +118,11 @@ function Key({ value, height, gap, onPress, onLongPress }: KeyProps) {
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: theme.radius.lg,
+            overflow: 'hidden',
           },
         ]}
       >
+        <GlassFill tone="thin" radius="lg" sheen={false} backdropBlur={false} />
         {isBackspace ? (
           <Icon name="backspace" size={22} color={theme.colors.textSecondary} strokeWidth={1.8} />
         ) : (

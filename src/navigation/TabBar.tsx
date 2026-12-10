@@ -21,7 +21,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  GlassFill,
   GlassSurface,
+  Gloss,
   Icon,
   Text,
   usePressAnimation,
@@ -160,7 +162,7 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
       >
         <GlassSurface
           tone="chrome"
-          shadow="none"
+          shadow="lg"
           radius={theme.radius.xxl}
           style={[StyleSheet.absoluteFill, styles.noTouch]}
         />
@@ -236,18 +238,21 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
       accessibilityState={{ selected: focused }}
       style={styles.tab}
     >
-      <Animated.View style={iconStyle}>
-        <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.8} />
-      </Animated.View>
-      <Text
-        variant="caption"
-        color={focused ? theme.colors.textPrimary : theme.colors.textTertiary}
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.15}
-        style={styles.tabLabel}
-      >
-        {label}
-      </Text>
+      <View style={styles.tabPill}>
+        {focused ? <GlassFill tone="thick" radius={theme.radius.lg} /> : null}
+        <Animated.View style={iconStyle}>
+          <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.8} />
+        </Animated.View>
+        <Text
+          variant="caption"
+          color={focused ? theme.colors.textPrimary : theme.colors.textTertiary}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
+          style={styles.tabLabel}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -269,12 +274,15 @@ function AddButton({ onPress }: { onPress: () => void }) {
       accessibilityHint="Opens the new transaction sheet"
       hitSlop={6}
     >
-      {/* The one control on the bar that stays solid: the primary action, a flat
-          square of the accent that reads at a glance against anything scrolling
-          behind it. No glow, no gloss. */}
       <Animated.View
-        style={[animatedStyle, styles.fab, { backgroundColor: theme.colors.brand }]}
+        style={[
+          animatedStyle,
+          styles.fab,
+          theme.shadows.md,
+          { backgroundColor: theme.colors.brand },
+        ]}
       >
+        <Gloss radius={14} strength="bright" />
         <Icon name="plus" size={24} color={theme.colors.textOnAccent} strokeWidth={2.2} />
       </Animated.View>
     </Pressable>
@@ -308,7 +316,17 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 2,
+  },
+  tabPill: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 3,
+    overflow: 'hidden',
   },
   tabLabel: { textAlign: 'center', fontSize: 11, lineHeight: 14 },
   fabSlot: {
@@ -322,5 +340,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 });

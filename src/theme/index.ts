@@ -1,9 +1,10 @@
 export { ThemeProvider, useTheme, useThemedStyles } from './ThemeProvider';
-export { defaultTheme, themes, type Theme } from './theme';
+export { defaultTheme, themes, themesByMode, type Theme } from './theme';
 export {
   actionStyle,
   categoryColor,
   colorsByAccent,
+  colorsByMode,
   merchantTint,
   type ActionHue,
   type CategoryHue,
@@ -12,6 +13,7 @@ export {
 export { flatten, rampOf, shadeBlack, sheenWhite, withAlpha } from './alpha';
 export {
   glassByAccent,
+  glassByMode,
   type GlassLayer,
   type GlassTokens,
   type GlassTone,
@@ -23,10 +25,13 @@ export {
   accents,
   actionHues,
   categoryHues,
+  lightAccents,
   signature,
   type AccentId,
   type AccentSpec,
   type AuroraBloom,
+  type ThemeMode,
+  type ThemePreference,
 } from './palette';
 export { radius, type Radius } from './radius';
 export { layout, spacing, type Spacing } from './spacing';
