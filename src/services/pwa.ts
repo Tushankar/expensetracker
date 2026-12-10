@@ -6,10 +6,13 @@
  * build, so nothing in here can reach `window` or `document` on a phone.
  */
 
-/** What a browser visit should get: the app itself, or the desktop QR page. */
-export type WebSurface = 'app' | 'desktop';
+/**
+ * What a browser visit gets: the app (installed, home-screen launches), the
+ * install screen (a phone or tablet in a browser tab), or the desktop QR page.
+ */
+export type WebSurface = 'app' | 'install' | 'desktop';
 
-/** Which install guide applies, or null when none does (native, installed, desktop). */
+/** Which install steps apply, or null when none do (native, installed, desktop). */
 export type InstallContext = {
   platform: 'ios' | 'android';
   /** iOS only installs from Safari's share sheet (other browsers vary). */

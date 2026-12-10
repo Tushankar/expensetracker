@@ -80,7 +80,8 @@ function isAndroid(): boolean {
  *
  * Several independent signals, because each one alone gets some device wrong:
  *
- *   - Installed (standalone) launches are always the app.
+ *   - Installed (standalone) launches are always the app. A phone or tablet in
+ *     a browser tab gets the install screen instead, never the app.
  *   - iOS / iPadOS and Android, from the user agent, with the iPad-as-Mac case
  *     caught by its touch points.
  *   - `navigator.userAgentData.mobile`, where the browser provides it.
@@ -95,13 +96,23 @@ export function detectWebSurface(): WebSurface {
   if (typeof window === 'undefined') return 'app';
 
   if (__DEV__) {
-    // Development only: ?view=desktop or ?view=app to look at either surface.
+    // Development only: ?view=desktop, ?view=install or ?view=app to look at
+    // any surface from any device.
     const forced = new URLSearchParams(window.location.search).get('view');
-    if (forced === 'desktop' || forced === 'app') return forced;
+    if (forced === 'desktop' || forced === 'install' || forced === 'app') return forced;
   }
 
+  // Launched from the home screen: the app, and only here.
   if (isStandalone()) return 'app';
-  if (isIOS() || isAndroid()) return 'app';
+  if (!isHandheld()) return 'desktop';
+  // A phone or tablet in a browser tab: Paisa is an app, so the tab only
+  // explains how to install it. A handheld whose system we cannot name (no
+  // install steps to give) gets the app rather than a dead end.
+  return getInstallContext() ? 'install' : 'app';
+}
+
+function isHandheld(): boolean {
+  if (isIOS() || isAndroid()) return true;
 
   const uaDataMobile = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true;
   const uaMobile = /Mobile|Silk|Kindle|Opera Mini|IEMobile|BlackBerry|webOS/i.test(userAgent());
@@ -109,10 +120,9 @@ export function detectWebSurface(): WebSurface {
   const shortSide = Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0);
   const handheldScreen = shortSide > 0 && shortSide <= 1024;
 
-  if (uaDataMobile) return 'app';
-  if (uaMobile && (fingerFirst || handheldScreen || navigator.maxTouchPoints > 0)) return 'app';
-  if (fingerFirst && handheldScreen) return 'app';
-  return 'desktop';
+  if (uaDataMobile) return true;
+  if (uaMobile && (fingerFirst || handheldScreen || navigator.maxTouchPoints > 0)) return true;
+  return fingerFirst && handheldScreen;
 }
 
 export function getInstallContext(): InstallContext | null {
