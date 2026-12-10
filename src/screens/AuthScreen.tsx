@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -26,6 +27,8 @@ import { useTheme } from '@/theme';
 import { errorFeedback, successFeedback } from '@/utils/haptics';
 
 type Mode = 'signIn' | 'signUp';
+
+const DEVELOPER_EMAIL = 'sahatushankar234@gmail.com';
 
 const MODES: readonly SegmentOption<Mode>[] = [
   { value: 'signIn', label: 'Sign in' },
@@ -293,6 +296,22 @@ export function AuthScreen() {
               </Text>
             </Text>
           </Pressable>
+
+          <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
+            <Text variant="caption" tone="tertiary" align="center">
+              Designed & developed by Tushankar
+            </Text>
+            <Pressable
+              onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
+              accessibilityRole="link"
+              accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
+              hitSlop={8}
+            >
+              <Text variant="caption" tone="secondary" align="center">
+                {DEVELOPER_EMAIL}
+              </Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </AmbientField>
