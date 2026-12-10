@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { MetricChange } from '@/api/types';
@@ -68,6 +69,11 @@ export function CategoryRingCard({
   // one a step back, matching the ring on Home.
   const ramp = rampOf(theme.colors.brand, theme.colors.background, breakdown.length);
   const slices = breakdown.map((slice, index) => ({ ...slice, color: ramp[index] ?? slice.color }));
+  // Tapping a slice puts that category in the hole; tapping it again, or the
+  // hole itself, goes back to the total.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selected = slices.find((slice) => slice.key === selectedKey) ?? null;
+
   const segments = slices.map((slice) => ({
     key: slice.key,
     share: slice.share,
@@ -144,17 +150,25 @@ export function CategoryRingCard({
             size={ring}
             thickness={THICKNESS}
             gradientId="insightsRing"
+            selectedKey={selected?.key ?? null}
+            onSelect={setSelectedKey}
             accessibilityLabel={`Spending by category: ${segments
               .map((segment) => `${segment.label} ${Math.round(segment.share * 100)}%`)
               .join(', ')}`}
           >
-            <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.1}>
-              Total
+            <Text
+              variant="caption"
+              tone={selected ? 'secondary' : 'tertiary'}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+              style={{ maxWidth: hole }}
+            >
+              {selected ? selected.label : 'Total'}
             </Text>
             <AmountDisplay
-              value={spent}
+              value={selected ? selected.amount : spent}
               size="display"
-              compact={spent >= COMPACT_FROM}
+              compact={(selected ? selected.amount : spent) >= COMPACT_FROM}
               showPaise={false}
               align="center"
               // Held inside the hole; the figure shrinks to fit rather than
@@ -162,6 +176,11 @@ export function CategoryRingCard({
               fit={hole}
               style={{ maxWidth: hole }}
             />
+            {selected ? (
+              <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.1}>
+                {`${Math.round(selected.share * 100)}% of spending`}
+              </Text>
+            ) : null}
           </DonutChart>
 
           <View
@@ -176,6 +195,7 @@ export function CategoryRingCard({
               <LegendRow
                 key={`ring-legend-${slice.key || index}-${index}`}
                 slice={slice}
+                dimmed={selected !== null && slice.key !== selected.key}
                 onPress={onCategoryPress ? () => onCategoryPress(slice.key) : undefined}
               />
             ))}
@@ -186,7 +206,15 @@ export function CategoryRingCard({
   );
 }
 
-function LegendRow({ slice, onPress }: { slice: CategorySlice; onPress?: () => void }) {
+function LegendRow({
+  slice,
+  dimmed = false,
+  onPress,
+}: {
+  slice: CategorySlice;
+  dimmed?: boolean;
+  onPress?: () => void;
+}) {
   const theme = useTheme();
   const percent = Math.round(slice.share * 100);
   const label = `${slice.label}, ${formatINR(slice.amount)}, ${percent} percent`;
@@ -198,9 +226,10 @@ function LegendRow({ slice, onPress }: { slice: CategorySlice; onPress?: () => v
         alignItems: 'center',
         gap: theme.spacing.sm,
         minHeight: 36,
+        opacity: dimmed ? 0.45 : 1,
       }}
     >
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: slice.color }} />
+      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: slice.color }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="labelSm" numberOfLines={1}>
           {slice.label}
