@@ -14,3 +14,4 @@ export { PeopleAnalyticsCard, type PeopleAnalyticsCardProps } from './PeopleAnal
 export { BudgetAnalyticsCard, type BudgetAnalyticsCardProps } from './BudgetAnalyticsCard';
 export { RecurringAnalyticsCard, type RecurringAnalyticsCardProps } from './RecurringAnalyticsCard';
 export { CalendarSpendingCard, type CalendarSpendingCardProps } from './CalendarSpendingCard';
+export { CategoryRingCard, type CategoryRingCardProps } from './CategoryRingCard';

@@ -21,7 +21,12 @@ export type SegmentOption<T extends string> = {
 
 export type SegmentedControlProps<T extends string> = {
   options: readonly SegmentOption<T>[];
-  value: T;
+  /**
+   * The chosen option. A value that is not among `options` shows no thumb at all
+   * — for a screen whose current state was set somewhere else, like a date range
+   * picked from a sheet, where highlighting the first segment would be a lie.
+   */
+  value: T | null;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
   style?: ViewStyle;
@@ -29,6 +34,7 @@ export type SegmentedControlProps<T extends string> = {
 
 const TRACK_PADDING = 4;
 const TRACK_HEIGHT = 44;
+const THUMB_HEIGHT = TRACK_HEIGHT - TRACK_PADDING * 2;
 
 /**
  * iOS-style segmented control with a sliding thumb.
@@ -40,7 +46,8 @@ const TRACK_HEIGHT = 44;
  * Track and thumb are two rungs of the same glass: a recessed pane, and a thicker
  * bead of the material riding in it. That difference in thickness is what makes
  * the thumb look like it is *on* the track rather than painted into it, which a
- * pair of flat greys never quite manages.
+ * pair of flat greys never quite manages. Both are capsules, the same shape as
+ * every other control that floats on the glass.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -53,10 +60,9 @@ export function SegmentedControl<T extends string>({
   const reduceMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
 
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
+  const matched = options.findIndex((option) => option.value === value);
+  const hasSelection = matched >= 0;
+  const selectedIndex = Math.max(0, matched);
 
   const segmentWidth = trackWidth > 0 ? (trackWidth - TRACK_PADDING * 2) / options.length : 0;
 
@@ -83,15 +89,15 @@ export function SegmentedControl<T extends string>({
           flexDirection: 'row',
           height: TRACK_HEIGHT,
           padding: TRACK_PADDING,
-          borderRadius: theme.radius.sm,
+          borderRadius: TRACK_HEIGHT / 2,
           overflow: 'hidden',
         },
         style,
       ]}
     >
-      <GlassFill tone="thin" radius="sm" sheen={false} />
+      <GlassFill tone="thin" radius={TRACK_HEIGHT / 2} sheen={false} />
 
-      {segmentWidth > 0 ? (
+      {segmentWidth > 0 && hasSelection ? (
         <Animated.View
           style={[
             thumbStyle,
@@ -102,16 +108,16 @@ export function SegmentedControl<T extends string>({
               top: TRACK_PADDING,
               left: TRACK_PADDING,
               width: segmentWidth,
-              height: TRACK_HEIGHT - TRACK_PADDING * 2,
+              height: THUMB_HEIGHT,
             },
           ]}
         >
-          <GlassFill tone="thick" radius={theme.radius.xs + 2} />
+          <GlassFill tone="thick" radius={THUMB_HEIGHT / 2} />
         </Animated.View>
       ) : null}
 
       {options.map((option) => {
-        const selected = option.value === value;
+        const selected = hasSelection && option.value === value;
         return (
           <Pressable
             key={option.value}

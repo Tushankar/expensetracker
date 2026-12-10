@@ -1,13 +1,14 @@
 import { useSafeBottomTabBarHeight } from '@/navigation/useSafeTabBarHeight';
 import { useNavigation } from '@react-navigation/native';
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { RefreshControl, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 
 import {
   useAccounts,
   useBudgets,
   useCategoryMap,
   usePeopleSummary,
+  useReceiptStatus,
   useSummary,
   useTransactionList,
   useUnreadCount,
@@ -16,28 +17,43 @@ import {
   type RecurringRule,
   type Transaction,
 } from '@/api';
-import { BudgetSnapshot, PeriodSelector, UpcomingCard } from '@/components/dashboard';
+import { BudgetSnapshot, UpcomingCard } from '@/components/dashboard';
 import { QueryState } from '@/components/data/QueryState';
 import {
   BalanceCard,
   GreetingHeader,
-  HeaderGlow,
   PeopleOwedCard,
   QuickActions,
   QuickAddBar,
   SavingsCard,
+  SpendingHeroCard,
   SpendingOverview,
+  type QuickActionKey,
 } from '@/components/home';
 import { TransactionRow } from '@/components/transactions';
-import { Card, Divider, Screen, SectionHeader, Skeleton, SkeletonRow } from '@/components/ui';
+import {
+  Card,
+  Divider,
+  Rise,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  SkeletonRow,
+} from '@/components/ui';
 import { DateRangeSheet } from '@/screens/sheets/DateRangeSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
-import { categoryColor, useTheme, type ActionHue } from '@/theme';
+import { categoryColor, useTheme } from '@/theme';
 import type { CategorySlice, PeriodSummary } from '@/types/models';
 import { toBreakdown } from '@/utils/breakdown';
 import { monthLabel } from '@/utils/date';
-import { dayFromKey, periodRange, type Period, type PeriodSelection } from '@/utils/period';
+import {
+  dayFromKey,
+  daysLeftInMonth,
+  periodRange,
+  spendingHeadline,
+  type PeriodSelection,
+} from '@/utils/period';
 
 /** Enough rows to show the shape of the period without turning Home into a ledger. */
 const RECENT_COUNT = 5;
@@ -48,31 +64,33 @@ const DIVIDER_INSET = 44 + 12;
 /**
  * Home: the dashboard.
  *
- * Reading order is the whole design. Who you are, what you have, what you kept,
- * what you promised yourself, where it went, what is coming, what just happened
- * — each block answers exactly one question, in the order someone opening a
- * finance app actually asks them. Anything that would answer a second question
- * belongs on the screen that owns it.
+ * The top of the screen answers the question people open a money app to ask —
+ * how much has gone out — in one serif figure, with the month's budget under it.
+ * Then the four things they came to do, then what just happened. Everything
+ * below that is the fuller picture, in the order it is usually wanted: what you
+ * have, what you kept, what you promised yourself, who owes whom, where it went,
+ * what is coming.
  *
  * Nothing here is invented. Every figure comes from the server's own aggregation
- * over the selected period, which is why the period chips re-query rather than
- * re-filter: a "last month" view assembled from whichever transactions happened
- * to be loaded would be a picture of the scroll position.
+ * over the selected period, which is why changing the period re-queries rather
+ * than re-filters: a "last month" view assembled from whichever transactions
+ * happened to be loaded would be a picture of the scroll position.
  */
 export function HomeScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const tabBarHeight = useSafeBottomTabBarHeight();
-  const { width } = useWindowDimensions();
 
   const user = useAuthStore((state) => state.user);
   const openAddSheet = useUiStore((state) => state.openAddSheet);
+  const showToast = useUiStore((state) => state.showToast);
 
   const [selection, setSelection] = useState<PeriodSelection>({ period: 'month' });
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeSession, setRangeSession] = useState(0);
 
   const range = useMemo(() => periodRange(selection), [selection]);
+  const headline = useMemo(() => spendingHeadline(selection), [selection]);
 
   const accountsQuery = useAccounts();
   const summaryQuery = useSummary({ from: range.from, to: range.to });
@@ -83,9 +101,7 @@ export function HomeScreen() {
   const categories = useCategoryMap();
   const unreadQuery = useUnreadCount();
   const peopleSummaryQuery = usePeopleSummary();
-
-  const contentWidth =
-    Math.min(width, theme.layout.maxContentWidth) - theme.layout.screenGutter * 2;
+  const receiptStatus = useReceiptStatus();
 
   // Memoised rather than defaulted inline: a fresh `[]` on every render would
   // invalidate every `useMemo` below it, which is most of this screen.
@@ -141,7 +157,10 @@ export function HomeScreen() {
   );
 
   const refreshing =
-    summaryQuery.isRefetching || accountsQuery.isRefetching || recentQuery.isRefetching || peopleSummaryQuery.isRefetching;
+    summaryQuery.isRefetching ||
+    accountsQuery.isRefetching ||
+    recentQuery.isRefetching ||
+    peopleSummaryQuery.isRefetching;
 
   const refresh = useCallback(() => {
     void summaryQuery.refetch();
@@ -153,12 +172,33 @@ export function HomeScreen() {
     void peopleSummaryQuery.refetch();
   }, [summaryQuery, previousQuery, accountsQuery, recentQuery, budgetsQuery, upcomingQuery, peopleSummaryQuery]);
 
-  function handleQuickAction(key: ActionHue) {
-    if (key === 'expense' || key === 'income' || key === 'transfer') {
-      openAddSheet(key);
-      return;
+  /** Every shortcut opens something the app already does — no parallel flows. */
+  function handleQuickAction(key: QuickActionKey) {
+    switch (key) {
+      case 'add':
+        openAddSheet('expense');
+        return;
+      case 'scan':
+        // Receipts need somewhere to be stored. When the server has no storage
+        // configured the scanner cannot work, and saying so beats opening a
+        // camera whose photo will fail to upload.
+        if (receiptStatus.data && !receiptStatus.data.storage) {
+          showToast({
+            message: 'Bill scanning is not set up',
+            detail: 'Receipt storage has not been configured on the server.',
+            tone: 'neutral',
+          });
+          return;
+        }
+        openAddSheet('expense', undefined, 'receipt');
+        return;
+      case 'split':
+        navigation.navigate('People');
+        return;
+      case 'budgets':
+        navigation.navigate('Tabs', { screen: 'Budgets' });
+        return;
     }
-    navigation.navigate('Accounts');
   }
 
   function openTransaction(transaction: Transaction) {
@@ -174,6 +214,10 @@ export function HomeScreen() {
     setRangeOpen(true);
   }
 
+  function openBudgets() {
+    navigation.navigate('Tabs', { screen: 'Budgets' });
+  }
+
   const firstName = user?.name.trim().split(/\s+/)[0] ?? 'there';
   const initials = (user?.name ?? '')
     .trim()
@@ -187,6 +231,11 @@ export function HomeScreen() {
   const headlineError = summaryQuery.error ?? accountsQuery.error;
 
   const budgetMonthLabel = monthLabel(dayFromKey(`${range.monthKey}-01`));
+  const budgetMonthName = budgetMonthLabel.split(' ')[0] ?? budgetMonthLabel;
+  // The budget is always a month's. When the period on screen is not that
+  // month, the caption has to name which month the bar belongs to.
+  const periodIsMonth = selection.period === 'month' || selection.period === 'last';
+  const overallBudget = budgetsQuery.data?.overall ?? null;
 
   return (
     <>
@@ -203,9 +252,7 @@ export function HomeScreen() {
           />
         }
       >
-        <HeaderGlow width={contentWidth} />
-
-        <View style={{ paddingTop: theme.spacing.sm }}>
+        <Rise order={0} style={{ paddingTop: theme.spacing.md }}>
           <GreetingHeader
             firstName={firstName}
             initials={initials || 'P'}
@@ -214,118 +261,50 @@ export function HomeScreen() {
             onNotificationsPress={() => navigation.navigate('Notifications')}
             onSearchPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
           />
-        </View>
-
-        <View style={{ marginTop: theme.spacing.md }}>
-          <QuickAddBar />
-        </View>
+        </Rise>
 
         <View style={{ marginTop: theme.spacing.xl }}>
-          <PeriodSelector
-            value={selection}
-            onChange={(period: Period) => setSelection({ period })}
-            onOpenCustom={openRangeSheet}
-            customLabel={range.label}
-          />
-        </View>
-
-        <View style={{ marginTop: theme.spacing.lg }}>
           <QueryState
             isLoading={!periodSummary && (summaryQuery.isLoading || accountsQuery.isLoading)}
             error={headlineError}
             onRetry={refresh}
             fill={false}
-            loadingFallback={<Skeleton height={236} radius={theme.radius.xl} />}
+            loadingFallback={<Skeleton height={206} radius={theme.radius.xxl} />}
           >
             {periodSummary ? (
-              <>
-                <BalanceCard
-                  summary={periodSummary}
+              <Rise order={1}>
+                <SpendingHeroCard
+                  spent={periodSummary.spent}
+                  previousSpent={periodSummary.previousSpent}
+                  headline={headline.headline}
+                  comparisonLabel={headline.comparison}
                   onPeriodPress={openRangeSheet}
-                  accountCount={accounts.length}
-                  onAccountsPress={() => navigation.navigate('Accounts')}
+                  budget={overallBudget}
+                  budgetMonth={periodIsMonth ? undefined : budgetMonthName}
+                  daysLeft={daysLeftInMonth(range.monthKey)}
+                  onBudgetPress={openBudgets}
                 />
-
-                <View style={{ marginTop: theme.spacing.md }}>
-                  <SavingsCard
-                    summary={periodSummary}
-                    onPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
-                  />
-                </View>
-              </>
+              </Rise>
             ) : null}
           </QueryState>
         </View>
 
-        <View style={{ marginTop: theme.spacing.lg }}>
+        <Rise order={2} style={{ marginTop: theme.spacing.xl }}>
           <QuickActions onAction={handleQuickAction} />
-        </View>
+        </Rise>
 
-        <View style={{ marginTop: theme.spacing.xxl }}>
-          <QueryState
-            isLoading={budgetsQuery.isLoading}
-            error={budgetsQuery.error}
-            onRetry={() => void budgetsQuery.refetch()}
-            fill={false}
-            loadingFallback={<Skeleton height={180} radius={theme.radius.xl} />}
-          >
-            {budgetsQuery.data ? (
-              <BudgetSnapshot
-                summary={budgetsQuery.data}
-                monthLabel={budgetMonthLabel}
-                onSeeAll={() => navigation.navigate('Tabs', { screen: 'Budgets' })}
-                onCreate={() => navigation.navigate('Tabs', { screen: 'Budgets' })}
-              />
-            ) : null}
-          </QueryState>
-        </View>
+        <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
+          <QuickAddBar />
+        </Rise>
 
-        {peopleSummaryQuery.data &&
-        (peopleSummaryQuery.data.totalOwedToMe > 0 || peopleSummaryQuery.data.totalIOwe > 0) ? (
-          <View style={{ marginTop: theme.spacing.xxl }}>
-            <PeopleOwedCard
-              summary={peopleSummaryQuery.data}
-              onPress={() => navigation.navigate('People')}
-            />
-          </View>
-        ) : null}
-
-        {periodSummary ? (
-          <View style={{ marginTop: theme.spacing.xxl }}>
-            <SpendingOverview
-              spent={periodSummary.spent}
-              breakdown={breakdown}
-              previousSpent={periodSummary.previousSpent}
-              periodLabel={range.label}
-              onPeriodPress={openRangeSheet}
-              onSeeAll={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
-              // Opens the ledger rather than this category's slice of it: the
-              // Transactions tab takes no route params and holds its filters in
-              // local state, so pre-filtering is a change to that screen, not a
-              // handler here.
-              onCategoryPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
-            />
-          </View>
-        ) : null}
-
-        {upcomingQuery.data && upcomingQuery.data.length > 0 ? (
-          <View style={{ marginTop: theme.spacing.xxl }}>
-            <UpcomingCard
-              rules={upcomingQuery.data}
-              onSeeAll={() => navigation.navigate('Recurring')}
-              onPress={openRecurring}
-            />
-          </View>
-        ) : null}
-
-        <View style={{ marginTop: theme.spacing.xxl }}>
+        <Rise order={4} style={{ marginTop: theme.spacing.xxl }}>
           <SectionHeader
-            title="Recent activity"
+            title="Recent"
             actionLabel="See all"
             onActionPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
           />
 
-          <Card padding={0} radius="lg">
+          <Card padding={0} radius="xl">
             <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.xs }}>
               <QueryState
                 isLoading={recentQuery.isLoading}
@@ -368,7 +347,96 @@ export function HomeScreen() {
               </QueryState>
             </View>
           </Card>
-        </View>
+        </Rise>
+
+        {periodSummary ? (
+          <Rise order={5} style={{ marginTop: theme.spacing.xxl }}>
+            <SectionHeader
+              title="Balance"
+              actionLabel="Accounts"
+              onActionPress={() => navigation.navigate('Accounts')}
+            />
+            {/* No period control of its own: the spending card's headline owns
+                the period for the whole screen, and this card follows it. */}
+            <BalanceCard
+              summary={periodSummary}
+              accountCount={accounts.length}
+              onAccountsPress={() => navigation.navigate('Accounts')}
+            />
+
+            <View style={{ marginTop: theme.spacing.md }}>
+              <SavingsCard
+                summary={periodSummary}
+                onPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
+              />
+            </View>
+          </Rise>
+        ) : null}
+
+        <Rise order={6} style={{ marginTop: theme.spacing.xxl }}>
+          <QueryState
+            isLoading={budgetsQuery.isLoading}
+            error={budgetsQuery.error}
+            onRetry={() => void budgetsQuery.refetch()}
+            fill={false}
+            loadingFallback={<Skeleton height={180} radius={theme.radius.xl} />}
+          >
+            {budgetsQuery.data ? (
+              <BudgetSnapshot
+                summary={budgetsQuery.data}
+                monthLabel={budgetMonthLabel}
+                onSeeAll={openBudgets}
+                onCreate={openBudgets}
+              />
+            ) : null}
+          </QueryState>
+        </Rise>
+
+        {peopleSummaryQuery.data &&
+        (peopleSummaryQuery.data.totalOwedToMe > 0 || peopleSummaryQuery.data.totalIOwe > 0) ? (
+          <View style={{ marginTop: theme.spacing.xxl }}>
+            <PeopleOwedCard
+              summary={peopleSummaryQuery.data}
+              onPress={() => navigation.navigate('People')}
+            />
+          </View>
+        ) : null}
+
+        {periodSummary ? (
+          <View style={{ marginTop: theme.spacing.xxl }}>
+            <SpendingOverview
+              spent={periodSummary.spent}
+              breakdown={breakdown}
+              previousSpent={periodSummary.previousSpent}
+              periodLabel={range.label}
+              onPeriodPress={openRangeSheet}
+              onSeeAll={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
+              // Activity, already narrowed to this category over Home's period.
+              // "Others" is several categories folded together, so it opens the
+              // period alone.
+              onCategoryPress={(key) =>
+                navigation.navigate('Tabs', {
+                  screen: 'Transactions',
+                  params: {
+                    categoryId: categories.has(key) ? key : undefined,
+                    period: selection,
+                    requestId: Date.now(),
+                  },
+                })
+              }
+            />
+          </View>
+        ) : null}
+
+        {upcomingQuery.data && upcomingQuery.data.length > 0 ? (
+          <View style={{ marginTop: theme.spacing.xxl }}>
+            <UpcomingCard
+              rules={upcomingQuery.data}
+              onSeeAll={() => navigation.navigate('Recurring')}
+              onPress={openRecurring}
+            />
+          </View>
+        ) : null}
       </Screen>
 
       <DateRangeSheet

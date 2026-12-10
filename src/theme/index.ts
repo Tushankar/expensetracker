@@ -23,8 +23,10 @@ export {
   accents,
   actionHues,
   categoryHues,
+  signature,
   type AccentId,
   type AccentSpec,
+  type AuroraBloom,
 } from './palette';
 export { radius, type Radius } from './radius';
 export { layout, spacing, type Spacing } from './spacing';

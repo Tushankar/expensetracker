@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "paisa",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#07060F",
+    "backgroundColor": "#0B0D12",
     "ios": {
       "icon": "./assets/expo.icon",
       "supportsTablet": true
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#07060F",
+          "backgroundColor": "#0B0D12",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
           "resizeMode": "contain"

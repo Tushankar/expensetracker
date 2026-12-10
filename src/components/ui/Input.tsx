@@ -219,6 +219,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // The native default, spelled out for the web: an unpositioned <input> is
+    // painted under the absolutely positioned glass behind it, blurred.
+    position: 'relative',
     // RN vertically centres single-line input on iOS but top-aligns on Android;
     // zeroing the built-in padding lets `alignItems: center` do the work on both.
     paddingVertical: 0,

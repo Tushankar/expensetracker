@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { ProgressRing } from '@/components/charts';
-import { Card, Icon, Text, withAlpha } from '@/components/ui';
+import { AmountDisplay, Card, Icon, Text, withAlpha } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { PeriodSummary } from '@/types/models';
 import { formatINR } from '@/utils/currency';
@@ -65,9 +65,12 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
             {overspent ? 'Overspent this period' : 'Saved this period'}
           </Text>
 
-          <Text variant="h1" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {formatINR(Math.abs(summary.saved))}
-          </Text>
+          <AmountDisplay
+            value={Math.abs(summary.saved)}
+            size="display"
+            showPaise={false}
+            accessibilityLabel={`${overspent ? 'Overspent' : 'Saved'} ${formatINR(Math.abs(summary.saved))}`}
+          />
 
           {summary.income > 0 ? (
             <Text variant="caption" tone="tertiary" numberOfLines={1}>
@@ -87,7 +90,12 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
           gradientId="savingsRing"
           accessibilityLabel={`Savings rate ${percent} percent`}
         >
-          <Text variant="h2" numberOfLines={1} maxFontSizeMultiplier={1.15}>
+          <Text
+            variant="amountDisplay"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.15}
+            style={{ fontSize: 28, lineHeight: 32 }}
+          >
             {`${percent}%`}
           </Text>
           <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.2}>
@@ -130,7 +138,7 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
         </View>
 
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="labelSm" numberOfLines={1}>
+          <Text variant="labelSm" numberOfLines={2}>
             {verdict.title}
           </Text>
           <Text variant="caption" tone="tertiary" numberOfLines={2}>

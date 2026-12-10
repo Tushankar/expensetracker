@@ -2,9 +2,16 @@ import { create } from 'zustand';
 
 import type { PaymentMethod, Transaction, TransactionType } from '@/api/types';
 
+/**
+ * Which way into the entry sheet. `form` is the amount pad; `receipt` opens
+ * straight onto the bill scanner, for the "Scan bill" shortcut on Home. Either
+ * way it is the same sheet and the same save path.
+ */
+export type EntryStart = 'form' | 'receipt';
+
 export type EntrySheetState =
   | { mode: 'closed' }
-  | { mode: 'create'; type: TransactionType; quickText?: string }
+  | { mode: 'create'; type: TransactionType; quickText?: string; start?: EntryStart }
   | { mode: 'edit'; transaction: Transaction };
 
 /** A one-off confirmation. Null when nothing is being announced. */
@@ -26,7 +33,7 @@ type UiState = {
    * rather than over a blank one.
    */
   entrySession: number;
-  openAddSheet: (type?: TransactionType, quickText?: string) => void;
+  openAddSheet: (type?: TransactionType, quickText?: string, start?: EntryStart) => void;
   openEditSheet: (transaction: Transaction) => void;
   closeEntrySheet: () => void;
 
@@ -77,9 +84,9 @@ export const useUiStore = create<UiState>((set) => ({
   entrySheet: { mode: 'closed' },
   entrySession: 0,
 
-  openAddSheet: (type = 'expense' as TransactionType, quickText?: string) =>
+  openAddSheet: (type = 'expense' as TransactionType, quickText?: string, start?: EntryStart) =>
     set((state) => ({
-      entrySheet: { mode: 'create' as const, type, quickText },
+      entrySheet: { mode: 'create' as const, type, quickText, start },
       entrySession: state.entrySession + 1,
     })),
   openEditSheet: (transaction) =>

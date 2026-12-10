@@ -3,6 +3,11 @@ export {
   AmbientField,
   type AmbientBackgroundProps,
 } from './AmbientBackground';
+export {
+  AmountDisplay,
+  type AmountDisplayProps,
+  type AmountDisplaySize,
+} from './AmountDisplay';
 export { AnimatedAmount, type AnimatedAmountProps } from './AnimatedAmount';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
@@ -11,6 +16,7 @@ export { Calendar, type CalendarProps, type DayMarker } from './Calendar';
 export { Card, type CardProps, type CardVariant } from './Card';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export { ChipRow, type Chip, type ChipRowProps } from './ChipRow';
+export { ChoiceChip, type ChoiceChipProps } from './ChoiceChip';
 export { Divider } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
@@ -52,3 +58,5 @@ export { Skeleton, SkeletonRow, SkeletonText, type SkeletonProps } from './Skele
 export { Text, type TextProps, type TextTone } from './Text';
 export { Toast, type ToastProps, type ToastTone } from './Toast';
 export { usePressAnimation } from './usePressAnimation';
+export { useEntrance } from './useEntrance';
+export { Rise, type RiseProps } from './Rise';

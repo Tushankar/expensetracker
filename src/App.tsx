@@ -1,6 +1,8 @@
 // Imported per weight, not from the package root. The root barrel `require`s all
 // 18 faces (every weight plus italics), and Metro bundles every asset it sees —
-// about 6MB of fonts the app never renders.
+// about 6MB of fonts the app never renders. Instrument Serif, the display face for
+// large figures and titles, is imported the same way for the same reason.
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
@@ -53,6 +55,7 @@ export default function App() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    InstrumentSerif_400Regular,
   });
 
   const restore = useAuthStore((state) => state.restore);

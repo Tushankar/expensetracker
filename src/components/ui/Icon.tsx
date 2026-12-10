@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { StyleSheet } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { iconRegistry, type IconName } from '@/components/icons/registry';
@@ -51,6 +52,10 @@ function IconComponent({
       viewBox="0 0 24 24"
       fill="none"
       opacity={opacity}
+      // Already the default on iOS and Android. On the web an unpositioned <svg>
+      // is painted *under* its absolutely positioned siblings — which is every
+      // glass layer — so without it an icon inside a glass button disappears.
+      style={styles.positioned}
       accessible={!decorative}
       accessibilityRole={decorative ? 'none' : 'image'}
       accessibilityLabel={accessibilityLabel}
@@ -84,6 +89,10 @@ function IconComponent({
     </Svg>
   );
 }
+
+const styles = StyleSheet.create({
+  positioned: { position: 'relative' },
+});
 
 /** Icons re-render on every parent render otherwise, and lists are full of them. */
 export const Icon = memo(IconComponent);

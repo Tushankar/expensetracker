@@ -4,12 +4,18 @@ import type { TextStyle } from 'react-native';
  * Inter, loaded at runtime in `App.tsx`. React Native has no synthetic weight
  * mapping for custom fonts, so each weight is its own family name and we never
  * set `fontWeight` alongside `fontFamily`.
+ *
+ * `display` is Instrument Serif, and it is reserved: large money figures and
+ * screen titles, nothing that has to be read in a hurry. A serif figure is what
+ * makes a balance read as a statement rather than a field; body copy, labels and
+ * every column of numbers stay in Inter, where the tabular figures live.
  */
 export const fontFamily = {
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
+  display: 'InstrumentSerif_400Regular',
 } as const;
 
 export type FontFamily = keyof typeof fontFamily;
@@ -36,7 +42,10 @@ export type TypeVariant =
   | 'overline'
   | 'amountLg'
   | 'amount'
-  | 'amountSm';
+  | 'amountSm'
+  | 'amountHero'
+  | 'amountDisplay'
+  | 'titleDisplay';
 
 /** Inter exposes tabular figures via OpenType `tnum`; essential so columns of money don't jitter. */
 const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
@@ -83,6 +92,33 @@ export const typeScale: Record<TypeVariant, TextStyle> = {
     lineHeight: 20,
     letterSpacing: -0.2,
     ...tabular,
+  },
+
+  /*
+   * The serif figures. Instrument Serif is narrow and carries tall ascenders, so
+   * the line height is looser than Inter's at the same size — tighter and Android
+   * clips the tops of the digits — and it wants almost no negative tracking.
+   *
+   * No tabular figures: these are single statements, never a column, and the
+   * face's proportional digits are a large part of why it reads as a headline.
+   */
+  amountHero: {
+    fontFamily: fontFamily.display,
+    fontSize: 56,
+    lineHeight: 64,
+    letterSpacing: -0.6,
+  },
+  amountDisplay: {
+    fontFamily: fontFamily.display,
+    fontSize: 38,
+    lineHeight: 44,
+    letterSpacing: -0.3,
+  },
+  titleDisplay: {
+    fontFamily: fontFamily.display,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.2,
   },
 };
 

@@ -225,6 +225,74 @@ function rollingMonths(now: Date, months: number, label: string): Range {
   };
 }
 
+/**
+ * How the spending headline names a period, and what its change is measured
+ * against: "Spent in September" / "last month", "Spent this week" / "last week".
+ *
+ * The comparison always names the window `periodRange` actually compares with —
+ * `previousFrom` to `previousTo` — so "12% under last month" is never a claim
+ * about a different span than the one the percentage came from.
+ */
+export function spendingHeadline(
+  selection: PeriodSelection,
+  now: Date = new Date(),
+): { headline: string; comparison: string } {
+  const range = periodRange(selection, now);
+  const month = monthNameOf(range.monthKey);
+
+  switch (selection.period) {
+    case 'week':
+      return { headline: 'Spent this week', comparison: 'last week' };
+    case 'month':
+      return { headline: `Spent in ${month}`, comparison: 'last month' };
+    case 'last':
+      return { headline: `Spent in ${month}`, comparison: 'the month before' };
+    case '3m':
+      return { headline: 'Spent in the last 3 months', comparison: 'the 3 months before' };
+    case '6m':
+      return { headline: 'Spent in the last 6 months', comparison: 'the 6 months before' };
+    case 'year':
+      return { headline: `Spent in ${range.label}`, comparison: 'last year' };
+    case 'custom':
+      // A half-set range falls back to this month in `periodRange`; say so.
+      if (!selection.customFrom || !selection.customTo) {
+        return { headline: `Spent in ${month}`, comparison: 'last month' };
+      }
+      return { headline: `Spent ${range.label}`, comparison: 'the days before' };
+  }
+}
+
+/**
+ * The selection that reproduces an exact window, for handing a period from one
+ * screen to another.
+ *
+ * Insights can be looking at "the month before last" through its stepper, which
+ * no preset names — so the window travels as its own first and last day, and the
+ * receiving screen's `periodRange` rebuilds precisely the same boundaries.
+ */
+export function selectionForRange(range: Pick<Range, 'from' | 'to'>): PeriodSelection {
+  return {
+    period: 'custom',
+    customFrom: dayKeyOf(new Date(range.from)),
+    customTo: dayKeyOf(new Date(range.to)),
+  };
+}
+
+/**
+ * Days left in a `YYYY-MM` month, today included — "₹16,750 left · 7 days".
+ * Null for any month but the current one, where "days left" means nothing.
+ */
+export function daysLeftInMonth(monthKey: string, now: Date = new Date()): number | null {
+  if (monthKey !== monthKeyOf(now)) return null;
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return lastDay - now.getDate() + 1;
+}
+
+/** "September" from "2026-09". */
+function monthNameOf(monthKey: string): string {
+  return monthLabel(dayFromKey(`${monthKey}-01`)).split(' ')[0] ?? '';
+}
+
 /** The label for a selection, without computing the whole range. */
 export function periodLabel(selection: PeriodSelection, now: Date = new Date()): string {
   return periodRange(selection, now).label;

@@ -37,7 +37,7 @@ export function UpcomingCard({ rules, onSeeAll, onPress }: UpcomingCardProps) {
   return (
     <View>
       <SectionHeader title="Coming up" actionLabel="Manage" onActionPress={onSeeAll} />
-      <Card padding={0} radius="lg">
+      <Card padding={0} radius="xl">
         <View style={{ paddingHorizontal: theme.spacing.lg }}>
           {rules.map((rule, index) => (
             <Fragment key={`upcoming-${rule.id || index}-${index}`}>
@@ -105,7 +105,7 @@ function UpcomingRow({
         </Text>
       </View>
 
-      <Text variant="labelSm" tone={isIncome ? 'positive' : 'primary'} numberOfLines={1}>
+      <Text variant="amountSm" tone={isIncome ? 'positive' : 'primary'} numberOfLines={1}>
         {isIncome ? formatINR(rule.amount, { signed: true }) : formatINR(rule.amount)}
       </Text>
       <Icon name="chevronRight" size={14} color={theme.colors.textTertiary} />

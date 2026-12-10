@@ -11,6 +11,9 @@ import Animated, {
 import { GlassFill, Gloss, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
+/** Wide enough for "May", "30" or "7 Sep" at caption size. */
+const LABEL_WIDTH = 36;
+
 export type Bar = {
   label: string;
   value: number;
@@ -21,6 +24,17 @@ export type Bar = {
 export type BarChartProps = {
   data: readonly Bar[];
   color: string;
+  /**
+   * The selected bar's own fill. Lets a chart draw every bar as quiet glass and
+   * only the one being read in the accent. Defaults to `color`.
+   */
+  selectedColor?: string;
+  /**
+   * Fill for the period's peak bar. `null` draws the peak like any other bar —
+   * for a chart that already highlights something else, where two emphases
+   * would compete. Defaults to the warning colour.
+   */
+  peakColor?: string | null;
   height?: number;
   /** Space between bars. Drop it to 3–4 for the thumbnail charts on stat tiles. */
   gap?: number;
@@ -29,8 +43,19 @@ export type BarChartProps = {
   maxBarWidth?: number;
   /** Show subtle background track pills behind each bar. */
   showTrack?: boolean;
+  /**
+   * Frame the selected bar's channel in accent glass. Off when the selected bar
+   * is already in the accent itself, where a gold frame round a gold bar is the
+   * same statement made twice.
+   */
+  selectedTrack?: boolean;
   /** Show the label row under the bars. */
   showLabels?: boolean;
+  /**
+   * Show every Nth label (plus the last and the selected one). For bars whose
+   * labels are wider than the bars — "7 Sep" under a quarter of weekly bars.
+   */
+  labelEvery?: number;
   /** Currently selected/highlighted bar index. */
   selectedIndex?: number | null;
   /** Callback when a bar is pressed. */
@@ -57,12 +82,16 @@ export type BarChartProps = {
 export function BarChart({
   data,
   color,
+  selectedColor,
+  peakColor,
   height = 96,
   gap,
   barRadius = 5,
   maxBarWidth = 32,
   showTrack = true,
+  selectedTrack = true,
   showLabels = true,
+  labelEvery,
   selectedIndex,
   onSelectIndex,
   accessibilityLabel,
@@ -101,6 +130,12 @@ export function BarChart({
             : hasValue
               ? 0.7 + (bar.value / max) * 0.3
               : 0.25;
+          const peakFill = peakColor === undefined ? theme.colors.warning : peakColor;
+          const fill = isSelected
+            ? (selectedColor ?? color)
+            : bar.isPeak && peakFill
+              ? peakFill
+              : color;
 
           return (
             <Pressable
@@ -127,7 +162,7 @@ export function BarChart({
                   overflow: 'hidden',
                 }}
               >
-                {isSelected ? (
+                {isSelected && selectedTrack ? (
                   <GlassFill
                     tone="brand"
                     radius={barRadius}
@@ -141,7 +176,7 @@ export function BarChart({
                 <GrowingBar
                   height={barHeight}
                   opacity={barOpacity}
-                  color={bar.isPeak ? (theme.colors.warning ?? color) : color}
+                  color={fill}
                   radius={barRadius}
                   index={index}
                 />
@@ -164,8 +199,9 @@ export function BarChart({
           {data.map((bar, index) => {
             const isSelected = selectedIndex === index;
             // For dense charts (>14 bars), only show sparse labels (start, end, intervals of 5 or 7, or selected)
-            const shouldShow =
-              data.length <= 14 ||
+            const shouldShow = labelEvery
+              ? index % labelEvery === 0 || index === data.length - 1 || isSelected
+              : data.length <= 14 ||
               index === 0 ||
               index === data.length - 1 ||
               (data.length <= 31 && (index + 1) % 5 === 0) ||
@@ -178,24 +214,36 @@ export function BarChart({
                   flex: fewBars ? undefined : 1,
                   width: fewBars ? maxBarWidth : undefined,
                   maxWidth: maxBarWidth,
-                  alignItems: 'center',
+                  height: 16,
                 }}
               >
-                <Text
-                  variant="caption"
-                  tone={isSelected ? 'primary' : 'tertiary'}
-                  align="center"
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.1}
-                  style={{
-                    fontSize: data.length > 15 ? 10 : 11,
-                    fontWeight: isSelected ? '700' : '500',
-                    color: isSelected ? theme.colors.brandText : undefined,
-                    opacity: shouldShow ? 1 : 0,
-                  }}
-                >
-                  {bar.label}
-                </Text>
+                {/* Anchored at the bar's centre, a fixed width wider than the bar:
+                    thirty bars leave each one about 8dp, and a label held to that
+                    reads "1…" for "15" and "M…" for "May". Absolutely placed, so
+                    the web — which caps a one-line label at its parent's width —
+                    lays it out the same as the phone. Only every fifth label shows
+                    on a dense chart, so neighbours never meet. */}
+                <View style={{ position: 'absolute', top: 0, left: '50%', width: LABEL_WIDTH, marginLeft: -LABEL_WIDTH / 2 }}>
+                  <Text
+                    variant="caption"
+                    tone={isSelected ? 'primary' : 'tertiary'}
+                    align="center"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.1}
+                    style={{
+                      fontSize: data.length > 15 ? 10 : 11,
+                      lineHeight: 16,
+                      // A heavier family rather than `fontWeight`: each Inter weight
+                      // is its own face, and Android swaps a custom font for the
+                      // system one when asked for a weight it was not loaded as.
+                      fontFamily: isSelected ? theme.fontFamily.semibold : theme.fontFamily.medium,
+                      color: isSelected ? theme.colors.brandText : undefined,
+                      opacity: shouldShow ? 1 : 0,
+                    }}
+                  >
+                    {bar.label}
+                  </Text>
+                </View>
               </View>
             );
           })}

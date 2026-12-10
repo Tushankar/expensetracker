@@ -1,4 +1,11 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 
 import { tapFeedback } from '@/utils/haptics';
@@ -12,7 +19,10 @@ import { usePressAnimation } from './usePressAnimation';
 export type ButtonVariant =
   /** The one unmistakable action on a screen. High-contrast neutral fill. */
   | 'primary'
-  /** Money-positive actions — the brand green fill. */
+  /**
+   * The accent fill — champagne gold in the house theme. The action that commits
+   * a sheet: save, add, confirm. At `lg` it is a glowing capsule.
+   */
   | 'brand'
   /** Paired with a primary. Bordered, sits on a card. */
   | 'secondary'
@@ -68,7 +78,9 @@ function sizeSpec(size: ButtonSize, theme: Theme): SizeSpec {
         paddingHorizontal: theme.spacing.xxl,
         gap: theme.spacing.sm + 2,
         iconSize: 20,
-        radius: theme.radius.md,
+        // A capsule. The large button is the one that commits a sheet, and a
+        // fully round end is what separates it from every card above it.
+        radius: 28,
         textVariant: 'h3',
       };
     default:
@@ -201,6 +213,17 @@ export function Button({
         ? styles.alignEnd
         : styles.autoWidth;
 
+  /**
+   * The large brand button glows in its own colour — light coming off the metal
+   * rather than a grey drop shadow under it.
+   *
+   * The glow lives on a wrapper with a fill of its own, outside the clipped body:
+   * an iOS shadow is cut off by `overflow: hidden`, and a shadow on a view with
+   * no background has to be computed from its children every frame. Dropped when
+   * disabled, because the faded body would show the solid wrapper through it.
+   */
+  const glow = variant === 'brand' && size === 'lg' && !disabled;
+
   return (
     <Pressable
       onPress={handlePress}
@@ -218,55 +241,75 @@ export function Button({
     >
       <Animated.View
         style={[
-          styles.base,
-          // A glass variant keeps its background transparent so the material
-          // underneath is what you see; only a fill animates its colour.
-          palette.glass ? null : backgroundStyle,
           animatedStyle,
-          {
-            height: spec.height,
-            paddingHorizontal: spec.paddingHorizontal,
-            gap: spec.gap,
-            borderRadius: spec.radius,
-            borderWidth: palette.borderColor ? theme.layout.hairline : 0,
-            borderColor: palette.borderColor,
-            opacity: disabled ? 0.42 : 1,
-          },
+          glow
+            ? {
+                borderRadius: spec.radius,
+                backgroundColor: palette.background,
+                ...Platform.select<ViewStyle>({
+                  android: { elevation: 10, shadowColor: theme.colors.brand },
+                  default: {
+                    shadowColor: theme.colors.brand,
+                    shadowOpacity: 0.36,
+                    shadowRadius: 18,
+                    shadowOffset: { width: 0, height: 8 },
+                  },
+                }),
+              }
+            : null,
         ]}
       >
-        {palette.glass ? <GlassFill tone={palette.glass} radius={spec.radius} /> : null}
-        {palette.gloss ? <Gloss radius={spec.radius} strength={palette.gloss} /> : null}
-        {/* Fills already interpolate their own pressed colour; the glass and ghost
-            variants have nothing to interpolate, so the press is a wash. */}
-        {palette.glass || variant === 'ghost' ? (
-          <PressWash progress={progress} radius={spec.radius} />
-        ) : null}
+        <Animated.View
+          style={[
+            styles.base,
+            // A glass variant keeps its background transparent so the material
+            // underneath is what you see; only a fill animates its colour.
+            palette.glass ? null : backgroundStyle,
+            {
+              height: spec.height,
+              paddingHorizontal: spec.paddingHorizontal,
+              gap: spec.gap,
+              borderRadius: spec.radius,
+              borderWidth: palette.borderColor ? theme.layout.hairline : 0,
+              borderColor: palette.borderColor,
+              opacity: disabled ? 0.42 : 1,
+            },
+          ]}
+        >
+          {palette.glass ? <GlassFill tone={palette.glass} radius={spec.radius} /> : null}
+          {palette.gloss ? <Gloss radius={spec.radius} strength={palette.gloss} /> : null}
+          {/* Fills already interpolate their own pressed colour; the glass and ghost
+              variants have nothing to interpolate, so the press is a wash. */}
+          {palette.glass || variant === 'ghost' ? (
+            <PressWash progress={progress} radius={spec.radius} />
+          ) : null}
 
-        {loading ? (
-          <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
-            <View style={styles.center}>
-              <ActivityIndicator size="small" color={palette.foreground} />
+          {loading ? (
+            <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
+              <View style={styles.center}>
+                <ActivityIndicator size="small" color={palette.foreground} />
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        {/* Content keeps its slot while loading so the button never changes width. */}
-        <View style={[styles.content, { gap: spec.gap }, loading && styles.hidden]}>
-          {leftIcon ? (
-            <Icon name={leftIcon} size={spec.iconSize} color={palette.foreground} />
-          ) : null}
-          <Text
-            variant={spec.textVariant}
-            color={palette.foreground}
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.3}
-          >
-            {label}
-          </Text>
-          {rightIcon ? (
-            <Icon name={rightIcon} size={spec.iconSize} color={palette.foreground} />
-          ) : null}
-        </View>
+          {/* Content keeps its slot while loading so the button never changes width. */}
+          <View style={[styles.content, { gap: spec.gap }, loading && styles.hidden]}>
+            {leftIcon ? (
+              <Icon name={leftIcon} size={spec.iconSize} color={palette.foreground} />
+            ) : null}
+            <Text
+              variant={spec.textVariant}
+              color={palette.foreground}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {label}
+            </Text>
+            {rightIcon ? (
+              <Icon name={rightIcon} size={spec.iconSize} color={palette.foreground} />
+            ) : null}
+          </View>
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );

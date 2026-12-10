@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 
 import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
@@ -79,10 +79,14 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
         ? theme.colors.negative
         : theme.colors.info;
 
+  // Clears the floating tab bar. A confirmation that lands on the add button
+  // blocks the very next entry for as long as it is on screen — and "saved,
+  // now the next one" is exactly when someone reaches for it.
+  const clearance =
+    Math.max(insets.bottom, theme.spacing.lg) + theme.layout.tabBarHeight + theme.spacing.lg;
+
   return (
-    <View
-      style={[styles.wrap, { paddingBottom: insets.bottom + theme.spacing.xxxl }]}
-    >
+    <View style={[styles.wrap, { paddingBottom: clearance }]}>
       <Animated.View
         accessibilityLiveRegion="polite"
         accessible
@@ -94,9 +98,10 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
             alignItems: 'center',
             gap: theme.spacing.md,
             maxWidth: theme.layout.maxContentWidth - theme.spacing.xxl,
-            paddingHorizontal: theme.spacing.lg,
+            paddingLeft: theme.spacing.md,
+            paddingRight: theme.spacing.xl,
             paddingVertical: theme.spacing.md,
-            borderRadius: theme.radius.md,
+            borderRadius: theme.radius.xl,
             overflow: 'hidden',
           },
           theme.shadows.lg,
@@ -104,8 +109,23 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
       >
         {/* Thick rather than chrome: it floats free of any edge, and it has to stay
             readable over whatever it happens to land on. */}
-        <GlassFill tone="thick" radius="md" />
-        <Icon name={TONE_ICON[tone]} size={18} color={accent} strokeWidth={2.2} />
+        <GlassFill tone="thick" radius="xl" />
+        {/* The tone sits in a disc of its own colour, so "saved" registers from
+            the corner of an eye before the words are read. */}
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: withAlpha(accent, 0.16),
+            borderWidth: theme.layout.hairline,
+            borderColor: withAlpha(accent, 0.3),
+          }}
+        >
+          <Icon name={TONE_ICON[tone]} size={17} color={accent} strokeWidth={2.2} />
+        </View>
         <View style={{ flexShrink: 1, gap: 2 }}>
           <Text variant="labelSm" numberOfLines={1}>
             {message}

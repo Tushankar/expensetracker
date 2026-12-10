@@ -1,320 +1,212 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { AnalyticsOverview } from '@/api/types';
 import { BarChart, type Bar } from '@/components/charts';
 import { Card, Text } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 import { formatCompactINR, formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
+import { buildSpendTrend, type TrendGranularity } from '@/utils/trend';
 
 export type SpendingTrendCardProps = {
   overview: AnalyticsOverview;
-  periodType?: 'day' | 'week' | 'month' | 'year' | 'custom';
 };
 
-export function SpendingTrendCard({ overview, periodType = 'month' }: SpendingTrendCardProps) {
+const TITLE: Record<TrendGranularity, string> = {
+  day: 'Daily spending',
+  week: 'Weekly spending',
+  month: 'Monthly spending',
+};
+
+/**
+ * How the period's spending fell across it: a bar per day for a week or a month,
+ * per week for a quarter, per month for a year.
+ *
+ * The bars are quiet glass and only one is gold — today's, or whichever one has
+ * been tapped — so the eye goes to "now" first and to the rest second. Tapping a
+ * bar reads it out above the chart.
+ *
+ * Every figure is the server's. The bars are its daily totals laid out on an axis
+ * (see `buildSpendTrend`), the average is its own days-elapsed figure, and the
+ * total is the period's personal spending.
+ */
+export function SpendingTrendCard({ overview }: SpendingTrendCardProps) {
   const theme = useTheme();
 
+  const trend = useMemo(
+    () =>
+      buildSpendTrend({
+        from: overview.period.from,
+        to: overview.period.to,
+        daily: overview.daily ?? [],
+      }),
+    [overview.period.from, overview.period.to, overview.daily],
+  );
+
   const total = overview.personalExpense ?? overview.totalExpenses;
-  const average = overview.averageDailySpend;
 
-  // Granularity toggle for month view: 'daily' | 'weekly'
-  const [granularity, setGranularity] = useState<'daily' | 'weekly'>('daily');
+  // Today's bar by default, then the peak, then the last one.
+  const currentIndex = trend.bars.findIndex((bar) => bar.current);
+  const defaultIndex =
+    currentIndex >= 0 ? currentIndex : (trend.peakIndex ?? Math.max(0, trend.bars.length - 1));
 
-  // Build the complete timeline data (including quiet days with zero spend)
-  const { chartBars, peakDay } = useMemo(() => {
-    const daily = overview.daily ?? [];
-    const weekly = overview.weekly ?? [];
+  const [picked, setPicked] = useState<{ key: string; index: number } | null>(null);
+  // A pick only holds while it still points at the same bar — switching the
+  // period rebuilds the axis, and an index from the old one means nothing.
+  const activeIndex =
+    picked && trend.bars[picked.index]?.key === picked.key ? picked.index : defaultIndex;
+  const active = trend.bars[activeIndex];
+  const peak = trend.peakIndex !== null ? trend.bars[trend.peakIndex] : undefined;
+  // A day is named by its date ("1 Sep"): a lone "1" or "M" under the peak
+  // figure could be any month's first or any Monday.
+  const peakName = peak
+    ? trend.granularity === 'day'
+      ? peak.title.split(' ').slice(1).join(' ')
+      : peak.label
+    : null;
 
-    let maxExpense = 0;
-    let peak: { date: string; amount: number; label: string; index: number } | null = null;
-    const map = new Map<string, { expense: number; count: number }>();
-
-    for (const d of daily) {
-      map.set(d.key, { expense: d.expense, count: d.count });
-    }
-
-    const bars: (Bar & { fullDate?: string; count?: number })[] = [];
-
-    if (periodType === 'week') {
-      // 7 days of the week
-      const fromDate = new Date(overview.period.from);
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(fromDate);
-        d.setDate(d.getDate() + i);
-        const key = d.toISOString().split('T')[0]!;
-        const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const dayLabel = weekdayNames[d.getDay()] ?? `${d.getDate()}`;
-        const item = map.get(key);
-        const exp = item?.expense ?? 0;
-        const count = item?.count ?? 0;
-
-        if (exp > maxExpense) {
-          maxExpense = exp;
-          peak = { date: key, amount: exp, label: dayLabel, index: i };
-        }
-
-        bars.push({
-          label: dayLabel,
-          value: exp,
-          fullDate: d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
-          count,
-        });
-      }
-    } else if (granularity === 'weekly' && weekly.length > 0) {
-      // Weekly aggregation
-      weekly.forEach((w, idx) => {
-        if (w.expense > maxExpense) {
-          maxExpense = w.expense;
-          peak = { date: w.key, amount: w.expense, label: w.label, index: idx };
-        }
-        bars.push({
-          label: w.label,
-          value: w.expense,
-          fullDate: w.label,
-          count: w.count,
-        });
-      });
-    } else {
-      // Complete month timeline: 1 to daysInMonth (or elapsed days)
-      const fromDate = new Date(overview.period.from);
-      const totalDays = overview.period.days || 30;
-      const year = fromDate.getFullYear();
-      const monthStr = String(fromDate.getMonth() + 1).padStart(2, '0');
-
-      for (let day = 1; day <= totalDays; day++) {
-        const dayStr = String(day).padStart(2, '0');
-        const key = `${year}-${monthStr}-${dayStr}`;
-        const item = map.get(key);
-        const exp = item?.expense ?? 0;
-        const count = item?.count ?? 0;
-
-        if (exp > maxExpense) {
-          maxExpense = exp;
-          peak = {
-            date: key,
-            amount: exp,
-            label: `${day}`,
-            index: day - 1,
-          };
-        }
-
-        const dateObj = new Date(year, fromDate.getMonth(), day);
-        bars.push({
-          label: `${day}`,
-          value: exp,
-          fullDate: dateObj.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
-          count,
-        });
-      }
-    }
-
-    // Mark peak on the bars
-    if (peak) {
-      const peakBar = bars[peak.index];
-      if (peakBar && peakBar.value > 0) {
-        peakBar.isPeak = true;
-      }
-    }
-
-    return { chartBars: bars, peakDay: peak };
-  }, [overview.daily, overview.weekly, overview.period, periodType, granularity]);
-
-  // Selected bar state for inspector (defaults to peak day or last day with spend)
-  const defaultIndex = useMemo(() => {
-    if (peakDay && peakDay.amount > 0) return peakDay.index;
-    const lastActive = chartBars.findIndex((b) => b.value > 0);
-    return lastActive !== -1 ? lastActive : chartBars.length > 0 ? chartBars.length - 1 : 0;
-  }, [chartBars, peakDay]);
-
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const activeIndex = selectedIndex ?? defaultIndex;
-  const activeBar = chartBars[activeIndex];
-
-  const canToggleGranularity = periodType === 'month' && (overview.weekly?.length ?? 0) > 1;
+  const bars: Bar[] = trend.bars.map((bar) => ({ label: bar.label, value: bar.value }));
+  const count = bars.length;
 
   return (
-    <Card radius="xl" padding="lg">
-      <View style={{ gap: theme.spacing.md }}>
-        {/* Top Metric Cards */}
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: theme.colors.surfaceMuted,
-              padding: theme.spacing.sm,
-              borderRadius: theme.radius.md,
-              borderWidth: theme.layout.hairline,
-              borderColor: theme.colors.border,
-            }}
-          >
-            <Text variant="caption" tone="tertiary">
-              Total Spent
-            </Text>
-            <Text variant="label" tone="primary" style={{ marginTop: 2 }}>
-              {formatINR(total)}
-            </Text>
-          </View>
+    <Card radius="xxl" padding="xl">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: theme.spacing.md,
+        }}
+      >
+        <Text variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {TITLE[trend.granularity]}
+        </Text>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          {`Avg ${formatINR(overview.averageDailySpend)} / day`}
+        </Text>
+      </View>
 
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: theme.colors.surfaceMuted,
-              padding: theme.spacing.sm,
-              borderRadius: theme.radius.md,
-              borderWidth: theme.layout.hairline,
-              borderColor: theme.colors.border,
-            }}
-          >
-            <Text variant="caption" tone="tertiary">
-              Daily Average
-            </Text>
-            <Text variant="label" tone="primary" style={{ marginTop: 2 }}>
-              {formatINR(average)}
-            </Text>
-          </View>
-
-          {peakDay && peakDay.amount > 0 ? (
+      {/* The bar being read. Held at one line's height so tapping around the
+          chart never nudges it up and down. */}
+      <View
+        accessibilityLiveRegion="polite"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          minHeight: 22,
+          marginTop: theme.spacing.md,
+        }}
+      >
+        {active ? (
+          <>
             <View
               style={{
-                flex: 1.1,
-                backgroundColor: theme.colors.surfaceMuted,
-                padding: theme.spacing.sm,
-                borderRadius: theme.radius.md,
-                borderWidth: theme.layout.hairline,
-                borderColor: theme.colors.border,
+                width: 7,
+                height: 7,
+                borderRadius: 4,
+                backgroundColor: active.value > 0 ? theme.colors.brand : theme.colors.textTertiary,
               }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1 }}>
-                  Peak Day ({peakDay.label})
-                </Text>
-              </View>
-              <Text variant="label" tone="negative" style={{ marginTop: 2 }}>
-                {formatINR(peakDay.amount)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Header Row with Granularity Selector */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: 4,
-          }}
-        >
-          {/* Active Inspector Callout */}
-          {activeBar ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-              <View
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: 3.5,
-                  backgroundColor:
-                    activeBar.value > 0
-                      ? activeBar.isPeak
-                        ? theme.colors.negative
-                        : theme.colors.brand
-                      : theme.colors.textTertiary,
-                }}
-              />
-              <Text variant="caption" tone="secondary" numberOfLines={1}>
-                {activeBar.fullDate ?? activeBar.label}:{' '}
-                <Text
-                  variant="caption"
-                  tone={activeBar.value > 0 ? 'primary' : 'tertiary'}
-                  style={{ fontWeight: '600' }}
-                >
-                  {activeBar.value > 0 ? formatINR(activeBar.value) : 'No spend'}
-                </Text>
-                {activeBar.isPeak ? ' 🔥' : ''}
-              </Text>
-            </View>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
-
-          {canToggleGranularity ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                backgroundColor: theme.colors.surfaceMuted,
-                borderRadius: theme.radius.pill,
-                padding: 2,
-              }}
-            >
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  setGranularity('daily');
-                  setSelectedIndex(null);
-                }}
-                style={{
-                  paddingHorizontal: theme.spacing.sm,
-                  paddingVertical: 3,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: granularity === 'daily' ? theme.colors.surface : 'transparent',
-                }}
-              >
-                <Text
-                  variant="caption"
-                  tone={granularity === 'daily' ? 'primary' : 'tertiary'}
-                  style={{ fontSize: 11, fontWeight: granularity === 'daily' ? '600' : '400' }}
-                >
-                  Daily
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  tapFeedback();
-                  setGranularity('weekly');
-                  setSelectedIndex(null);
-                }}
-                style={{
-                  paddingHorizontal: theme.spacing.sm,
-                  paddingVertical: 3,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: granularity === 'weekly' ? theme.colors.surface : 'transparent',
-                }}
-              >
-                <Text
-                  variant="caption"
-                  tone={granularity === 'weekly' ? 'primary' : 'tertiary'}
-                  style={{ fontSize: 11, fontWeight: granularity === 'weekly' ? '600' : '400' }}
-                >
-                  Weekly
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-
-        {/* The Bar Chart */}
-        {chartBars.length > 0 ? (
-          <View style={{ marginTop: 6 }}>
-            <BarChart
-              data={chartBars}
-              color={theme.colors.brand}
-              height={110}
-              maxBarWidth={chartBars.length <= 7 ? 28 : chartBars.length <= 14 ? 18 : 12}
-              selectedIndex={activeIndex}
-              onSelectIndex={(idx) => {
-                tapFeedback();
-                setSelectedIndex(idx);
-              }}
-              formatValue={formatCompactINR}
-              accessibilityLabel={`Spending trend: ${chartBars
-                .map((b) => `${b.label} ${formatINR(b.value)}`)
-                .join(', ')}`}
             />
-          </View>
+            <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {active.title}
+            </Text>
+            <Text
+              variant="labelSm"
+              tone={active.value > 0 ? 'primary' : 'tertiary'}
+              numberOfLines={1}
+            >
+              {active.value > 0 ? formatINR(active.value) : 'No spending'}
+            </Text>
+            {active.count > 0 ? (
+              <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                {`· ${active.count} ${active.count === 1 ? 'entry' : 'entries'}`}
+              </Text>
+            ) : null}
+          </>
         ) : null}
       </View>
+
+      {count > 0 ? (
+        <View style={{ marginTop: theme.spacing.md }}>
+          <BarChart
+            data={bars}
+            color={withAlpha(theme.colors.textPrimary, 0.22)}
+            selectedColor={theme.colors.brand}
+            peakColor={null}
+            showTrack={false}
+            selectedTrack={false}
+            height={120}
+            barRadius={count <= 12 ? 8 : 4}
+            maxBarWidth={count <= 7 ? 34 : count <= 12 ? 22 : count <= 16 ? 16 : 10}
+            // Weekly labels are dates ("7 Sep"), wider than a quarter's bars.
+            labelEvery={trend.granularity === 'week' && count > 7 ? 2 : undefined}
+            selectedIndex={activeIndex}
+            onSelectIndex={(index) => {
+              tapFeedback();
+              const bar = trend.bars[index];
+              if (bar) setPicked({ key: bar.key, index });
+            }}
+            formatValue={formatCompactINR}
+            accessibilityLabel={`${TITLE[trend.granularity]}: ${trend.bars
+              .map((bar) => `${bar.title} ${formatINR(bar.value)}`)
+              .join(', ')}`}
+          />
+        </View>
+      ) : null}
+
+      {/* The period in three figures. Divided by hairlines rather than boxed:
+          three tiles of their own made the card read as a form. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          marginTop: theme.spacing.lg,
+          paddingTop: theme.spacing.md,
+          borderTopWidth: theme.layout.hairline,
+          borderTopColor: theme.colors.divider,
+        }}
+      >
+        <Stat label="Total spent" value={formatINR(total)} />
+        <Stat label="Daily average" value={formatINR(overview.averageDailySpend)} divided />
+        <Stat
+          label={peakName ? `Peak · ${peakName}` : 'Peak'}
+          value={peak ? formatINR(peak.value) : '—'}
+          divided
+        />
+      </View>
     </Card>
+  );
+}
+
+function Stat({ label, value, divided = false }: { label: string; value: string; divided?: boolean }) {
+  const theme = useTheme();
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        gap: 2,
+        paddingLeft: divided ? theme.spacing.md : 0,
+        borderLeftWidth: divided ? theme.layout.hairline : 0,
+        borderLeftColor: theme.colors.divider,
+      }}
+    >
+      <Text variant="caption" tone="tertiary" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        variant="labelSm"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {value}
+      </Text>
+    </View>
   );
 }

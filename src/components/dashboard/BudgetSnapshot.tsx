@@ -1,7 +1,5 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Fragment } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { View } from 'react-native';
 
 import type { BudgetSummary } from '@/api/types';
 import { BudgetRow } from '@/components/budgets/BudgetRow';
@@ -10,7 +8,6 @@ import {
   Button,
   Card,
   Divider,
-  GlassFill,
   Icon,
   SectionHeader,
   Text,
@@ -53,25 +50,11 @@ export function BudgetSnapshot({
       <View>
         <SectionHeader title="Budgets" actionLabel="Create" onActionPress={onCreate} />
 
-        <LinearGradient
-          colors={[theme.colors.heroSurface, theme.colors.heroSurfaceEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={[
-            theme.shadows.md,
-            {
-              borderRadius: theme.radius.xl,
-              overflow: 'hidden',
-              padding: theme.spacing.xl,
-            },
-          ]}
-        >
-          <SnapshotBloom color={theme.colors.brandText} />
-          {/* The slab is a gradient for its colour and glass for its surface,
-              like the balance card. The glow above is behind this, so the
-              material diffuses it rather than the text having to survive it. */}
-          <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
-
+        {/* The same hero glass as the spending card at the top of Home: this is
+            the one block here that has to offer something, so it gets the
+            screen's most present surface — and the ambient light behind the
+            glass does the work the slab's own gradient and bloom used to. */}
+        <Card variant="hero" radius="xl" padding="xl">
           <View
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
@@ -81,7 +64,11 @@ export function BudgetSnapshot({
             </Text>
           </View>
 
-          <Text variant="h2" color={theme.colors.heroText} style={{ marginTop: theme.spacing.lg }}>
+          <Text
+            variant="titleDisplay"
+            color={theme.colors.heroText}
+            style={{ marginTop: theme.spacing.lg, fontSize: 28, lineHeight: 34 }}
+          >
             Decide where the month goes
           </Text>
           <Text
@@ -115,7 +102,7 @@ export function BudgetSnapshot({
             leftIcon="sparkle"
             style={{ marginTop: theme.spacing.xl }}
           />
-        </LinearGradient>
+        </Card>
       </View>
     );
   }
@@ -205,47 +192,3 @@ function HeroChip({ icon, label }: { icon: IconName; label: string }) {
     </View>
   );
 }
-
-/** Matches the bloom on the Budgets tab, so the two entry points feel like one thing. */
-function SnapshotBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={300}
-      height={240}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="budgetSnapshotBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.22} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.05} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={230} cy={60} rx={150} ry={115} fill="url(#budgetSnapshotBloom)" />
-      <Circle
-        cx={238}
-        cy={52}
-        r={84}
-        stroke={color}
-        strokeOpacity={0.09}
-        strokeWidth={1}
-        fill="none"
-      />
-      <Circle
-        cx={238}
-        cy={52}
-        r={120}
-        stroke={color}
-        strokeOpacity={0.05}
-        strokeWidth={1}
-        fill="none"
-      />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -40, right: -40, pointerEvents: 'none' },
-});

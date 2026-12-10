@@ -12,8 +12,18 @@ import {
   rupeesToPaise,
 } from '../src/utils/currency';
 import { formatDayLabel, formatTime, groupByDay, monthRangeLabel } from '../src/utils/date';
-import { dayKeyOf, dayFromKey, monthKeyOf, periodRange } from '../src/utils/period';
+import {
+  dayKeyOf,
+  dayFromKey,
+  daysLeftInMonth,
+  monthKeyOf,
+  periodRange,
+  selectionForRange,
+  spendingHeadline,
+} from '../src/utils/period';
 import { toBreakdown } from '../src/utils/breakdown';
+import { rankCategoryChips, recentCategoryIds } from '../src/utils/categoryChips';
+import { buildSpendTrend } from '../src/utils/trend';
 import { SUGGESTED_QUESTIONS, isPaymentMethod, QUICK_ENTRY_EXAMPLES } from '../src/api/types';
 import { fileFromUri } from '../src/utils/upload';
 
@@ -566,6 +576,227 @@ test('summary tag formats active defaults cleanly when details are collapsed', (
   assert.equal(parts.join('  ·  '), 'Today  ·  UPI');
   const withMerchant = ['Today', 'UPI', 'Swiggy'].filter(Boolean);
   assert.equal(withMerchant.join('  ·  '), 'Today  ·  UPI  ·  Swiggy');
+});
+
+// ------------------------------------------------------------- category chips
+section('Category chips');
+
+const chipTree = [
+  { id: 'restaurants', group: 'Food', sortOrder: 0 },
+  { id: 'lunch', group: 'Food', sortOrder: 1 },
+  { id: 'coffee', group: 'Food', sortOrder: 2 },
+  { id: 'grocery', group: 'Grocery', sortOrder: 10 },
+  { id: 'vegetables', group: 'Grocery', sortOrder: 11 },
+  { id: 'petrol', group: 'Fuel', sortOrder: 20 },
+  { id: 'rent', group: 'Home', sortOrder: 30 },
+  { id: 'electricity', group: 'Home', sortOrder: 31 },
+  { id: 'movies', group: 'Entertainment', sortOrder: 40 },
+];
+
+test('recent categories are distinct and most recent first', () => {
+  assert.deepEqual(
+    recentCategoryIds([
+      { categoryId: 'coffee' },
+      { categoryId: null },
+      { categoryId: 'petrol' },
+      { categoryId: 'coffee' },
+      { categoryId: 'rent' },
+    ]),
+    ['coffee', 'petrol', 'rent'],
+  );
+});
+
+test('a first-time user sees one chip per group, not five kinds of meal', () => {
+  const row = rankCategoryChips({ categories: chipTree, limit: 5 });
+  assert.deepEqual(row, ['restaurants', 'grocery', 'petrol', 'rent', 'movies']);
+});
+
+test('history leads the row and the groups fill in behind it', () => {
+  const row = rankCategoryChips({
+    categories: chipTree,
+    recentIds: ['coffee', 'electricity'],
+    limit: 6,
+  });
+  // Food and Home are already represented by the recents, so the fill skips them.
+  assert.deepEqual(row, ['coffee', 'electricity', 'grocery', 'petrol', 'movies', 'restaurants']);
+});
+
+test('a chosen category already in the row does not jump to the front', () => {
+  const recentIds = ['coffee', 'petrol', 'rent'];
+  const before = rankCategoryChips({ categories: chipTree, recentIds, limit: 4 });
+  const after = rankCategoryChips({ categories: chipTree, recentIds, selectedId: 'petrol', limit: 4 });
+  // Tapping a chip must not rearrange the chips under the finger.
+  assert.deepEqual(after, before);
+});
+
+test('a chosen category outside the row is added at the front', () => {
+  const row = rankCategoryChips({
+    categories: chipTree,
+    recentIds: ['coffee', 'petrol'],
+    selectedId: 'vegetables',
+    limit: 3,
+  });
+  assert.deepEqual(row, ['vegetables', 'coffee', 'petrol']);
+});
+
+test('the category the sheet opened on stays when another is chosen', () => {
+  // Opened on Restaurants (not in history, so it was added at the front); the
+  // person then taps Cafe. Restaurants must keep its place — seen on Android,
+  // where it vanished and every chip slid left under the finger.
+  const recentIds = ['coffee', 'petrol', 'rent'];
+  const opened = rankCategoryChips({ categories: chipTree, recentIds, selectedId: 'restaurants', pinnedId: 'restaurants', limit: 4 });
+  const afterTap = rankCategoryChips({ categories: chipTree, recentIds, selectedId: 'coffee', pinnedId: 'restaurants', limit: 4 });
+  assert.deepEqual(opened, ['restaurants', 'coffee', 'petrol', 'rent']);
+  assert.deepEqual(afterTap, opened);
+});
+
+test('ids from another type or a deleted category never become chips', () => {
+  const row = rankCategoryChips({
+    categories: chipTree,
+    recentIds: ['salary', 'coffee'],
+    selectedId: 'gone',
+    limit: 2,
+  });
+  // `salary` belongs to income and `gone` was deleted: both are skipped, and the
+  // group fill supplies the second chip.
+  assert.deepEqual(row, ['coffee', 'grocery']);
+  assert.deepEqual(rankCategoryChips({ categories: [], recentIds: ['coffee'] }), []);
+});
+
+// ------------------------------------------------------------ spending headline
+section('Spending headline');
+
+test('the headline names the period and what it is compared with', () => {
+  const now = new Date(2026, 8, 23, 10, 0);
+  assert.deepEqual(spendingHeadline({ period: 'month' }, now), {
+    headline: 'Spent in September',
+    comparison: 'last month',
+  });
+  assert.deepEqual(spendingHeadline({ period: 'last' }, now), {
+    headline: 'Spent in August',
+    comparison: 'the month before',
+  });
+  assert.equal(spendingHeadline({ period: 'week' }, now).headline, 'Spent this week');
+  assert.equal(spendingHeadline({ period: 'year' }, now).headline, 'Spent in 2026');
+  // A half-set custom range is this month in `periodRange`, and says so.
+  assert.equal(spendingHeadline({ period: 'custom' }, now).headline, 'Spent in September');
+});
+
+test('a window handed to another screen rebuilds with the same boundaries', () => {
+  const now = new Date(2026, 8, 23, 10, 0);
+  // The month before last — reachable on Insights only through the stepper.
+  const july = periodRange({ period: 'month' }, new Date(2026, 6, 15));
+  const handed = selectionForRange(july);
+  assert.equal(handed.period, 'custom');
+  assert.equal(handed.customFrom, '2026-07-01');
+  assert.equal(handed.customTo, '2026-07-31');
+  const rebuilt = periodRange(handed, now);
+  assert.equal(rebuilt.from, july.from);
+  assert.equal(rebuilt.to, july.to);
+});
+
+test('days left counts today and only exists for the current month', () => {
+  assert.equal(daysLeftInMonth('2026-09', new Date(2026, 8, 24)), 7);
+  assert.equal(daysLeftInMonth('2026-09', new Date(2026, 8, 30)), 1);
+  assert.equal(daysLeftInMonth('2026-02', new Date(2026, 1, 1)), 28);
+  assert.equal(daysLeftInMonth('2026-08', new Date(2026, 8, 24)), null);
+});
+
+// ---------------------------------------------------------------- trend bars
+section('Spending trend');
+
+const iso = (year: number, month: number, day: number, end = false) =>
+  (end
+    ? new Date(year, month - 1, day, 23, 59, 59, 999)
+    : new Date(year, month - 1, day, 0, 0, 0, 0)
+  ).toISOString();
+
+test('a week is seven local days, Monday first, keyed by the local date', () => {
+  // Mon 14 – Sun 20 September 2026. Keys must be the local calendar day: keyed
+  // by the UTC date, IST's midnight is the previous evening and every bar
+  // slides one day left.
+  const trend = buildSpendTrend({
+    from: iso(2026, 9, 14),
+    to: iso(2026, 9, 20, true),
+    daily: [
+      { key: '2026-09-14', expense: 12000, count: 1 },
+      { key: '2026-09-20', expense: 50000, count: 2 },
+    ],
+    now: new Date(2026, 8, 16, 10, 0),
+  });
+
+  assert.equal(trend.granularity, 'day');
+  assert.equal(trend.bars.length, 7);
+  assert.equal(trend.bars[0]?.key, '2026-09-14');
+  assert.equal(trend.bars[0]?.label, 'M');
+  assert.equal(trend.bars[0]?.value, 12000);
+  assert.equal(trend.bars[6]?.label, 'S');
+  assert.equal(trend.bars[6]?.value, 50000);
+  assert.equal(trend.bars[2]?.current, true);
+  assert.equal(trend.peakIndex, 6);
+  assert.equal(trend.total, 62000);
+});
+
+test('quiet days are zero bars, not gaps', () => {
+  const trend = buildSpendTrend({
+    from: iso(2026, 9, 1),
+    to: iso(2026, 9, 30, true),
+    daily: [{ key: '2026-09-15', expense: 999, count: 1 }],
+  });
+  assert.equal(trend.bars.length, 30);
+  assert.equal(trend.bars.filter((bar) => bar.value === 0).length, 29);
+  assert.equal(trend.bars[14]?.label, '15');
+});
+
+test('a year is twelve monthly bars that add up to the whole year', () => {
+  const trend = buildSpendTrend({
+    from: iso(2026, 1, 1),
+    to: iso(2026, 12, 31, true),
+    daily: [
+      { key: '2026-01-05', expense: 100, count: 1 },
+      { key: '2026-01-28', expense: 200, count: 1 },
+      { key: '2026-09-23', expense: 400, count: 2 },
+    ],
+    now: new Date(2026, 8, 23),
+  });
+
+  assert.equal(trend.granularity, 'month');
+  assert.equal(trend.bars.length, 12);
+  assert.equal(trend.bars[0]?.label, 'Jan');
+  assert.equal(trend.bars[0]?.value, 300);
+  assert.equal(trend.bars[8]?.value, 400);
+  assert.equal(trend.bars[8]?.current, true);
+  assert.equal(trend.bars[8]?.title, 'September 2026');
+  assert.equal(trend.total, 700);
+});
+
+test('a quarter is weekly bars that start on a Monday', () => {
+  const trend = buildSpendTrend({
+    from: iso(2026, 7, 1),
+    to: iso(2026, 9, 30, true),
+    daily: [
+      { key: '2026-07-01', expense: 10, count: 1 },
+      { key: '2026-07-05', expense: 5, count: 1 },
+      { key: '2026-07-06', expense: 7, count: 1 },
+    ],
+  });
+
+  assert.equal(trend.granularity, 'week');
+  // 1 July 2026 is a Wednesday; its week began on Monday 29 June.
+  assert.equal(trend.bars[0]?.key, '2026-06-29');
+  assert.equal(trend.bars[0]?.value, 15);
+  assert.equal(trend.bars[1]?.key, '2026-07-06');
+  assert.equal(trend.bars[1]?.value, 7);
+  assert.equal(trend.total, 22);
+});
+
+test('an empty or inverted period yields no bars and no peak', () => {
+  const empty = buildSpendTrend({ from: iso(2026, 9, 1), to: iso(2026, 9, 7, true), daily: [] });
+  assert.equal(empty.peakIndex, null);
+  assert.equal(empty.total, 0);
+
+  const inverted = buildSpendTrend({ from: iso(2026, 9, 7), to: iso(2026, 9, 1), daily: [] });
+  assert.equal(inverted.bars.length, 0);
 });
 
 console.log(`\n${'='.repeat(60)}\n${passed} passed, ${failed} failed\n`);

@@ -4,6 +4,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { DonutChart } from '@/components/charts';
 import { toIconName } from '@/components/icons/registry';
 import {
+  AmountDisplay,
   Card,
   EmptyState,
   Icon,
@@ -15,7 +16,7 @@ import {
 import { merchantDomain } from '@/data/merchants';
 import { layout, useTheme } from '@/theme';
 import type { CategorySlice, Paise } from '@/types/models';
-import { formatCompactINR, formatINR, percentChange } from '@/utils/currency';
+import { formatINR, percentChange } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
 /** Widest a figure can be inside the ring's hole without touching the stroke. */
@@ -42,15 +43,12 @@ const GLOW_SPREAD = 26;
 const SIDE_BY_SIDE_MIN = 430;
 
 /**
- * The total, sized to the hole it sits in.
- *
- * Exact up to a lakh, which is as wide as the hole takes at this type size, and
- * short-form above it. A clipped total is worse than a rounded one, and the exact
- * figure for every category is on the cards beside it either way.
+ * From ten thousand up the total in the hole is the short form — "₹45.2K", as the
+ * design sets it. The serif's proportional digits make a five-figure total too
+ * wide to trust to the hole, and the exact figure is on the spending card at the
+ * top of Home and on every category card beside the ring.
  */
-function holeAmount(spent: Paise): string {
-  return Math.abs(spent) < 10000000 ? formatINR(spent) : formatCompactINR(spent);
-}
+const COMPACT_FROM: Paise = 10_000_00;
 
 export type SpendingOverviewProps = {
   spent: Paise;
@@ -141,203 +139,158 @@ export function SpendingOverview({
   }
 
   return (
-    <Card
-      radius="xl"
-      padding="xl"
-      style={styles.clip}
-      backdrop={<CornerBloom color={segments[0]?.color ?? theme.colors.brandText} />}
-    >
-
-      <Header
-        sideBySide={sideBySide}
-        periodLabel={periodLabel}
-        onPeriodPress={onPeriodPress}
+    <View>
+      {/* The same section heading as every other block on Home — title, and the
+          way through to the full list — rather than a louder title of its own
+          inside the card. */}
+      <SectionHeader
+        title="Where it went"
+        actionLabel={onSeeAll ? 'See all' : undefined}
+        onActionPress={onSeeAll}
       />
-
-      <View
-        style={{
-          flexDirection: sideBySide ? 'row' : 'column',
-          alignItems: 'center',
-          gap: theme.spacing.xl,
-        }}
+      <Card
+        radius="xl"
+        padding="xl"
+        style={styles.clip}
+        backdrop={<CornerBloom color={segments[0]?.color ?? theme.colors.brandText} />}
       >
-        <View style={{ width: RING_SIZE, height: RING_SIZE }}>
-          <RingGlow color={segments[0]?.color ?? theme.colors.brandText} />
-          <DonutChart
-            segments={segments}
-            size={RING_SIZE}
-            thickness={RING_THICKNESS}
-            gradient
-            rounded
-            gradientId="spendingSplit"
-            accessibilityLabel={`Spending split: ${segments
-              .map((segment) => `${segment.label} ${segment.percent}%`)
-              .join(', ')}`}
-          >
-            <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.15}>
-              Total spent
-            </Text>
-            <Text
-              variant="h1"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              maxFontSizeMultiplier={1.1}
-              style={{ maxWidth: HOLE_WIDTH, marginTop: 1 }}
-            >
-              {holeAmount(spent)}
-            </Text>
-
-            {delta !== null ? (
-              <View style={{ alignItems: 'center', gap: 2, marginTop: 6 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 3,
-                    paddingHorizontal: 7,
-                    paddingVertical: 2,
-                    borderRadius: theme.radius.pill,
-                    backgroundColor: withAlpha(
-                      spendingUp ? theme.colors.negative : theme.colors.positive,
-                      0.16,
-                    ),
-                  }}
-                >
-                  <Icon
-                    name={spendingUp ? 'trendingUp' : 'trendingDown'}
-                    size={11}
-                    color={spendingUp ? theme.colors.negative : theme.colors.positive}
-                    strokeWidth={2.4}
-                  />
-                  <Text
-                    variant="caption"
-                    color={spendingUp ? theme.colors.negative : theme.colors.positive}
-                    maxFontSizeMultiplier={1.2}
-                  >
-                    {`${spendingUp ? '+' : '−'}${Math.abs(delta).toFixed(0)}%`}
-                  </Text>
-                </View>
-                <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.15}>
-                  vs last period
-                </Text>
-              </View>
-            ) : null}
-          </DonutChart>
-        </View>
+        <Header periodLabel={periodLabel} onPeriodPress={onPeriodPress} />
 
         <View
           style={{
-            flex: sideBySide ? 1 : undefined,
-            // Stacked, the cards take the full width; beside the ring they centre
-            // on it rather than stretching to the row's height.
-            alignSelf: sideBySide ? 'auto' : 'stretch',
-            gap: theme.spacing.sm,
+            flexDirection: sideBySide ? 'row' : 'column',
+            alignItems: 'center',
+            gap: theme.spacing.xl,
           }}
         >
-          {segments.map((segment, index) => (
-            <CategoryCard
-              key={`cat-card-${segment.key || segment.label || index}-${index}`}
-              label={segment.label}
-              group={segment.group}
-              icon={segment.icon}
-              amount={segment.amount}
-              percent={segment.percent}
-              share={segment.share}
-              color={segment.color}
-              onPress={
-                onCategoryPress ? () => onCategoryPress(segment.key, segment.label) : undefined
-              }
-            />
-          ))}
-        </View>
-      </View>
+          <View style={{ width: RING_SIZE, height: RING_SIZE }}>
+            <RingGlow color={segments[0]?.color ?? theme.colors.brandText} />
+            <DonutChart
+              segments={segments}
+              size={RING_SIZE}
+              thickness={RING_THICKNESS}
+              gradient
+              rounded
+              gradientId="spendingSplit"
+              accessibilityLabel={`Spending split: ${segments
+                .map((segment) => `${segment.label} ${segment.percent}%`)
+                .join(', ')}`}
+            >
+              <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.15}>
+                Total spent
+              </Text>
+              <AmountDisplay
+                value={spent}
+                size="display"
+                compact={spent >= COMPACT_FROM}
+                showPaise={false}
+                align="center"
+                accessibilityLabel={`Total spent ${formatINR(spent)}`}
+                style={{ maxWidth: HOLE_WIDTH }}
+              />
 
-      {/* The strip's text column is what is left after a 40dp tile and the See
-          all control, so the sentence is only spelled out where it fits. On a
-          phone it clipped at two lines. */}
-      <FooterStrip
-        countLabel={countLabel}
-        detail={
-          sideBySide
-            ? `Your spending across ${countLabel}${periodLabel ? ` in ${periodLabel}` : ''}.`
-            : periodLabel
-              ? `Across ${periodLabel}`
-              : 'This period'
-        }
-        onSeeAll={onSeeAll}
-      />
-    </Card>
+              {delta !== null ? (
+                <View style={{ alignItems: 'center', gap: 2, marginTop: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 3,
+                      paddingHorizontal: 7,
+                      paddingVertical: 2,
+                      borderRadius: theme.radius.pill,
+                      backgroundColor: withAlpha(
+                        spendingUp ? theme.colors.negative : theme.colors.positive,
+                        0.16,
+                      ),
+                    }}
+                  >
+                    <Icon
+                      name={spendingUp ? 'trendingUp' : 'trendingDown'}
+                      size={11}
+                      color={spendingUp ? theme.colors.negative : theme.colors.positive}
+                      strokeWidth={2.4}
+                    />
+                    <Text
+                      variant="caption"
+                      color={spendingUp ? theme.colors.negative : theme.colors.positive}
+                      maxFontSizeMultiplier={1.2}
+                    >
+                      {`${spendingUp ? '+' : '−'}${Math.abs(delta).toFixed(0)}%`}
+                    </Text>
+                  </View>
+                  <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.15}>
+                    vs last period
+                  </Text>
+                </View>
+              ) : null}
+            </DonutChart>
+          </View>
+
+          <View
+            style={{
+              flex: sideBySide ? 1 : undefined,
+              // Stacked, the cards take the full width; beside the ring they centre
+              // on it rather than stretching to the row's height.
+              alignSelf: sideBySide ? 'auto' : 'stretch',
+              gap: theme.spacing.sm,
+            }}
+          >
+            {segments.map((segment, index) => (
+              <CategoryCard
+                key={`cat-card-${segment.key || segment.label || index}-${index}`}
+                label={segment.label}
+                group={segment.group}
+                icon={segment.icon}
+                amount={segment.amount}
+                percent={segment.percent}
+                share={segment.share}
+                color={segment.color}
+                onPress={
+                  onCategoryPress ? () => onCategoryPress(segment.key, segment.label) : undefined
+                }
+              />
+            ))}
+          </View>
+        </View>
+
+        <FooterStrip
+          countLabel={countLabel}
+          detail={
+            sideBySide
+              ? `Your spending across ${countLabel}${periodLabel ? ` in ${periodLabel}` : ''}.`
+              : periodLabel
+                ? `Across ${periodLabel}`
+                : 'This period'
+          }
+        />
+      </Card>
+    </View>
   );
 }
 
 /**
- * Title, subtitle and period control.
- *
- * Given the room, all three share one row with the control centred against the
- * two-line block beside it. On a phone that row is about 157dp short of holding
- * a 190dp subtitle, so the subtitle drops to its own full-width line and the
- * heading steps down a size — which is what stops both of them truncating.
+ * The line under the section heading: what the card shows, and the period it
+ * covers — which is also the control that changes it.
  */
-function Header({
-  sideBySide,
-  periodLabel,
-  onPeriodPress,
-}: {
-  sideBySide: boolean;
-  periodLabel?: string;
-  onPeriodPress?: () => void;
-}) {
+function Header({ periodLabel, onPeriodPress }: { periodLabel?: string; onPeriodPress?: () => void }) {
   const theme = useTheme();
 
-  /* One word in the accent. This block is the only place on Home with a title of
-     its own, so it is allowed to be the loudest heading. */
-  const title = (
-    <Text
-      variant={sideBySide ? 'h1' : 'h2'}
-      numberOfLines={1}
-      style={sideBySide ? undefined : { flex: 1, minWidth: 0 }}
-    >
-      Where it{' '}
-      <Text variant={sideBySide ? 'h1' : 'h2'} color={theme.colors.brandText}>
-        went
-      </Text>
-    </Text>
-  );
-
-  const control = periodLabel ? (
-    <PeriodControl label={periodLabel} onPress={onPeriodPress} compact={!sideBySide} />
-  ) : null;
-
-  if (sideBySide) {
-    return (
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          marginBottom: theme.spacing.xl,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          {title}
-          <Text variant="bodySm" tone="secondary" numberOfLines={1}>
-            A breakdown of your spending
-          </Text>
-        </View>
-        {control}
-      </View>
-    );
-  }
-
   return (
-    <View style={{ gap: 4, marginBottom: theme.spacing.xl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        {title}
-        {control}
-      </View>
-      <Text variant="bodySm" tone="secondary" numberOfLines={2}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        marginBottom: theme.spacing.xl,
+      }}
+    >
+      <Text variant="bodySm" tone="secondary" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>
         A breakdown of your spending
       </Text>
+      {periodLabel ? (
+        <PeriodControl label={periodLabel} onPress={onPeriodPress} compact />
+      ) : null}
     </View>
   );
 }

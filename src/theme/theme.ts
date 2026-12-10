@@ -51,9 +51,11 @@ function make(accent: AccentId): Theme {
 }
 
 export const themes: Record<AccentId, Theme> = {
+  gold: make('gold'),
   violet: make('violet'),
   green: make('green'),
   red: make('red'),
 };
 
-export const defaultTheme = themes.violet;
+/** Champagne: the house look. The other accents stay one tap away in Settings. */
+export const defaultTheme = themes.gold;

@@ -7,6 +7,7 @@ import {
   categoryHues,
   merchantTints,
   money,
+  signature,
   type AccentId,
   type AccentSpec,
   type ActionHue,
@@ -60,14 +61,28 @@ export type ColorTokens = {
   inverse: string;
   inversePressed: string;
 
+  /** Success: money in, on track, saved. */
   positive: string;
   positiveSurface: string;
+  /** Danger: money out of budget, errors, destructive actions. */
   negative: string;
   negativeSurface: string;
   warning: string;
   warningSurface: string;
   info: string;
   infoSurface: string;
+
+  /**
+   * The house hues, the same under every accent. Gold is the champagne accent;
+   * mint and violet are the glows behind the glass. For decoration and charts —
+   * meaning still goes through `brand`, `positive` and `negative`.
+   */
+  gold: string;
+  goldSurface: string;
+  mint: string;
+  mintSurface: string;
+  violet: string;
+  violetSurface: string;
 
   /** The balance card. Anything inside it reads from these, not from `surface`. */
   heroSurface: string;
@@ -108,7 +123,7 @@ function build(accent: AccentSpec): ColorTokens {
     borderStrong: sheenWhite(0.2),
     divider: sheenWhite(0.07),
 
-    textPrimary: '#FFFFFF',
+    textPrimary: accent.textPrimary ?? '#FFFFFF',
     textSecondary: accent.textSecondary,
     textTertiary: accent.textTertiary,
     textOnAccent: accent.textOnAccent,
@@ -121,7 +136,7 @@ function build(accent: AccentSpec): ColorTokens {
     brandText: accent.brandText,
     brandGlow: accent.brandGlow,
 
-    inverse: '#FFFFFF',
+    inverse: accent.textPrimary ?? '#FFFFFF',
     inversePressed: '#DCD7EC',
 
     positive: money.in,
@@ -133,10 +148,17 @@ function build(accent: AccentSpec): ColorTokens {
     info: blue.base,
     infoSurface: blue.surface,
 
+    gold: signature.gold,
+    goldSurface: withAlpha(signature.gold, 0.14),
+    mint: signature.mint,
+    mintSurface: withAlpha(signature.mint, 0.14),
+    violet: signature.violet,
+    violetSurface: withAlpha(signature.violet, 0.14),
+
     heroSurface: accent.heroSurface,
     heroSurfaceEnd: accent.heroSurfaceEnd,
     heroBorder: accent.heroBorder,
-    heroText: '#FFFFFF',
+    heroText: accent.textPrimary ?? '#FFFFFF',
     heroTextMuted: accent.heroTextMuted,
     // A tile on the hero slab is glass on glass, so it is a wash rather than its
     // own colour — a second saturated fill there only muddies the one underneath.
@@ -157,6 +179,7 @@ function build(accent: AccentSpec): ColorTokens {
 }
 
 export const colorsByAccent: Record<AccentId, ColorTokens> = {
+  gold: build(accents.gold),
   violet: build(accents.violet),
   green: build(accents.green),
   red: build(accents.red),

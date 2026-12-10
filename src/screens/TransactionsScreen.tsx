@@ -1,5 +1,6 @@
+import type { MainTabParamList } from '@/navigation/types';
 import { useSafeBottomTabBarHeight } from '@/navigation/useSafeTabBarHeight';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, View } from 'react-native';
 
@@ -99,6 +100,30 @@ export function TransactionsScreen() {
 
   const [nlProposal, setNlProposal] = useState<SearchProposalResult | null>(null);
   const parseSearch = useParseSearchQuery();
+
+  /**
+   * A filter handed over by another screen — a category tapped on a chart.
+   *
+   * Applied onto this screen's own state, during render, the first time each
+   * request is seen: the category becomes the same removable chip the filter
+   * sheet would have set, and the period the same selection the range sheet
+   * would have, so there is one way this list is filtered, not two. Anything
+   * else that was set is cleared first — arriving from "Food in September" and
+   * finding it also narrowed by an old search would show the wrong rows.
+   */
+  const route = useRoute<RouteProp<MainTabParamList, 'Transactions'>>();
+  const incoming = route.params;
+  const [appliedRequest, setAppliedRequest] = useState<number | undefined>(undefined);
+  if (incoming && incoming.requestId !== appliedRequest) {
+    setAppliedRequest(incoming.requestId);
+    setKind('all');
+    setSearch('');
+    setDebounced('');
+    setSearching(false);
+    setView('list');
+    setFilters(incoming.categoryId ? { categoryId: incoming.categoryId } : EMPTY_FILTERS);
+    if (incoming.period) setSelection(incoming.period);
+  }
 
   function openFilters() {
     setFiltersSession((current) => current + 1);

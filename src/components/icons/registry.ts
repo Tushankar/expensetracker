@@ -51,6 +51,12 @@ export const iconRegistry = {
     { t: 'path', d: 'M18 6 6 18' },
     { t: 'path', d: 'M6 6l12 12' },
   ],
+  /** The keypad's delete key. A plain cross read as "cancel" rather than "undo a digit". */
+  backspace: [
+    { t: 'path', d: 'M21 5H9.2a2 2 0 0 0-1.5.7L2.5 12l5.2 6.3a2 2 0 0 0 1.5.7H21a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z' },
+    { t: 'path', d: 'M17.5 9l-6 6' },
+    { t: 'path', d: 'M11.5 9l6 6' },
+  ],
   check: [{ t: 'path', d: 'M20 6 9 17l-5-5' }],
   chevronRight: [{ t: 'path', d: 'M9 18l6-6-6-6' }],
   chevronLeft: [{ t: 'path', d: 'M15 18l-6-6 6-6' }],

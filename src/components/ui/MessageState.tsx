@@ -1,7 +1,7 @@
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 
 import { Button, type ButtonVariant } from './Button';
 import { Icon, type IconName } from './Icon';
@@ -70,7 +70,8 @@ export function MessageState({
           justifyContent: 'center',
           backgroundColor: haloColor ?? theme.colors.surfaceMuted,
           borderWidth: 1,
-          borderColor: theme.colors.border,
+          // The rim takes the glyph's own colour, like every tinted pane of glass.
+          borderColor: accent ? withAlpha(accent, 0.28) : theme.colors.border,
           marginBottom: theme.spacing.md,
         }}
       >

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Icon, Text, usePressAnimation } from '@/components/ui';
+import { GlassFill, Icon, Text, usePressAnimation } from '@/components/ui';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
@@ -53,16 +53,16 @@ export function QuickAddBar() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.spacing.sm,
+            minHeight: 48,
             paddingHorizontal: theme.spacing.lg,
             paddingVertical: 12,
             borderRadius: theme.radius.pill,
-            backgroundColor: theme.colors.surfaceMuted,
-            borderWidth: 1,
-            borderColor: 'rgba(255, 255, 255, 0.08)',
-            borderTopColor: 'rgba(255, 255, 255, 0.16)',
+            overflow: 'hidden',
           }}
         >
-          <Icon name="sparkles" size={16} color={theme.colors.brand} />
+          {/* The same thin glass as every other field, lit along the top. */}
+          <GlassFill tone="thin" radius="pill" sheen={false} backdropBlur={false} />
+          <Icon name="sparkles" size={16} color={theme.colors.brandText} />
 
           <TextInput
             ref={inputRef}
@@ -77,11 +77,14 @@ export function QuickAddBar() {
             onSubmitEditing={handleSubmit}
             style={{
               flex: 1,
+              // Native default; on the web it keeps the field above the glass.
+              position: 'relative',
               backgroundColor: 'transparent',
               borderWidth: 0,
               paddingVertical: 0,
               paddingHorizontal: 0,
               color: theme.colors.textPrimary,
+              fontFamily: theme.fontFamily.regular,
               fontSize: 14,
             }}
           />
@@ -103,7 +106,7 @@ export function QuickAddBar() {
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="arrowRight" size={14} color="#FFFFFF" />
+                <Icon name="arrowRight" size={14} color={theme.colors.textOnAccent} />
               </View>
             </Pressable>
           ) : (

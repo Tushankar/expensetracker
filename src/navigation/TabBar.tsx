@@ -1,6 +1,17 @@
-import { Fragment } from 'react';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  BottomTabBarHeightCallbackContext,
+  type BottomTabBarProps,
+} from '@react-navigation/bottom-tabs';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Fragment, useContext, useEffect, useState } from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -10,7 +21,6 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  GlassFill,
   GlassSurface,
   Gloss,
   Icon,
@@ -18,7 +28,7 @@ import {
   usePressAnimation,
   type IconName,
 } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 import { mediumFeedback, tapFeedback } from '@/utils/haptics';
 
 import type { MainTabParamList } from './types';
@@ -31,41 +41,65 @@ const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
 };
 
 const FAB_SIZE = 56;
-/**
- * How far the add button rises above the bar's painted edge.
- *
- * The container is this much taller than the bar itself and the button sits
- * *inside* those bounds. Android does not deliver touches to a child drawn outside
- * its parent, so a negative margin here would render a button that cannot be
- * tapped on half our users' devices.
- */
-const FAB_OVERHANG = 22;
+/** Width of the add button's slot in the pill, the button plus a little air. */
+const FAB_SLOT = FAB_SIZE + 12;
+/** How far the legibility fade reaches above the bar. */
+const FADE_REACH = 36;
 
 export type TabBarProps = BottomTabBarProps & {
   onAddPress: () => void;
 };
 
 /**
- * Custom tab bar. Replacing the default buys three things the stock bar cannot do:
- * the raised add button in the middle, Inter at the right size for the labels, and
- * icon/label colours that come from our tokens rather than React Navigation's.
+ * The floating tab bar: a capsule of glass hovering over the bottom of every tab,
+ * with the gold add button set into its middle.
  *
- * The add button is an action, not a route — it sits in a gap between the second
- * and third tabs rather than being a fifth screen.
+ * Floating, not docked. The screen runs all the way down behind it, so content
+ * scrolls *under* the glass and the bar reads as a thing on top of the page
+ * rather than a strip cut out of it — which is what the heaviest material in the
+ * app is for. A soft fade behind it keeps whatever is passing underneath from
+ * competing with the labels.
  *
- * The bar itself is the heaviest glass in the app. It has a whole scrolling screen
- * passing underneath it, which is the one place where a thin material would leave
- * a caption competing with a chart, and the one place where the blur is genuinely
- * showing you something: you can see where the content has got to.
+ * Two things make floating safe rather than just pretty:
+ *
+ *   - The bar reports its real height back to the navigator, so every screen's
+ *     `useSafeBottomTabBarHeight()` pads by exactly what the bar covers. The last
+ *     row of a list clears it instead of hiding behind it.
+ *   - The add button sits *inside* the capsule, not hanging off it. Android does
+ *     not deliver touches to a child drawn outside its parent, and a button that
+ *     overhangs its bar is one half of it that cannot be tapped.
+ *
+ * The add button is an action, not a route — it sits between the second and third
+ * tabs rather than being a fifth screen.
  */
 export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const keyboardOpen = useAndroidKeyboardOpen();
 
   const routes = state.routes;
   const half = Math.ceil(routes.length / 2);
-  const bottomPad = insets.bottom > 0 ? insets.bottom : theme.spacing.sm;
-  const barHeight = theme.layout.tabBarHeight + bottomPad;
+
+  // Above the home indicator where there is one, and clear of the screen edge
+  // where there is not.
+  const floatGap = Math.max(insets.bottom, theme.spacing.lg);
+  const occupied = theme.layout.tabBarHeight + floatGap;
+
+  // The content column's width, centred — so on a tablet the bar lines up with
+  // the cards above it instead of stretching edge to edge.
+  const barWidth = Math.min(
+    width - theme.layout.screenGutter * 2,
+    theme.layout.maxContentWidth - theme.layout.screenGutter * 2,
+  );
+  const barInset = (width - barWidth) / 2;
+
+  // The navigator otherwise guesses at a stock bar's height, and every screen
+  // would pad for a bar that is not the one on screen.
+  useEffect(() => {
+    reportHeight?.(occupied);
+  }, [occupied, reportHeight]);
 
   function renderTab(route: (typeof routes)[number], index: number) {
     const focused = state.index === index;
@@ -96,47 +130,79 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
   }
 
   return (
-    // box-none lets taps fall through the transparent strip beside the add button.
-    <View style={{ height: barHeight + FAB_OVERHANG, pointerEvents: 'box-none' }}>
-      {/* The glass bar, inset from the top so the overhang strip stays clear. Round
-          across the top, square along the bottom where it meets the screen edge. */}
-      <GlassSurface
-        tone="chrome"
-        shadow="lg"
-        corners={{ topLeft: theme.radius.xl, topRight: theme.radius.xl }}
-        style={[StyleSheet.absoluteFill, styles.noTouch, { top: FAB_OVERHANG }]}
+    <View
+      style={[
+        styles.container,
+        { height: occupied + FADE_REACH },
+        // With the keyboard up on Android the window shrinks and a floating bar
+        // would ride up on top of it, covering the field being typed into.
+        keyboardOpen ? styles.hidden : null,
+      ]}
+    >
+      <LinearGradient
+        colors={[
+          withAlpha(theme.colors.background, 0),
+          withAlpha(theme.colors.background, 0.86),
+        ]}
+        locations={[0, 0.62]}
+        style={[StyleSheet.absoluteFill, styles.noTouch]}
       />
 
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          marginTop: FAB_OVERHANG,
-          paddingTop: 8,
-          paddingBottom: bottomPad,
-        }}
+        style={[
+          styles.bar,
+          {
+            left: barInset,
+            right: barInset,
+            bottom: floatGap,
+            height: theme.layout.tabBarHeight,
+          },
+        ]}
       >
-        {routes.map((route, index) => {
-          const isAtHalf = index === half;
-          return (
+        <GlassSurface
+          tone="chrome"
+          shadow="lg"
+          radius={theme.layout.tabBarHeight / 2}
+          style={[StyleSheet.absoluteFill, styles.noTouch]}
+        />
+
+        <View style={styles.row}>
+          {routes.map((route, index) => (
             <Fragment key={route.key || `tab-${route.name}-${index}`}>
-              {isAtHalf ? (
-                <View
-                  key="fab-spacer"
-                  style={{ width: FAB_SIZE + theme.spacing.lg, pointerEvents: 'none' }}
-                />
+              {index === half ? (
+                <View style={styles.fabSlot}>
+                  <AddButton onPress={onAddPress} />
+                </View>
               ) : null}
               {renderTab(route, index)}
             </Fragment>
-          );
-        })}
-      </View>
-
-      <View style={[styles.fabWrap, styles.passThrough]}>
-        <AddButton onPress={onAddPress} />
+          ))}
+        </View>
       </View>
     </View>
   );
+}
+
+/**
+ * Whether the soft keyboard is up, on Android only.
+ *
+ * iOS lays the keyboard over the window without resizing it, so the bar simply
+ * sits behind it there and needs no help.
+ */
+function useAndroidKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  return open;
 }
 
 type TabButtonProps = {
@@ -156,9 +222,11 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
   );
 
   const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -lift.value * 2 }],
+    transform: [{ translateY: -lift.value * 1.5 }],
   }));
 
+  // The accent marks where you are and nothing else on the bar uses it, bar the
+  // add button — so the two gold things on the bar are "here" and "new".
   const color = focused ? theme.colors.brandText : theme.colors.textTertiary;
 
   return (
@@ -169,18 +237,14 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
       accessibilityState={{ selected: focused }}
       style={styles.tab}
     >
-      <Animated.View style={[iconStyle, styles.tabPill]}>
-        {/* The selected tab gets its own lozenge of accent glass, sitting on the
-            bar glass. Two thin materials rather than one thick one, so the pill
-            reads as a highlight on the bar and not as a hole cut through it. */}
-        {focused ? <GlassFill tone="brand" radius="pill" sheen={false} /> : null}
-        <Icon name={icon} size={21} color={color} strokeWidth={focused ? 2.2 : 1.9} />
+      <Animated.View style={iconStyle}>
+        <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.8} />
       </Animated.View>
       <Text
         variant="caption"
-        color={color}
+        color={focused ? theme.colors.textPrimary : theme.colors.textTertiary}
         numberOfLines={1}
-        maxFontSizeMultiplier={1.2}
+        maxFontSizeMultiplier={1.15}
         style={styles.tabLabel}
       >
         {label}
@@ -204,30 +268,40 @@ function AddButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="Add transaction"
       accessibilityHint="Opens the new transaction sheet"
-      hitSlop={8}
+      hitSlop={6}
     >
+      {/* Two layers: the outer one carries the glow and the press scale, the inner
+          one clips the gloss. An iOS shadow on a view with `overflow: hidden` is
+          cut off along with everything else, which is how a glowing button ends
+          up with no glow. */}
       <Animated.View
         style={[
-          styles.fab,
           animatedStyle,
-          theme.shadows.lg,
+          styles.fab,
           {
             backgroundColor: theme.colors.brand,
-            // A tinted elevation shadow reads better than Android's default grey
-            // under a saturated fill.
             ...Platform.select({
+              // A tinted elevation shadow reads better than Android's default grey
+              // under a saturated fill.
               android: { elevation: 8, shadowColor: theme.colors.brand },
-              default: {},
+              default: {
+                shadowColor: theme.colors.brand,
+                shadowOpacity: 0.45,
+                shadowRadius: 14,
+                shadowOffset: { width: 0, height: 6 },
+              },
             }),
           },
         ]}
       >
-        {/* The one button on the screen that stays solid: it is the primary action
-            and it has to read at a glance against anything scrolling behind it.
-            What it borrows from the glass is the optics — a lit top edge, a
-            diagonal sheen, and a shaded underside, so a flat circle of brand
-            colour becomes a bead of it. */}
-        <Gloss radius={FAB_SIZE / 2} strength="bright" />
+        <View style={[StyleSheet.absoluteFill, styles.fabClip]}>
+          {/* The one control on the bar that stays solid: it is the primary
+              action and it has to read at a glance against anything scrolling
+              behind it. What it borrows from the glass is the optics — a lit top
+              edge, a diagonal sheen and a shaded underside — so a flat circle of
+              gold becomes a bead of it. */}
+          <Gloss radius={FAB_SIZE / 2} strength="bright" />
+        </View>
         <Icon name="plus" size={26} color={theme.colors.textOnAccent} strokeWidth={2.4} />
       </Animated.View>
     </Pressable>
@@ -235,32 +309,39 @@ function AddButton({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // The strip beside and above the capsule is only a fade; touches pass through
+    // it to the content underneath.
+    pointerEvents: 'box-none',
+  },
+  hidden: { opacity: 0, pointerEvents: 'none' },
   noTouch: { pointerEvents: 'none' },
-  passThrough: { pointerEvents: 'box-none' },
+  bar: {
+    position: 'absolute',
+  },
+  row: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
   tab: {
     flex: 1,
     minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 4,
-    // Keeps the whole column tappable, not just the glyph.
-    paddingTop: 2,
-    minHeight: 44,
-  },
-  tabPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 999,
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
   },
-  tabLabel: { textAlign: 'center' },
-  fabWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+  tabLabel: { textAlign: 'center', fontSize: 11, lineHeight: 14 },
+  fabSlot: {
+    width: FAB_SLOT,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   fab: {
     width: FAB_SIZE,
@@ -268,6 +349,10 @@ const styles = StyleSheet.create({
     borderRadius: FAB_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  fabClip: {
+    borderRadius: FAB_SIZE / 2,
     overflow: 'hidden',
+    pointerEvents: 'none',
   },
 });

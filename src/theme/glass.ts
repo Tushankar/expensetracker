@@ -1,7 +1,13 @@
 import type { BlurTint } from 'expo-blur';
 
 import { shadeBlack, sheenWhite, withAlpha } from './alpha';
-import { accents, categoryHues, type AccentId, type AccentSpec } from './palette';
+import {
+  accents,
+  categoryHues,
+  type AccentId,
+  type AccentSpec,
+  type AuroraBloom,
+} from './palette';
 
 /**
  * Liquid glass tokens.
@@ -106,7 +112,7 @@ export type GlassTokens = Record<GlassTone, GlassLayer> & {
    * actually refracting, so they are a load-bearing part of the design rather than
    * decoration.
    */
-  aurora: readonly { color: string; opacity: number }[];
+  aurora: readonly AuroraBloom[];
   /**
    * Optics without translucency, for the surfaces that have to stay solid.
    *
@@ -340,7 +346,10 @@ function build(accent: AccentSpec): GlassTokens {
     // numbers come from measuring the worst case: the brightest point of a bloom,
     // under the thickest rung, on the platform whose fallback lightens rather than
     // darkens.
-    aurora: [
+    //
+    // An accent can bring its own light instead — champagne does, because a gold
+    // bloom behind gold glass would only make the whole screen beige.
+    aurora: accent.aurora ?? [
       { color: accent.brand, opacity: 0.22 },
       { color: brand, opacity: 0.16 },
       { color: categoryHues.transport, opacity: 0.11 },
@@ -370,6 +379,7 @@ function build(accent: AccentSpec): GlassTokens {
 }
 
 export const glassByAccent: Record<AccentId, GlassTokens> = {
+  gold: build(accents.gold),
   violet: build(accents.violet),
   green: build(accents.green),
   red: build(accents.red),

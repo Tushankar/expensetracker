@@ -1,9 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Stop } from 'react-native-svg';
 
 import { GlassSurface } from '@/components/ui';
 import { useTheme, type GlassTone } from '@/theme';
+
+/** How far the ring turns as it settles, in degrees. */
+const SWEEP_DEGREES = 50;
+const SWEEP_DURATION = 700;
 
 export type DonutSegment = {
   key: string;
@@ -38,6 +48,12 @@ export type DonutChartProps = {
   accessibilityLabel?: string;
   /** Unique within a screen — SVG gradient ids are document-global. */
   gradientId?: string;
+  /**
+   * Sweep the ring into place when it mounts and whenever its shares change, so
+   * switching the period visibly redraws the split instead of snapping. Off under
+   * Reduce Motion regardless.
+   */
+  animate?: boolean;
 };
 
 /** Visual breathing room between segments, in degrees of arc. */
@@ -66,8 +82,39 @@ export function DonutChart({
   centerTone = 'thin',
   accessibilityLabel,
   gradientId = 'donut',
+  animate = true,
 }: DonutChartProps) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const still = !animate || reduceMotion;
+
+  /**
+   * The sweep: the ring turns the last few degrees into place while it resolves.
+   *
+   * Applied to the SVG only, never to the glass disc in the hole — fading a native
+   * glass view stops it rendering as glass, and the disc has no need to move.
+   * Re-run when the split itself changes, keyed on the shares, so a refetch that
+   * returns the same numbers does not redraw anything.
+   */
+  const sweep = useSharedValue(still ? 1 : 0);
+  const shape = segments.map((segment) => segment.share.toFixed(4)).join('|');
+
+  useEffect(() => {
+    if (still) {
+      sweep.value = 1;
+      return;
+    }
+    sweep.value = 0;
+    sweep.value = withTiming(1, { duration: SWEEP_DURATION, easing: theme.easing.decelerate });
+  }, [shape, still, sweep, theme.easing.decelerate]);
+
+  const sweepStyle = useAnimatedStyle(() => ({
+    opacity: sweep.value,
+    transform: [
+      { rotate: `${(sweep.value - 1) * SWEEP_DEGREES}deg` },
+      { scale: 0.92 + sweep.value * 0.08 },
+    ],
+  }));
 
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -108,109 +155,111 @@ export function DonutChart({
         </View>
       )}
 
-      <Svg width={size} height={size}>
-        {gradient ? (
-          <Defs>
-            {segments.map((segment, index) => (
-              <LinearGradient
-                key={`donut-grad-${segment.key || segment.label || index}-${index}`}
-                id={`${gradientId}-${segment.key}`}
-                x1="0"
-                y1="0"
-                x2="1"
-                y2="1"
-              >
-                <Stop offset="0" stopColor={segment.color} stopOpacity={1} />
-                {/* Dimmed rather than darkened: there is no colour-mixing helper
-                    here, and over a near-black card a lowered alpha of the same
-                    hue is the deeper tone of it. */}
-                <Stop offset="1" stopColor={segment.color} stopOpacity={0.55} />
-              </LinearGradient>
-            ))}
-          </Defs>
-        ) : null}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.noTouch, sweepStyle]}>
+        <Svg width={size} height={size}>
+          {gradient ? (
+            <Defs>
+              {segments.map((segment, index) => (
+                <LinearGradient
+                  key={`donut-grad-${segment.key || segment.label || index}-${index}`}
+                  id={`${gradientId}-${segment.key}`}
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <Stop offset="0" stopColor={segment.color} stopOpacity={1} />
+                  {/* Dimmed rather than darkened: there is no colour-mixing helper
+                      here, and over a near-black card a lowered alpha of the same
+                      hue is the deeper tone of it. */}
+                  <Stop offset="1" stopColor={segment.color} stopOpacity={0.55} />
+                </LinearGradient>
+              ))}
+            </Defs>
+          ) : null}
 
-        {/* -90° puts the first segment at twelve o'clock. */}
-        <G rotation={-90} originX={size / 2} originY={size / 2}>
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            stroke={theme.glass.thin.fill}
-            strokeWidth={thickness}
-            fill="none"
-          />
+          {/* -90° puts the first segment at twelve o'clock. */}
+          <G rotation={-90} originX={size / 2} originY={size / 2}>
+            <Circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              stroke={theme.glass.thin.fill}
+              strokeWidth={thickness}
+              fill="none"
+            />
 
-          {segments.map((segment, index) => {
-            const length = Math.max(0, segment.share) * circumference;
-            const start = consumed;
-            consumed += length;
+            {segments.map((segment, index) => {
+              const length = Math.max(0, segment.share) * circumference;
+              const start = consumed;
+              consumed += length;
 
-            if (length <= 0) return null;
+              if (length <= 0) return null;
 
-            /**
-             * The arc this segment may occupy: its own share, less the separator.
-             * Everything below has to fit inside it exactly, because a segment that
-             * draws past its slot runs over its neighbour — and the last one wraps
-             * around to overlap the first, which is precisely the seam this used to
-             * show at twelve o'clock.
-             */
-            const available = Math.max(0, length - gap);
+              /**
+               * The arc this segment may occupy: its own share, less the separator.
+               * Everything below has to fit inside it exactly, because a segment that
+               * draws past its slot runs over its neighbour — and the last one wraps
+               * around to overlap the first, which is precisely the seam this used to
+               * show at twelve o'clock.
+               */
+              const available = Math.max(0, length - gap);
 
-            /**
-             * A round cap is a half-disc of the stroke's own width hanging off each
-             * end of the dash, so a rounded arc always draws one full stroke width
-             * longer than its dash. A segment narrower than the stroke therefore
-             * cannot carry full-width caps at all — so it keeps the round shape and
-             * gives up width instead, becoming a smaller dot centred on the same
-             * radius. Thinner than the ring, but never longer than its share.
-             */
-            const width = rounded ? Math.min(thickness, available) : thickness;
-            const dash = rounded
-              ? Math.max(available - width, 0.01)
-              : // A butt-capped sliver still needs a hair of length to render.
-                Math.max(available, 0.5);
-            // Round caps grow from the dash's ends, so the dash starts half a
-            // width in for the arc to still begin where the share does.
-            const offset = -start - (rounded ? width / 2 : 0);
+              /**
+               * A round cap is a half-disc of the stroke's own width hanging off each
+               * end of the dash, so a rounded arc always draws one full stroke width
+               * longer than its dash. A segment narrower than the stroke therefore
+               * cannot carry full-width caps at all — so it keeps the round shape and
+               * gives up width instead, becoming a smaller dot centred on the same
+               * radius. Thinner than the ring, but never longer than its share.
+               */
+              const width = rounded ? Math.min(thickness, available) : thickness;
+              const dash = rounded
+                ? Math.max(available - width, 0.01)
+                : // A butt-capped sliver still needs a hair of length to render.
+                  Math.max(available, 0.5);
+              // Round caps grow from the dash's ends, so the dash starts half a
+              // width in for the arc to still begin where the share does.
+              const offset = -start - (rounded ? width / 2 : 0);
 
-            return (
-              <Circle
-                key={`donut-arc-${segment.key || segment.label || index}-${index}`}
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={gradient ? `url(#${gradientId}-${segment.key})` : segment.color}
-                strokeWidth={width}
-                strokeDasharray={`${dash} ${circumference - dash}`}
-                strokeDashoffset={offset}
-                strokeLinecap={rounded ? 'round' : 'butt'}
-                fill="none"
-              />
-            );
-          })}
+              return (
+                <Circle
+                  key={`donut-arc-${segment.key || segment.label || index}-${index}`}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  stroke={gradient ? `url(#${gradientId}-${segment.key})` : segment.color}
+                  strokeWidth={width}
+                  strokeDasharray={`${dash} ${circumference - dash}`}
+                  strokeDashoffset={offset}
+                  strokeLinecap={rounded ? 'round' : 'butt'}
+                  fill="none"
+                />
+              );
+            })}
 
-          {/* The two edges of the tube. Drawn last so they read on top of every
-              segment, and outside the rotated group would land in the same place
-              anyway — they are concentric. */}
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={outerEdge}
-            stroke={theme.glass.regular.highlight}
-            strokeWidth={1}
-            fill="none"
-          />
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={innerEdge}
-            stroke={theme.glass.thin.border}
-            strokeWidth={1}
-            fill="none"
-          />
-        </G>
-      </Svg>
+            {/* The two edges of the tube. Drawn last so they read on top of every
+                segment, and outside the rotated group would land in the same place
+                anyway — they are concentric. */}
+            <Circle
+              cx={size / 2}
+              cy={size / 2}
+              r={outerEdge}
+              stroke={theme.glass.regular.highlight}
+              strokeWidth={1}
+              fill="none"
+            />
+            <Circle
+              cx={size / 2}
+              cy={size / 2}
+              r={innerEdge}
+              stroke={theme.glass.thin.border}
+              strokeWidth={1}
+              fill="none"
+            />
+          </G>
+        </Svg>
+      </Animated.View>
 
       {children ? (
         <View style={[StyleSheet.absoluteFill, styles.center, styles.noTouch]}>{children}</View>

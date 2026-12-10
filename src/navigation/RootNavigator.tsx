@@ -41,8 +41,13 @@ function MainTabs() {
 
   return (
     <Tab.Navigator
-      // Screens own their own headers so each can have its own layout.
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        // Screens own their own headers so each can have its own layout.
+        headerShown: false,
+        // A short crossfade between tabs. The two screens share the same ambient
+        // field, so only the content changes — the page never appears to jump.
+        animation: 'fade',
+      }}
       tabBar={(props) => <TabBar {...props} onAddPress={() => openAddSheet('expense')} />}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />

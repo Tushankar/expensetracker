@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
   errorMessage,
@@ -14,6 +14,7 @@ import {
   useParseQuickEntry,
   useReceiptStatus,
   useSuggestCategory,
+  useTransactionList,
   useUpdateTransaction,
   useUploadReceipt,
   type Account,
@@ -27,9 +28,13 @@ import {
 import { PAYMENT_METHOD_LABEL, isPaymentMethod } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
+  AmountDisplay,
   Badge,
   BottomSheet,
   Button,
+  ChoiceChip,
+  Divider,
+  GlassSurface,
   Icon,
   IconButton,
   IconTile,
@@ -39,6 +44,7 @@ import {
   SegmentedControl,
   Spinner,
   Text,
+  type IconName,
   type SegmentOption,
 } from '@/components/ui';
 import { ProposalPreview, QuickEntryPanel, ReceiptPanel } from '@/components/entry';
@@ -53,6 +59,7 @@ import {
   paiseToRupeeInput,
   rupeesToPaise,
 } from '@/utils/currency';
+import { rankCategoryChips, recentCategoryIds } from '@/utils/categoryChips';
 import { formatDayLabel } from '@/utils/date';
 import { errorFeedback, mediumFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
@@ -67,6 +74,28 @@ const KIND_OPTIONS: readonly SegmentOption<TransactionType>[] = [
  * sheet under the user's finger.
  */
 const SHEET_HEIGHT_RATIO = 0.92;
+
+/**
+ * The form has four heights, so the amount, the chips, all twelve keys and Save
+ * are on screen without scrolling on every phone down to a 320×568 iPhone SE:
+ *
+ *   - roomy (900dp and up): the full layout, with a label over the figure.
+ *   - regular (800–900dp, a 6.1" iPhone): no label; 50dp keys.
+ *   - compact (below 800dp, most 360dp Androids once the system bars are out):
+ *     a smaller figure, the note folded into "More", no category heading.
+ *   - tiny (below 700dp, SE-class): "More" joins the date and account row, the
+ *     figure steps down again and the sheet takes 96% of the screen.
+ *
+ * Keys stay 48dp everywhere but the very shortest screens, where they are 44dp
+ * — the guideline minimum, and never less. The layout around the keypad gives
+ * way first. Measured with the bottom safe area included.
+ */
+const ROOMY_HEIGHT = 900;
+const COMPACT_HEIGHT = 800;
+const TINY_HEIGHT = 700;
+
+/** Recent transactions read for the category chips. A few weeks of a typical ledger. */
+const CHIP_HISTORY = 40;
 
 /**
  * Which panel the sheet is showing. `form` is the amount pad — the default, and
@@ -135,8 +164,16 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   const editing = sheet.mode === 'edit' ? sheet.transaction : null;
   const open = sheet.mode !== 'closed';
   const quickText = sheet.mode === 'create' ? sheet.quickText : undefined;
+  const startOnReceipt = sheet.mode === 'create' && sheet.start === 'receipt';
 
-  const [step, setStep] = useState<Step>(quickText ? 'quick' : 'form');
+  const { height: windowHeight } = useWindowDimensions();
+  const roomy = windowHeight >= ROOMY_HEIGHT;
+  const compact = windowHeight < COMPACT_HEIGHT;
+  const tiny = windowHeight < TINY_HEIGHT;
+
+  const [step, setStep] = useState<Step>(
+    quickText ? 'quick' : startOnReceipt ? 'receipt' : 'form',
+  );
   const [returnToPreview, setReturnToPreview] = useState(false);
   const [type, setType] = useState<TransactionType>(
     sheet.mode === 'edit' ? sheet.transaction.type : sheet.mode === 'create' ? sheet.type : 'expense',
@@ -145,16 +182,14 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   const [date, setDate] = useState(() => (editing ? new Date(editing.date) : new Date()));
   const [merchant, setMerchant] = useState(editing?.merchant ?? '');
   const [note, setNote] = useState(editing?.description ?? '');
-  const isDateToday = useMemo(() => {
-    if (!editing) return true;
-    return new Date(editing.date).toDateString() === new Date().toDateString();
-  }, [editing]);
 
+  // Opens "More" when an edited transaction has something in it. The date always
+  // shows in the details pane now, and the note does too unless the screen is
+  // short, so neither is a reason to open it on its own.
   const [showDetails, setShowDetails] = useState(
     Boolean(
       editing?.merchant ||
-        editing?.description ||
-        (editing && !isDateToday) ||
+        (compact && editing?.description) ||
         (editing && editing.paymentMethod && editing.paymentMethod !== 'upi'),
     ),
   );
@@ -242,6 +277,42 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   const category = categories.find((entry) => entry.id === categoryId);
 
   /**
+   * The chip row: the categories this person actually files under, most recent
+   * first, then one per group, with the current choice guaranteed a place. Read
+   * from the same transaction list the ledger uses — a transfer has no
+   * categories, so it asks for expenses and simply never shows the row.
+   */
+  const historyQuery = useTransactionList({
+    limit: CHIP_HISTORY,
+    type: type === 'income' ? 'income' : 'expense',
+  });
+  const recentIds = useMemo(
+    () => recentCategoryIds(historyQuery.transactions),
+    [historyQuery.transactions],
+  );
+  // The category the sheet opened on, pinned for the session (see
+  // `rankCategoryChips`). Captured the first render it resolves, and released on
+  // a type switch so the new list pins its own default.
+  const [pinnedChip, setPinnedChip] = useState<string | undefined>(undefined);
+  if (pinnedChip === undefined && categoryId) setPinnedChip(categoryId);
+  const chipCategories = useMemo(() => {
+    const byId = new Map(categories.map((entry) => [entry.id, entry]));
+    return rankCategoryChips({ categories, recentIds, selectedId: categoryId, pinnedId: pinnedChip })
+      .map((id) => byId.get(id))
+      .filter((entry): entry is Category => entry !== undefined);
+  }, [categories, recentIds, categoryId, pinnedChip]);
+
+  /**
+   * Set the moment a save starts and cleared when it settles.
+   *
+   * The Save button goes busy once the mutation reports pending, but that is a
+   * render later — two taps inside the same frame both reach the handler. A ref
+   * is read synchronously, so the second tap finds the first still running and
+   * does nothing, and one tap is always one transaction.
+   */
+  const inFlight = useRef(false);
+
+  /**
    * The proposal, but only while it still refers to what is on screen.
    *
    * Checked against the current merchant text and resolved against the loaded
@@ -271,6 +342,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     // A category belongs to one side of the ledger, so it cannot survive the
     // switch. Clearing the pick lets the default resolve against the new list.
     setCategoryPick(undefined);
+    setPinnedChip(undefined);
     suggestion.reset();
     setError(undefined);
   }
@@ -362,10 +434,12 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
 
   async function saveProposal() {
     if (!proposal || proposal.amount === null) return;
+    if (inFlight.current) return;
 
     const accountForSave = proposal.accountId;
     if (!accountForSave) return fail('Pick an account');
 
+    inFlight.current = true;
     try {
       if (proposal.obligation) {
         // Tracked as a financial obligation without polluting expense/income analytics
@@ -425,6 +499,8 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     } catch (cause) {
       errorFeedback();
       setError(errorMessage(cause));
+    } finally {
+      inFlight.current = false;
     }
   }
 
@@ -530,6 +606,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   }
 
   async function handleConfirmReceiptDirect() {
+    if (inFlight.current) return;
     const extraction = receipt?.extraction;
     if (!extraction || !extraction.amount || extraction.amount <= 0) {
       fail('Cannot save receipt without an amount');
@@ -560,6 +637,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
       return;
     }
 
+    inFlight.current = true;
     try {
       const createdTransaction = await createMutation.mutateAsync({
         type: 'expense',
@@ -591,6 +669,8 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     } catch (cause) {
       errorFeedback();
       setError(errorMessage(cause));
+    } finally {
+      inFlight.current = false;
     }
   }
 
@@ -607,6 +687,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   }
 
   async function handleSubmit() {
+    if (inFlight.current) return;
     if (paise <= 0) return fail('Enter an amount greater than zero');
     if (!accountId) return fail('Pick an account');
     if (type === 'transfer' && !destinationId) return fail('Pick an account to transfer into');
@@ -624,6 +705,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
       date: date.toISOString(),
     };
 
+    inFlight.current = true;
     try {
       if (editing) {
         await updateMutation.mutateAsync({
@@ -664,16 +746,18 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     } catch (cause) {
       errorFeedback();
       setError(errorMessage(cause));
+    } finally {
+      inFlight.current = false;
     }
   }
 
   const actionLabel = editing
     ? 'Save changes'
     : type === 'expense'
-      ? 'Add expense'
+      ? 'Save expense'
       : type === 'income'
-        ? 'Add income'
-        : 'Transfer money';
+        ? 'Save income'
+        : 'Save transfer';
 
   const loadingReferences = accountsQuery.isLoading || categoriesQuery.isLoading;
 
@@ -742,7 +826,9 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     return (
       <BottomSheet
         visible={open}
-        onClose={() => setStep('form')}
+        // Opened from "Scan bill" and closed before anything was scanned means
+        // "never mind", not "take me to the keypad" — so it closes the sheet.
+        onClose={() => (startOnReceipt && !receipt ? handleClose() : setStep('form'))}
         title={STEP_TITLE.receipt}
         maxHeightRatio={SHEET_HEIGHT_RATIO}
       >
@@ -836,43 +922,134 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     );
   }
 
+  const accountLabel = account
+    ? `${account.name}${account.last4 ? ` ··${account.last4}` : ''}`
+    : 'Pick account';
+
+  // On a short screen the note joins the other optional fields under "More", so
+  // the keypad and Save still fit without scrolling.
+  const noteInline = !compact;
+
+  const moreSummary = [
+    type !== 'transfer' ? PAYMENT_METHOD_LABEL[method] : undefined,
+    type !== 'transfer' ? merchant.trim() || undefined : undefined,
+    !noteInline && note.trim() ? 'Note' : undefined,
+    receipt ? 'Receipt attached' : undefined,
+  ]
+    .filter(Boolean)
+    .join('  ·  ');
+
+  const receiptRow = receipt ? (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        setStep('receipt');
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Receipt attached. Opens the bill."
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 44,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.md,
+        backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
+      })}
+    >
+      <Icon name="scan" size={15} color={theme.colors.brandText} />
+      <Text variant="caption" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
+        Receipt attached
+      </Text>
+      <Icon name="chevronRight" size={14} color={theme.colors.textTertiary} />
+    </Pressable>
+  ) : receiptStatus.data?.storage ? (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        setStep('receipt');
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Attach bill or receipt"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 44,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.md,
+        backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
+        borderWidth: theme.layout.hairline,
+        borderColor: theme.colors.border,
+      })}
+    >
+      <Icon name="camera" size={15} color={theme.colors.textSecondary} />
+      <Text variant="labelSm" tone="secondary">
+        Attach bill or receipt
+      </Text>
+    </Pressable>
+  ) : null;
+
+  // The two other ways in, set either side of the amount rather than in the
+  // header: the header holds the type switch now, and the space beside a
+  // centred figure is otherwise empty. Hidden while editing, as before.
+  const sideSlot = <View style={{ width: 36 }} />;
+  const quickButton = editing ? (
+    sideSlot
+  ) : (
+    <IconButton
+      name="sparkles"
+      onPress={() => {
+        tapFeedback();
+        parseQuick.reset();
+        setStep('quick');
+      }}
+      accessibilityLabel="Quick add: type it out instead"
+      accessibilityHint="Reads a line like Petrol 1200 into a transaction"
+      variant="tonal"
+      size="sm"
+      color={theme.colors.brandText}
+    />
+  );
+  const scanButton =
+    !editing && receiptStatus.data?.storage ? (
+      <IconButton
+        name="camera"
+        onPress={() => {
+          tapFeedback();
+          setStep('receipt');
+        }}
+        accessibilityLabel="Scan a bill"
+        accessibilityHint="Photograph a receipt and read the amount from it"
+        variant="tonal"
+        size="sm"
+      />
+    ) : (
+      sideSlot
+    );
+
   return (
     <BottomSheet
       visible={open}
       onClose={handleClose}
       title={editing ? 'Edit transaction' : 'New transaction'}
-      maxHeightRatio={SHEET_HEIGHT_RATIO}
-      headerAction={
+      // The type switch takes the title's place, as the design has it — close on
+      // one side, Expense / Income / Transfer across the rest. When editing, the
+      // type cannot change, so the title comes back instead.
+      headerContent={
         editing ? undefined : (
-          <>
-            <IconButton
-              name="sparkles"
-              onPress={() => {
-                tapFeedback();
-                parseQuick.reset();
-                setStep('quick');
-              }}
-              accessibilityLabel="Type it out instead"
-              accessibilityHint="Reads a line like Petrol 1200 into a transaction"
-              variant="tonal"
-              size="sm"
-            />
-            {receiptStatus.data?.storage ? (
-              <IconButton
-                name="camera"
-                onPress={() => {
-                  tapFeedback();
-                  setStep('receipt');
-                }}
-                accessibilityLabel="Scan a bill"
-                accessibilityHint="Photograph a receipt and read the amount from it"
-                variant="tonal"
-                size="sm"
-              />
-            ) : null}
-          </>
+          <SegmentedControl
+            options={KIND_OPTIONS}
+            value={type}
+            onChange={handleTypeChange}
+            accessibilityLabel="Transaction type"
+          />
         )
       }
+      // On the shortest phones the sheet takes almost the whole screen: the
+      // keypad needs the height more than the backdrop needs the sliver.
+      maxHeightRatio={tiny ? 0.96 : SHEET_HEIGHT_RATIO}
       footer={
         <View style={{ gap: theme.spacing.sm }}>
           {error ? (
@@ -884,7 +1061,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
                 gap: theme.spacing.sm,
                 paddingHorizontal: theme.spacing.md,
                 paddingVertical: theme.spacing.sm,
-                borderRadius: theme.radius.sm,
+                borderRadius: theme.radius.md,
                 backgroundColor: theme.colors.negativeSurface,
               }}
             >
@@ -899,6 +1076,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
             onPress={() => void handleSubmit()}
             variant="brand"
             size="lg"
+            rightIcon="check"
             fullWidth
             loading={saving}
             disabled={loadingReferences}
@@ -906,351 +1084,414 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
         </View>
       }
     >
-      {editing ? null : (
-        <>
-          <SegmentedControl
-            options={KIND_OPTIONS}
-            value={type}
-            onChange={handleTypeChange}
-            accessibilityLabel="Transaction type"
-          />
-          <Pressable
-            onPress={() => {
-              tapFeedback();
-              parseQuick.reset();
-              setStep('quick');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Quick Add by typing. For example, Petrol 1200 or Zomato 450."
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              marginTop: theme.spacing.sm,
-              paddingVertical: 7,
-              paddingHorizontal: theme.spacing.md,
-              alignSelf: 'center',
-              borderRadius: theme.radius.pill,
-              backgroundColor: pressed ? theme.colors.brandSurface : theme.colors.surfaceMuted,
-              borderWidth: theme.layout.hairline,
-              borderColor: theme.colors.border,
-            })}
-          >
-            <Icon name="sparkles" size={13} color={theme.colors.brandText} />
-            <Text variant="caption" tone="secondary">
-              Quick Add: <Text variant="caption" tone="tertiary">Type "Petrol 1200", "Zomato 450"…</Text>
+      {/* The amount is the subject of this screen, so it gets the serif and the
+          width between the two side buttons rather than a labelled field. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          paddingTop: roomy ? theme.spacing.lg : tiny ? theme.spacing.xs : theme.spacing.sm,
+          paddingBottom: roomy ? theme.spacing.lg : tiny ? theme.spacing.xs : theme.spacing.sm,
+        }}
+      >
+        {quickButton}
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 2 }}>
+          {roomy ? (
+            <Text variant="labelSm" tone="secondary">
+              Amount
             </Text>
-          </Pressable>
-        </>
-      )}
-
-      {/* The amount is the subject of this screen, so it gets display size and the
-          whole width rather than sitting in a labelled field. */}
-      <View style={{ alignItems: 'center', paddingVertical: theme.spacing.xxl }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
-          <Text variant="h2" tone="tertiary" style={{ marginTop: 6 }} maxFontSizeMultiplier={1.2}>
-            {RUPEE}
-          </Text>
-          <Text
-            variant="displayLg"
-            tone={amount === '' ? 'tertiary' : 'primary'}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={1.15}
+          ) : null}
+          <AmountDisplay
+            raw={amount}
+            size={compact ? (tiny ? 'entryTiny' : 'entryCompact') : 'entry'}
+            muted={amount === ''}
+            align="center"
             accessibilityLabel={`Amount ${formatAmountInput(amount)} rupees`}
-          >
-            {formatAmountInput(amount)}
-          </Text>
+            style={{ alignSelf: 'stretch' }}
+          />
         </View>
+        {scanButton}
       </View>
 
       {loadingReferences ? (
         <LoadingState label="Loading your accounts" fill={false} />
+      ) : type === 'transfer' ? (
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+          <Selector
+            label="From"
+            value={account?.name ?? 'Pick'}
+            icon={toIconName(account?.icon)}
+            tint={account?.color}
+            onPress={() => setStep('account')}
+          />
+          <View style={{ justifyContent: 'center' }}>
+            <Icon name="arrowRight" size={16} color={theme.colors.textTertiary} />
+          </View>
+          <Selector
+            label="To"
+            value={destination?.name ?? 'Pick'}
+            icon={toIconName(destination?.icon)}
+            tint={destination?.color}
+            onPress={() => setStep('destination')}
+          />
+        </View>
       ) : (
         <View style={{ gap: theme.spacing.sm }}>
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            {type === 'transfer' ? (
-              <>
-                <Selector
-                  label="From"
-                  value={account?.name ?? 'Pick'}
-                  icon={toIconName(account?.icon)}
-                  tint={account?.color}
-                  onPress={() => setStep('account')}
-                />
-                <View style={{ justifyContent: 'center' }}>
-                  <Icon name="arrowRight" size={16} color={theme.colors.textTertiary} />
-                </View>
-                <Selector
-                  label="To"
-                  value={destination?.name ?? 'Pick'}
-                  icon={toIconName(destination?.icon)}
-                  tint={destination?.color}
-                  onPress={() => setStep('destination')}
-                />
-              </>
-            ) : (
-              <>
-                <Selector
-                  label="Category"
-                  value={category?.name ?? 'Pick'}
-                  icon={toIconName(category?.icon)}
-                  tint={category ? categoryColor(category.color) : undefined}
-                  onPress={() => setStep('category')}
-                />
-                <Selector
-                  label="Account"
-                  value={account?.name ?? 'Pick'}
-                  icon={toIconName(account?.icon)}
-                  tint={account?.color}
-                  onPress={() => setStep('account')}
-                />
-              </>
-            )}
-          </View>
+          {/* The chips explain themselves; on a short screen the heading's line
+              is worth more as keypad. */}
+          {compact ? null : (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                gap: theme.spacing.md,
+              }}
+            >
+              <Text variant="labelSm" tone="secondary">
+                Category
+              </Text>
+              {category ? (
+                <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {category.group}
+                </Text>
+              ) : null}
+            </View>
+          )}
+
+          {/* One scrolling row rather than a wrapping grid: two rows of chips
+              would push the keypad off a short phone. The row bleeds to the
+              sheet's edges so the chips scroll out of sight rather than being
+              cut off at the gutter. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Category"
+            style={{ marginHorizontal: -theme.spacing.xl }}
+            contentContainerStyle={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.xl }}
+          >
+            {chipCategories.map((entry) => (
+              <ChoiceChip
+                key={entry.id}
+                label={entry.name}
+                dotColor={categoryColor(entry.color)}
+                selected={entry.id === categoryId}
+                size={compact ? 'sm' : 'md'}
+                onPress={() => {
+                  setCategoryPick(entry.id);
+                  if (error) setError(undefined);
+                }}
+              />
+            ))}
+            <ChoiceChip
+              label="All categories"
+              icon="list"
+              role="button"
+              size={compact ? 'sm' : 'md'}
+              accessibilityHint="Opens every category"
+              onPress={() => setStep('category')}
+            />
+          </ScrollView>
         </View>
       )}
 
-      {/* Primary flow is fast: Amount -> Category -> Account -> Save.
-          Optional fields (date, payment method, merchant, note, receipt) are cleanly tucked inside "More details". */}
-      {showDetails ? (
-        <View
-          style={{
-            marginTop: theme.spacing.sm,
-            gap: theme.spacing.md,
-            padding: theme.spacing.md,
-            borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.surfaceMuted,
-            borderWidth: theme.layout.hairline,
-            borderColor: theme.colors.border,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <Text variant="overline" tone="tertiary">
-              More details
-            </Text>
-            <Pressable
-              onPress={() => {
-                tapFeedback();
-                setShowDetails(false);
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Hide extra details"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-            >
-              <Text variant="caption" tone="tertiary">
-                Hide
-              </Text>
-              <Icon name="chevronUp" size={13} color={theme.colors.textTertiary} />
-            </Pressable>
-          </View>
+      {/* The optional details, as one pane of glass: the note, then when and from
+          where, then everything else behind "More". */}
+      <GlassSurface
+        tone="thin"
+        radius="lg"
+        sheen={false}
+        style={{
+          marginTop: roomy ? theme.spacing.lg : tiny ? theme.spacing.sm : theme.spacing.md,
+        }}
+      >
+        {noteInline ? (
+          <>
+            <NoteField value={note} onChange={setNote} />
+            <Divider />
+          </>
+        ) : null}
 
-          {/* Date & Payment Method */}
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            <Selector
-              label="Date"
-              value={formatDayLabel(date.toISOString())}
-              icon="calendar"
-              onPress={() => setStep('date')}
-            />
-            <Selector
+        <View style={{ flexDirection: 'row' }}>
+          <DetailCell
+            icon="calendar"
+            label="Date"
+            value={formatDayLabel(date.toISOString())}
+            onPress={() => setStep('date')}
+          />
+          <View style={{ width: theme.layout.hairline, backgroundColor: theme.colors.divider }} />
+          {type === 'transfer' ? (
+            <DetailCell
+              icon="card"
               label="Method"
               value={PAYMENT_METHOD_LABEL[method]}
-              icon="card"
               onPress={() => setStep('method')}
             />
-          </View>
-
-          {/* Merchant (Paid to / Source) */}
-          {type !== 'transfer' ? (
+          ) : (
+            <DetailCell
+              icon={account ? toIconName(account.icon) : 'wallet'}
+              label={type === 'income' ? 'Into' : 'Pay from'}
+              value={accountLabel}
+              onPress={() => setStep('account')}
+            />
+          )}
+          {/* On the shortest phones "More" joins this row instead of taking one
+              of its own — the row every entry needs stays, and the keypad gets
+              the height. */}
+          {tiny && !showDetails ? (
             <>
-              <Input
-                label={type === 'income' ? 'Source' : 'Paid to'}
-                placeholder={type === 'income' ? 'Salary, freelance…' : 'Swiggy, Indian Oil…'}
-                value={merchant}
-                onChangeText={setMerchant}
-                onBlur={requestSuggestion}
-                returnKeyType="next"
-                maxLength={120}
+              <View style={{ width: theme.layout.hairline, backgroundColor: theme.colors.divider }} />
+              <DetailCell
+                icon="sliders"
+                label="More"
+                value={moreSummary || 'Details'}
+                accessibilityHint="Shows payment method, payee, note and receipt"
+                onPress={() => setShowDetails(true)}
               />
-
-              {suggestion.isPending ? (
-                <View
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
-                  accessibilityLiveRegion="polite"
-                >
-                  <Spinner />
-                  <Text variant="caption" tone="tertiary">
-                    Working out a category…
-                  </Text>
-                </View>
-              ) : showProposal && proposed ? (
-                <CategoryProposal
-                  category={proposed}
-                  confidence={suggestion.data?.confidence ?? 'low'}
-                  source={suggestion.data?.source ?? 'none'}
-                  reason={suggestion.data?.reason ?? ''}
-                  onUse={() => {
-                    tapFeedback();
-                    setCategoryPick(proposed.id);
-                    suggestion.reset();
-                  }}
-                  onDismiss={() => suggestion.reset()}
-                />
-              ) : null}
             </>
           ) : null}
-
-          {/* Note */}
-          <Input
-            label="Note"
-            placeholder="Optional"
-            value={note}
-            onChangeText={setNote}
-            returnKeyType="done"
-            maxLength={500}
-          />
-
-          {/* Receipt attachment within details */}
-          {receipt ? (
-            <Pressable
-              onPress={() => {
-                tapFeedback();
-                setStep('receipt');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Receipt attached. Opens the bill."
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.md,
-                paddingVertical: theme.spacing.sm,
-                borderRadius: theme.radius.sm,
-                backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surface,
-              })}
-            >
-              <Icon name="scan" size={15} color={theme.colors.brandText} />
-              <Text variant="caption" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
-                Receipt attached
-              </Text>
-              <Icon name="chevronRight" size={14} color={theme.colors.textTertiary} />
-            </Pressable>
-          ) : receiptStatus.data?.storage ? (
-            <Pressable
-              onPress={() => {
-                tapFeedback();
-                setStep('receipt');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Attach bill or receipt"
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: theme.spacing.sm,
-                minHeight: 40,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radius.sm,
-                backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surface,
-                borderWidth: theme.layout.hairline,
-                borderColor: theme.colors.border,
-              })}
-            >
-              <Icon name="camera" size={15} color={theme.colors.textSecondary} />
-              <Text variant="labelSm" tone="secondary">
-                Attach bill or receipt
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
-      ) : (
-        <Pressable
-          onPress={() => {
-            tapFeedback();
-            setShowDetails(true);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="More details: date, payment method, merchant, notes, and receipts"
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: theme.spacing.sm,
-            marginTop: theme.spacing.sm,
-            paddingHorizontal: theme.spacing.md,
-            minHeight: 44,
-            borderRadius: theme.radius.md,
-            backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
-            borderWidth: theme.layout.hairline,
-            borderColor: theme.colors.border,
-          })}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="plus" size={14} color={theme.colors.textTertiary} />
-            <Text variant="labelSm" tone="tertiary">
-              More details
-            </Text>
+
+        {tiny && !showDetails ? null : <Divider />}
+
+        {tiny && !showDetails ? null : showDetails ? (
+          <View style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <Text variant="overline" tone="tertiary">
+                More details
+              </Text>
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  setShowDetails(false);
+                }}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Hide extra details"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              >
+                <Text variant="caption" tone="tertiary">
+                  Hide
+                </Text>
+                <Icon name="chevronUp" size={13} color={theme.colors.textTertiary} />
+              </Pressable>
+            </View>
+
+            {type !== 'transfer' ? (
+              <Selector
+                label="Method"
+                value={PAYMENT_METHOD_LABEL[method]}
+                icon="card"
+                onPress={() => setStep('method')}
+              />
+            ) : null}
+
+            {/* Merchant (Paid to / Source) */}
+            {type !== 'transfer' ? (
+              <>
+                <Input
+                  label={type === 'income' ? 'Source' : 'Paid to'}
+                  placeholder={type === 'income' ? 'Salary, freelance…' : 'Swiggy, Indian Oil…'}
+                  value={merchant}
+                  onChangeText={setMerchant}
+                  onBlur={requestSuggestion}
+                  returnKeyType="next"
+                  maxLength={120}
+                />
+
+                {suggestion.isPending ? (
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
+                    accessibilityLiveRegion="polite"
+                  >
+                    <Spinner />
+                    <Text variant="caption" tone="tertiary">
+                      Working out a category…
+                    </Text>
+                  </View>
+                ) : showProposal && proposed ? (
+                  <CategoryProposal
+                    category={proposed}
+                    confidence={suggestion.data?.confidence ?? 'low'}
+                    source={suggestion.data?.source ?? 'none'}
+                    reason={suggestion.data?.reason ?? ''}
+                    onUse={() => {
+                      tapFeedback();
+                      setCategoryPick(proposed.id);
+                      suggestion.reset();
+                    }}
+                    onDismiss={() => suggestion.reset()}
+                  />
+                ) : null}
+              </>
+            ) : null}
+
+            {noteInline ? null : (
+              <Input
+                label="Note"
+                placeholder="Optional"
+                value={note}
+                onChangeText={setNote}
+                returnKeyType="done"
+                maxLength={500}
+              />
+            )}
+
+            {receiptRow}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <Text variant="caption" tone="tertiary" numberOfLines={1}>
-              {[
-                formatDayLabel(date.toISOString()),
-                PAYMENT_METHOD_LABEL[method],
-                merchant.trim() || undefined,
-              ]
-                .filter(Boolean)
-                .join('  ·  ')}
+        ) : (
+          <Pressable
+            onPress={() => {
+              tapFeedback();
+              setShowDetails(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`More details: payment method, payee, note and receipt${
+              moreSummary ? `. ${moreSummary}` : ''
+            }`}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              minHeight: 44,
+              paddingHorizontal: theme.spacing.md,
+              backgroundColor: pressed ? theme.glass.pressed : 'transparent',
+            })}
+          >
+            <Icon name="sliders" size={15} color={theme.colors.textTertiary} />
+            <Text variant="labelSm" tone="secondary">
+              More
+            </Text>
+            <Text
+              variant="caption"
+              tone="tertiary"
+              numberOfLines={1}
+              style={{ flex: 1, minWidth: 0, textAlign: 'right' }}
+            >
+              {moreSummary}
             </Text>
             <Icon name="chevronDown" size={13} color={theme.colors.textTertiary} />
-          </View>
-        </Pressable>
-      )}
-
-      {/* A receipt attached while details are hidden is still shown above the keypad */}
-      {receipt && !showDetails ? (
-        <Pressable
-          onPress={() => {
-            tapFeedback();
-            setStep('receipt');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Receipt attached. Opens the bill."
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            marginTop: theme.spacing.sm,
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderRadius: theme.radius.sm,
-            backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
-          })}
-        >
-          <Icon name="scan" size={15} color={theme.colors.brandText} />
-          <Text variant="caption" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
-            Receipt attached
-          </Text>
-          <Icon name="chevronRight" size={14} color={theme.colors.textTertiary} />
-        </Pressable>
-      ) : null}
+          </Pressable>
+        )}
+      </GlassSurface>
 
       <Keypad
         onKey={handleKey}
         onLongBackspace={() => setAmount('')}
-        style={{ marginTop: theme.spacing.md }}
+        // Never below 44dp: short screens give up the layout around the keypad
+        // (a merged details row, a smaller figure) before they give up the keys.
+        keyHeight={roomy ? 54 : !compact ? 50 : !tiny ? 48 : windowHeight >= 620 ? 48 : 44}
+        gap={tiny ? 6 : 8}
+        style={{
+          marginTop: roomy ? theme.spacing.lg : tiny ? theme.spacing.sm : theme.spacing.md,
+        }}
       />
     </BottomSheet>
   );
 }
+
+type DetailCellProps = {
+  icon: IconName;
+  label: string;
+  value: string;
+  onPress: () => void;
+  accessibilityHint?: string;
+};
+
+/**
+ * One half of a row in the details pane: a glyph, a small label and the choice.
+ * The whole cell is the target, and it opens the picker for that field.
+ */
+function DetailCell({
+  icon,
+  label,
+  value,
+  onPress,
+  accessibilityHint = 'Opens the picker',
+}: DetailCellProps) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityHint={accessibilityHint}
+      style={({ pressed }) => ({
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 48,
+        paddingHorizontal: theme.spacing.md,
+        backgroundColor: pressed ? theme.glass.pressed : 'transparent',
+      })}
+    >
+      <Icon name={icon} size={17} color={theme.colors.textSecondary} strokeWidth={1.9} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ fontSize: 11, lineHeight: 14 }}>
+          {label}
+        </Text>
+        <Text variant="labelSm" numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * The note, inline at the top of the details pane.
+ *
+ * A bare field rather than a labelled `Input`: the pane is already the frame, and
+ * a box inside a box is how a form starts to look like paperwork.
+ */
+function NoteField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const theme = useTheme();
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 46,
+        paddingHorizontal: theme.spacing.md,
+      }}
+    >
+      <Icon name="pencil" size={16} color={theme.colors.textSecondary} strokeWidth={1.9} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder="Add a note"
+        placeholderTextColor={theme.colors.textTertiary}
+        accessibilityLabel="Note"
+        returnKeyType="done"
+        maxLength={500}
+        style={{
+          flex: 1,
+          // Native default; on the web it keeps the field above the glass.
+          position: 'relative',
+          minHeight: 44,
+          paddingVertical: 0,
+          color: theme.colors.textPrimary,
+          fontFamily: theme.fontFamily.regular,
+          fontSize: 15,
+        }}
+      />
+    </View>
+  );
+}
+
 
 type CategoryProposalProps = {
   category: Category;

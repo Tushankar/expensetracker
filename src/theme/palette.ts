@@ -3,13 +3,51 @@
  * only so that `colors.ts` can compose semantic tokens from a single source of
  * truth.
  *
- * The app is dark-only and ships three accents. An accent is not just a brand
+ * The app is dark-only and ships four accents. An accent is not just a brand
  * colour: it tints the whole neutral ramp, so a violet build has violet-cast
  * greys and a green build has green-cast greys. That tint is most of what makes
  * each one feel deliberate rather than recoloured.
+ *
+ * Champagne is the house look and the default: a cool ink canvas, warm ivory
+ * text, a gold accent, and a violet and mint glow behind the glass.
  */
 
-export type AccentId = 'violet' | 'green' | 'red';
+export type AccentId = 'gold' | 'violet' | 'green' | 'red';
+
+/**
+ * One soft bloom in the ambient field behind the glass.
+ *
+ * Geometry is optional and given as a fraction of the screen. Without it the
+ * bloom takes the slot its index has in the default arrangement — see
+ * `AmbientBackground`.
+ */
+export type AuroraBloom = {
+  color: string;
+  opacity: number;
+  cx?: number;
+  cy?: number;
+  rx?: number;
+  ry?: number;
+};
+
+/**
+ * The house hues, shared by every accent.
+ *
+ * Gold is the champagne accent itself; mint and violet are the two glows it sits
+ * between. They are exposed as tokens so a component that wants "the violet
+ * glow" names it rather than re-typing a hex.
+ */
+export const signature = {
+  gold: '#E8C987',
+  mint: '#8FE3C4',
+  /** Lavender: violet that still reads as text or a line on the dark canvas. */
+  violet: '#B8AEFF',
+  /** The saturated violet of the glow. Too dark for text; used for light only. */
+  violetGlow: '#5B4BFF',
+  /** The saturated mint of the glow. */
+  mintGlow: '#2FB38A',
+  ivory: '#F4F1EA',
+} as const;
 
 export type AccentSpec = {
   id: AccentId;
@@ -25,6 +63,8 @@ export type AccentSpec = {
     border: string;
   };
 
+  /** Body text. White unless the accent warms it. */
+  textPrimary?: string;
   textSecondary: string;
   /**
    * The quietest text in the app, and the one the glass constrains.
@@ -63,9 +103,60 @@ export type AccentSpec = {
    * clearly quieter than the white beside them.
    */
   heroTextMuted: string;
+  /**
+   * The ambient field, when the accent wants its own light rather than the
+   * default blooms derived from its brand colour.
+   */
+  aurora?: readonly AuroraBloom[];
 };
 
 export const accents: Record<AccentId, AccentSpec> = {
+  /**
+   * Champagne. The greys are warm rather than tinted by the accent — gold-cast
+   * greys read as beige — and sit on a cool ink canvas, which is what keeps the
+   * gold looking like metal instead of mustard.
+   *
+   * `textTertiary` was set from the same worst case as the others: the thickest
+   * glass rung, at its brightest sheen, over the peak of the violet bloom, with a
+   * lightening fallback on top. It measures 4.6:1 there.
+   */
+  gold: {
+    id: 'gold',
+    label: 'Champagne',
+    ink: {
+      canvas: '#0B0D12',
+      surface: '#15171E',
+      elevated: '#1B1E26',
+      muted: '#22252F',
+      strong: '#2A2E39',
+      border: '#363A47',
+    },
+    textPrimary: signature.ivory,
+    textSecondary: '#BFBCB4',
+    textTertiary: '#ADAAA2',
+    brand: signature.gold,
+    brandPressed: '#D6B470',
+    brandText: signature.gold,
+    brandSurface: '#2A2518',
+    brandGlow: 'rgba(232, 201, 135, 0.16)',
+    // Near-black with a warm cast, 11:1 on the gold.
+    textOnAccent: '#1A1508',
+    heroSurface: '#1C1B25',
+    heroSurfaceEnd: '#111218',
+    heroTile: '#1A1B23',
+    heroBorder: 'rgba(232, 201, 135, 0.2)',
+    heroTextMuted: '#CFCBC2',
+    // Violet high on the left, gold low on the right, mint along the bottom —
+    // the three lights the glass sits between. Held at the strengths the
+    // caption measurement above allows.
+    aurora: [
+      { color: signature.violetGlow, opacity: 0.28, cx: 0.1, cy: 0.07, rx: 0.82, ry: 0.3 },
+      { color: signature.gold, opacity: 0.14, cx: 0.96, cy: 0.36, rx: 0.62, ry: 0.24 },
+      { color: signature.mintGlow, opacity: 0.12, cx: 0.4, cy: 1, rx: 0.8, ry: 0.26 },
+      { color: '#3B2FA8', opacity: 0.2, cx: 0.92, cy: 0.02, rx: 0.5, ry: 0.18 },
+    ],
+  },
+
   violet: {
     id: 'violet',
     label: 'Violet',
@@ -148,58 +239,74 @@ export const accents: Record<AccentId, AccentSpec> = {
   },
 };
 
-export const accentList: readonly AccentSpec[] = [accents.violet, accents.green, accents.red];
+export const accentList: readonly AccentSpec[] = [
+  accents.gold,
+  accents.violet,
+  accents.green,
+  accents.red,
+];
 
 /**
  * Direction of money. Shared by every accent and never used decoratively — a green
  * chip that does not mean income is a bug.
+ *
+ * `in` is the success colour and `out` the danger colour, app-wide. Both are held
+ * a step softer than a traffic light: on a dark premium surface a saturated
+ * #00FF-anything reads as neon, and the meaning survives the softening.
  */
 export const money = {
-  in: '#2BD98C',
-  inSurface: 'rgba(43, 217, 140, 0.14)',
-  out: '#FF5F6D',
-  outSurface: 'rgba(255, 95, 109, 0.14)',
+  in: signature.mint,
+  inSurface: 'rgba(143, 227, 196, 0.14)',
+  out: '#FF7E87',
+  outSurface: 'rgba(255, 126, 135, 0.14)',
 } as const;
 
-export const amber = { base: '#FFB020', surface: 'rgba(255, 176, 32, 0.14)' } as const;
-export const blue = { base: '#4C8DFF', surface: 'rgba(76, 141, 255, 0.14)' } as const;
+/**
+ * Warning is orange rather than amber so it can never be mistaken for the
+ * champagne accent — a budget at 85% and a selected chip must not share a hue.
+ */
+export const amber = { base: '#FFA15E', surface: 'rgba(255, 161, 94, 0.14)' } as const;
+export const blue = { base: '#92B4FF', surface: 'rgba(146, 180, 255, 0.14)' } as const;
 
 /**
  * Chart and category hues, shared by every accent so a chart reads the same way
  * whichever brand colour is active.
+ *
+ * One lightness, twelve hues: pastels that sit on the dark glass without
+ * glowing, spaced around the wheel so neighbouring slices of a ring stay apart.
+ * Food takes the champagne gold, the category people log most.
  */
 export const categoryHues = {
-  food: '#2BD98C',
-  rent: '#FFB020',
-  transport: '#4C8DFF',
-  shopping: '#FF6FB5',
-  bills: '#FF5F6D',
-  health: '#FF8A5B',
-  entertainment: '#C77DFF',
-  education: '#38BDF8',
-  investment: '#9B84FF',
-  income: '#2BD98C',
-  transfer: '#8D86A8',
-  other: '#6E6690',
+  food: signature.gold,
+  rent: '#FFB38A',
+  transport: '#92B4FF',
+  shopping: '#F2A7B8',
+  bills: '#FF8F8F',
+  health: '#9FD3FF',
+  entertainment: '#E0A6F2',
+  education: '#8FD3F7',
+  investment: signature.violet,
+  income: signature.mint,
+  transfer: '#A3A1B5',
+  other: '#8F8DA3',
 
   /**
    * The remaining groups in the default category tree.
    *
-   * Two are new hues — lime for groceries, teal for travel — chosen to sit in the
-   * gaps this wheel already leaves. The rest are deliberate aliases: Home *is* the
-   * bills group, Financial *is* investments, and Personal leads with education, so
-   * giving each its own near-duplicate colour would make a chart harder to read
-   * rather than more informative.
+   * Two are their own hues — lime for groceries, aqua for travel — chosen to sit
+   * in the gaps this wheel already leaves. The rest are deliberate aliases: Home
+   * *is* the bills group, Financial *is* investments, and Personal leads with
+   * education, so giving each its own near-duplicate colour would make a chart
+   * harder to read rather than more informative.
    *
-   * Alcohol takes the amber that Home no longer needs, which also happens to be
-   * the colour of the thing.
+   * Alcohol shares rent's apricot, which also happens to be the colour of the thing.
    */
-  grocery: '#8ED04E',
-  travel: '#2DD4BF',
-  home: '#FF5F6D',
-  alcohol: '#FFB020',
-  financial: '#9B84FF',
-  personal: '#38BDF8',
+  grocery: '#BEDC8C',
+  travel: '#7EDDD3',
+  home: '#FF8F8F',
+  alcohol: '#FFB38A',
+  financial: signature.violet,
+  personal: '#8FD3F7',
 } as const;
 
 export type CategoryHue = keyof typeof categoryHues;
@@ -211,10 +318,10 @@ export type CategoryHue = keyof typeof categoryHues;
  * fixed hue — see `QuickActions`. Its entry here is only the fallback.
  */
 export const actionHues: Record<string, { fill: string; glyph: 'dark' | 'light' }> = {
-  expense: { fill: '#7856F0', glyph: 'light' },
-  income: { fill: '#12905A', glyph: 'light' },
-  transfer: { fill: '#FFB020', glyph: 'dark' },
-  accounts: { fill: '#4C8DFF', glyph: 'light' },
+  expense: { fill: signature.gold, glyph: 'dark' },
+  income: { fill: signature.mint, glyph: 'dark' },
+  transfer: { fill: '#FFB38A', glyph: 'dark' },
+  accounts: { fill: '#92B4FF', glyph: 'dark' },
 };
 
 export type ActionHue = keyof typeof actionHues;
@@ -222,14 +329,18 @@ export type ActionHue = keyof typeof actionHues;
 /**
  * Merchant monogram tints. Picked deterministically from the merchant name so a
  * given brand always gets the same colour without shipping anyone's trademark.
+ *
+ * `fill` is the hue itself; the avatar lays it down as a translucent wash with
+ * the letter in the full colour, so a list of monograms reads as glass rather
+ * than as a row of sweets. `text` is the mark for a solid fill of the same hue.
  */
 export const merchantTints: readonly { fill: string; text: string }[] = [
-  { fill: '#2BD98C', text: '#04120C' },
-  { fill: '#FFB020', text: '#1A1205' },
-  { fill: '#FF6FB5', text: '#2A0A1B' },
-  { fill: '#4C8DFF', text: '#04101F' },
-  { fill: '#C77DFF', text: '#1B0A2A' },
-  { fill: '#FF8A5B', text: '#2A1108' },
-  { fill: '#38BDF8', text: '#04141F' },
-  { fill: '#FF5F6D', text: '#2A0A0E' },
+  { fill: signature.mint, text: '#0B1A14' },
+  { fill: signature.gold, text: '#1A1508' },
+  { fill: '#F2A7B8', text: '#2A0F17' },
+  { fill: '#92B4FF', text: '#0B1326' },
+  { fill: '#E0A6F2', text: '#1F0F26' },
+  { fill: '#FFB38A', text: '#2A150A' },
+  { fill: '#8FD3F7', text: '#0A1A24' },
+  { fill: '#FF8F8F', text: '#2A0D0D' },
 ];

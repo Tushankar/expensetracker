@@ -1,9 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { Pressable, View } from 'react-native';
 
-import { AnimatedAmount, GlassFill, Gloss, Icon, Text, withAlpha } from '@/components/ui';
+import {
+  AnimatedAmount,
+  GlassFill,
+  GlassSurface,
+  Gloss,
+  Icon,
+  Text,
+  withAlpha,
+} from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { PeriodSummary } from '@/types/models';
 import { formatINR, percentChange } from '@/utils/currency';
@@ -20,17 +26,12 @@ export type BalanceCardProps = {
 };
 
 /**
- * The screen's anchor: one very large number, the period it covers, and the
- * shape of the money that moved through it.
+ * What you have, and the shape of the money that moved through the period.
  *
- * This is the deepest, most saturated surface in the app. Everything around it is
- * a thinner pane of the same material, which is what lets a single slab carry the
- * hierarchy on its own.
- *
- * It is glass over a gradient rather than glass alone: the gradient is what gives
- * the slab a colour of its own, and the material over it is what ties it to every
- * other surface on the screen. On iOS 26 that material is real Liquid Glass, so
- * the deepest card in the app is also the one that moves with the light.
+ * Second on Home, under the spending card: the headline there is what went out,
+ * and this is the ledger behind it — the balance across accounts, money in
+ * against money out, and anything moved between accounts. A regular pane of
+ * glass rather than the hero slab, so the two cards do not compete.
  *
  * The balance is every active account added together, and it is the one figure
  * here that is not period-scoped — money you have is money you have, whichever
@@ -54,24 +55,7 @@ export function BalanceCard({
   const outShare = movement > 0 ? summary.spent / movement : 0;
 
   return (
-    <LinearGradient
-      colors={[theme.colors.heroSurface, theme.colors.heroSurfaceEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0.9, y: 1 }}
-      style={[
-        theme.shadows.md,
-        {
-          borderRadius: theme.radius.xl,
-          overflow: 'hidden',
-          padding: theme.spacing.xl,
-        },
-      ]}
-    >
-      {/* Laid over the gradient, under everything else: the bloom is part of what
-          the glass above it has to refract. */}
-      <BalanceBloom color={theme.colors.brandText} />
-      <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
-
+    <GlassSurface tone="regular" radius="xl" padding={theme.spacing.xl} shadow="sm">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         <Pressable
           onPress={() => setMasked((current) => !current)}
@@ -85,8 +69,8 @@ export function BalanceCard({
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.spacing.sm,
-            flex: 1,
-            minWidth: 0,
+            flexGrow: 1,
+            flexShrink: 0,
           }}
         >
           <Text variant="overline" color={theme.colors.heroTextMuted} numberOfLines={1}>
@@ -100,48 +84,86 @@ export function BalanceCard({
           />
         </Pressable>
 
-        <Pressable
-          onPress={onPeriodPress}
-          disabled={!onPeriodPress}
-          accessibilityRole="button"
-          accessibilityLabel={`Period, ${summary.label}`}
-          accessibilityHint="Changes the period this summary covers"
-          hitSlop={8}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderRadius: theme.radius.pill,
-            backgroundColor: theme.colors.heroTile,
-            borderWidth: theme.layout.hairline,
-            borderColor: theme.colors.heroTileBorder,
-          }}
-        >
-          <Icon name="calendar" size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
-          <Text variant="caption" color={theme.colors.heroText} numberOfLines={1}>
+        {onPeriodPress ? (
+          <Pressable
+            onPress={onPeriodPress}
+            accessibilityRole="button"
+            accessibilityLabel={`Period, ${summary.label}`}
+            accessibilityHint="Changes the period this summary covers"
+            hitSlop={8}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              flexShrink: 1,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.colors.heroTile,
+              borderWidth: theme.layout.hairline,
+              borderColor: theme.colors.heroTileBorder,
+            }}
+          >
+            <Icon name="calendar" size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
+            <Text
+              variant="caption"
+              color={theme.colors.heroText}
+              numberOfLines={1}
+              style={{ flexShrink: 1 }}
+            >
+              {summary.label}
+            </Text>
+            <Icon name="chevronDown" size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
+          </Pressable>
+        ) : (
+          // Where the period is chosen somewhere else on the screen, it is only
+          // named here — quietly, and it gives way before the heading does.
+          <Text
+            variant="caption"
+            color={theme.colors.heroTextMuted}
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
             {summary.label}
           </Text>
-          {onPeriodPress ? (
-            <Icon name="chevronDown" size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
-          ) : null}
-        </Pressable>
+        )}
       </View>
 
-      {/* Counts to its new value rather than jumping. This is the one figure
+      {/* Counts to its new value rather than jumping: this is the one figure
           that moves because of something the person just did, and watching it
-          settle is the app confirming the entry landed. */}
-      <AnimatedAmount
-        value={summary.currentBalance}
-        variant="displayLg"
-        color={theme.colors.heroText}
-        placeholder={masked ? '••••••' : undefined}
-        accessibilityLabel={
-          masked ? 'Balance hidden' : `Total balance ${formatINR(summary.currentBalance)}`
-        }
-        style={{ marginTop: theme.spacing.sm }}
-      />
+          settle confirms the entry landed. Serif, like every headline amount,
+          with the rupee sign in Inter beside it — the serif has no ₹. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          gap: 4,
+          marginTop: theme.spacing.sm,
+        }}
+      >
+        {masked ? null : (
+          <Text
+            variant="h3"
+            color={theme.colors.heroTextMuted}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ fontFamily: theme.fontFamily.regular, fontSize: 20 }}
+          >
+            {summary.currentBalance < 0 ? '−₹' : '₹'}
+          </Text>
+        )}
+        <AnimatedAmount
+          value={Math.abs(summary.currentBalance)}
+          variant="amountDisplay"
+          symbol={false}
+          color={theme.colors.heroText}
+          placeholder={masked ? '••••••' : undefined}
+          accessibilityLabel={
+            masked ? 'Balance hidden' : `Total balance ${formatINR(summary.currentBalance)}`
+          }
+          style={{ flexShrink: 1 }}
+        />
+      </View>
 
       <View
         style={{
@@ -182,7 +204,7 @@ export function BalanceCard({
               color={spendingUp ? theme.colors.heroNegative : theme.colors.heroPositive}
               maxFontSizeMultiplier={1.3}
             >
-              {`${Math.abs(delta).toFixed(0)}% spending`}
+              {`Spending ${spendingUp ? 'up' : 'down'} ${Math.abs(delta).toFixed(0)}%`}
             </Text>
           </View>
         ) : null}
@@ -227,14 +249,14 @@ export function BalanceCard({
         style={{
           flexDirection: 'row',
           gap: 3,
-          height: 10,
+          height: 8,
           marginTop: theme.spacing.xl,
-          borderRadius: 5,
+          borderRadius: 4,
           overflow: 'hidden',
         }}
       >
-        {/* The channel the two shares sit in, cut into the slab. */}
-        <GlassFill tone="thin" radius={5} sheen={false} />
+        {/* The channel the two shares sit in, cut into the card. */}
+        <GlassFill tone="thin" radius={4} sheen={false} />
 
         {summary.income > 0 ? (
           <View
@@ -324,32 +346,7 @@ export function BalanceCard({
           </Text>
         </View>
       ) : null}
-    </LinearGradient>
+    </GlassSurface>
   );
 }
 
-/** Atmosphere in the corner of the slab. Non-interactive and outside the layout. */
-function BalanceBloom({ color }: { color: string }) {
-  return (
-    <Svg
-      width={280}
-      height={220}
-      style={styles.bloom}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <RadialGradient id="balanceBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.24} />
-          <Stop offset="0.6" stopColor={color} stopOpacity={0.06} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={200} cy={60} rx={130} ry={100} fill="url(#balanceBloom)" />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  bloom: { position: 'absolute', top: -40, right: -40, pointerEvents: 'none' },
-});

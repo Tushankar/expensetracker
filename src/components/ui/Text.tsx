@@ -29,6 +29,9 @@ export type TextProps = RNTextProps & {
  * read.
  */
 const fontScaleCap: Partial<Record<TypeVariant, number>> = {
+  amountHero: 1.15,
+  amountDisplay: 1.2,
+  titleDisplay: 1.25,
   displayLg: 1.25,
   display: 1.25,
   amountLg: 1.25,

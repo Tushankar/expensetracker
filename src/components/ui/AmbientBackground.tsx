@@ -193,16 +193,21 @@ function Field({ target }: { target: RefObject<View | null> }) {
             })}
           </Defs>
 
-          {BLOOMS.map((bloom, index) => (
-            <Ellipse
-              key={`ambient-ellipse-${prefix}-${bloom.hue}-${index}`}
-              cx={width * bloom.cx}
-              cy={height * bloom.cy}
-              rx={width * bloom.rx}
-              ry={height * bloom.ry}
-              fill={`url(#${prefix}-${index})`}
-            />
-          ))}
+          {BLOOMS.map((bloom, index) => {
+            // An accent that places its own light overrides the default slot;
+            // anything it leaves out falls back to where this bloom normally sits.
+            const hue = theme.glass.aurora[bloom.hue];
+            return (
+              <Ellipse
+                key={`ambient-ellipse-${prefix}-${bloom.hue}-${index}`}
+                cx={width * (hue?.cx ?? bloom.cx)}
+                cy={height * (hue?.cy ?? bloom.cy)}
+                rx={width * (hue?.rx ?? bloom.rx)}
+                ry={height * (hue?.ry ?? bloom.ry)}
+                fill={`url(#${prefix}-${index})`}
+              />
+            );
+          })}
         </Svg>
       </Animated.View>
     </BlurTargetView>

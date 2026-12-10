@@ -112,6 +112,15 @@ export function GlassProvider({
   useEffect(() => {
     let active = true;
 
+    // React Native Web's AccessibilityInfo has no Reduce Transparency query, and
+    // calling the missing method threw at the root and blanked the whole web
+    // build. Where the platform cannot say, the answer is "not requested".
+    if (typeof AccessibilityInfo.isReduceTransparencyEnabled !== 'function') {
+      return () => {
+        active = false;
+      };
+    }
+
     void AccessibilityInfo.isReduceTransparencyEnabled().then((enabled) => {
       if (active) setReduceTransparency(enabled);
     });

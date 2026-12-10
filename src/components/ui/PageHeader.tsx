@@ -24,6 +24,9 @@ export type PageHeaderProps = {
  * Large in-screen title for tab roots and for pushed screens that own their
  * header. Tabs render their own rather than using the navigator's, so the title
  * can scroll with the content instead of sitting in a fixed bar.
+ *
+ * Set in the serif display face: the screen's name is a headline, and it is the
+ * same voice as the large money figures below it.
  */
 export function PageHeader({ title, subtitle, onBack, action, style }: PageHeaderProps) {
   const theme = useTheme();
@@ -55,7 +58,7 @@ export function PageHeader({ title, subtitle, onBack, action, style }: PageHeade
       ) : null}
 
       <View style={{ flex: 1, gap: 3 }}>
-        <Text variant="h1" numberOfLines={1}>
+        <Text variant="titleDisplay" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (

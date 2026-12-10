@@ -1,0 +1,238 @@
+import { Pressable, useWindowDimensions, View } from 'react-native';
+
+import type { MetricChange } from '@/api/types';
+import { DonutChart } from '@/components/charts';
+import { AmountDisplay, Card, EmptyState, Icon, Text } from '@/components/ui';
+import { layout, useTheme, withAlpha } from '@/theme';
+import type { CategorySlice, Paise } from '@/types/models';
+import { formatINR } from '@/utils/currency';
+import { tapFeedback } from '@/utils/haptics';
+
+export type CategoryRingCardProps = {
+  /** The period's spending — the server's personal expense total. */
+  spent: Paise;
+  /** Largest first, already folded to the headline count plus "Others". */
+  breakdown: readonly CategorySlice[];
+  /** The server's own comparison with the previous period. */
+  change?: MetricChange;
+  /** "1–30 September", "14 Sep – 20 Sep". */
+  periodLabel: string;
+  onCategoryPress?: (key: string) => void;
+};
+
+const RING = 152;
+const RING_COMPACT = 132;
+const THICKNESS = 14;
+/** Inner width at which the ring and the legend sit side by side. */
+const SIDE_BY_SIDE_MIN = 300;
+/**
+ * Ten thousand and up is shown short in the ring's hole — "₹48.2K", as the design
+ * has it. Five serif digits is as wide as the hole takes, and the serif's
+ * proportional figures make "98,819" far wider than "11,111", so a length rule
+ * alone cannot guarantee a fit. The exact figure is in the legend and the trend
+ * card's total either way.
+ */
+const COMPACT_FROM: Paise = 10_000_00;
+
+/**
+ * Where the period's money went, as a ring and a legend.
+ *
+ * The shares are the server's aggregation over the whole period — not whatever
+ * page of transactions is loaded — folded to five named categories and an
+ * "Others" band by the same `toBreakdown` the dashboard uses, so a slice here is
+ * the same size as the slice on Home.
+ *
+ * Each legend row carries the amount beside the share: "Food, 32%" does not tell
+ * anyone whether to worry, "₹15,440 · 32%" does.
+ */
+export function CategoryRingCard({
+  spent,
+  breakdown,
+  change,
+  periodLabel,
+  onCategoryPress,
+}: CategoryRingCardProps) {
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+
+  const innerWidth =
+    Math.min(width, layout.maxContentWidth) - layout.screenGutter * 2 - theme.spacing.xl * 2;
+  const sideBySide = innerWidth >= SIDE_BY_SIDE_MIN;
+  const ring = innerWidth >= 330 ? RING : RING_COMPACT;
+  const hole = ring - THICKNESS * 2 - 16;
+
+  const direction = change?.direction ?? 'flat';
+  const percent = change?.percent ?? null;
+  const up = direction === 'up';
+  const deltaColor = up ? theme.colors.negative : theme.colors.positive;
+
+  const segments = breakdown.map((slice) => ({
+    key: slice.key,
+    share: slice.share,
+    color: slice.color,
+    label: slice.label,
+  }));
+
+  return (
+    <Card radius="xxl" padding="xl">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.md,
+          marginBottom: theme.spacing.lg,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="h3" numberOfLines={2}>
+            Spending by category
+          </Text>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {periodLabel}
+          </Text>
+        </View>
+
+        {percent !== null && direction !== 'flat' ? (
+          <View
+            accessible
+            accessibilityLabel={`Spending ${up ? 'up' : 'down'} ${Math.round(
+              Math.abs(percent),
+            )} percent on the previous period`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: theme.radius.pill,
+              backgroundColor: withAlpha(deltaColor, 0.14),
+              borderWidth: theme.layout.hairline,
+              borderColor: withAlpha(deltaColor, 0.26),
+            }}
+          >
+            <Icon
+              name={up ? 'trendingUp' : 'trendingDown'}
+              size={12}
+              color={deltaColor}
+              strokeWidth={2.2}
+            />
+            <Text variant="caption" color={deltaColor} maxFontSizeMultiplier={1.2}>
+              {`${Math.round(Math.abs(percent))}% vs last`}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {spent === 0 || segments.length === 0 ? (
+        <EmptyState
+          icon="pieChart"
+          title="Nothing spent yet"
+          description="Once you record an expense in this period, the split lands here."
+        />
+      ) : (
+        <View
+          style={{
+            flexDirection: sideBySide ? 'row' : 'column',
+            alignItems: 'center',
+            gap: theme.spacing.xl,
+          }}
+        >
+          <DonutChart
+            segments={segments}
+            size={ring}
+            thickness={THICKNESS}
+            rounded
+            gradientId="insightsRing"
+            accessibilityLabel={`Spending by category: ${segments
+              .map((segment) => `${segment.label} ${Math.round(segment.share * 100)}%`)
+              .join(', ')}`}
+          >
+            <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.1}>
+              Total
+            </Text>
+            <AmountDisplay
+              value={spent}
+              size="display"
+              compact={spent >= COMPACT_FROM}
+              showPaise={false}
+              align="center"
+              // Held inside the hole; the figure shrinks to fit rather than
+              // running into the ring.
+              style={{ maxWidth: hole }}
+            />
+          </DonutChart>
+
+          <View
+            style={{
+              flex: sideBySide ? 1 : undefined,
+              alignSelf: sideBySide ? 'center' : 'stretch',
+              minWidth: 0,
+              gap: 2,
+            }}
+          >
+            {breakdown.map((slice, index) => (
+              <LegendRow
+                key={`ring-legend-${slice.key || index}-${index}`}
+                slice={slice}
+                onPress={onCategoryPress ? () => onCategoryPress(slice.key) : undefined}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function LegendRow({ slice, onPress }: { slice: CategorySlice; onPress?: () => void }) {
+  const theme = useTheme();
+  const percent = Math.round(slice.share * 100);
+  const label = `${slice.label}, ${formatINR(slice.amount)}, ${percent} percent`;
+
+  const body = (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        minHeight: 36,
+      }}
+    >
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: slice.color }} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="labelSm" numberOfLines={1}>
+          {slice.label}
+        </Text>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          {formatINR(slice.amount)}
+        </Text>
+      </View>
+      <Text variant="labelSm" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+        {`${percent}%`}
+      </Text>
+    </View>
+  );
+
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={label}>
+        {body}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Opens your transactions"
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      {body}
+    </Pressable>
+  );
+}

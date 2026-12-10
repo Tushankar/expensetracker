@@ -23,6 +23,11 @@ export type AnimatedAmountProps = {
   placeholder?: string;
   /** Announced to screen readers, which never see the animation. */
   accessibilityLabel?: string;
+  /**
+   * Draw the rupee sign. Off when the caller sets the sign itself — beside a
+   * serif figure, whose face has no ₹ of its own.
+   */
+  symbol?: boolean;
   style?: TextStyle;
 };
 
@@ -49,6 +54,7 @@ export function AnimatedAmount({
   color,
   placeholder,
   accessibilityLabel,
+  symbol = true,
   style,
 }: AnimatedAmountProps) {
   const theme = useTheme();
@@ -90,7 +96,7 @@ export function AnimatedAmount({
       grouped = `${paired},${last3}`;
     }
 
-    return { text: `${negative ? '−' : ''}${RUPEE}${grouped}` };
+    return { text: `${negative ? '−' : ''}${symbol ? RUPEE : ''}${grouped}` };
   });
 
   /**
@@ -111,7 +117,7 @@ export function AnimatedAmount({
         maxFontSizeMultiplier={1.2}
         style={style}
       >
-        {placeholder ?? formatINR(value)}
+        {placeholder ?? formatINR(value, { symbol })}
       </Text>
     );
   }
@@ -129,7 +135,7 @@ export function AnimatedAmount({
        * uncontrolled, which is what leaves the native `text` prop free to drive
        * the count; a `value` would fight it.
        */
-      defaultValue={placeholder ?? formatINR(value)}
+      defaultValue={placeholder ?? formatINR(value, { symbol })}
       animatedProps={props}
       accessible
       accessibilityLabel={accessibilityLabel}

@@ -17,6 +17,7 @@
     "verify:e2e": "tsx --tsconfig scripts/tsconfig.json scripts/e2e.test.ts"
   },
   "dependencies": {
+    "@expo-google-fonts/instrument-serif": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
     "@react-navigation/bottom-tabs": "^7.19.1",
     "@react-navigation/native": "^7.4.1",

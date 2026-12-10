@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View, type ImageStyle, type ViewStyle } from 'react-native';
 
 import { LOGO_REQUEST_HEADERS, merchantLogoUrl } from '@/services/logos';
-import { merchantTint, useTheme } from '@/theme';
+import { merchantTint, useTheme, withAlpha } from '@/theme';
 
 import { Text } from './Text';
 
@@ -58,6 +58,9 @@ export function MerchantAvatar({ name, domain, size = 44, style }: MerchantAvata
 
   const tint = merchantTint(name);
 
+  // A wash of the hue with the letter in the full colour: a monogram of glass
+  // rather than a sweet. Solid fills in a list of twenty rows were the loudest
+  // thing on the screen, louder than the amounts the rows exist to show.
   return (
     <View
       accessibilityElementsHidden
@@ -67,14 +70,16 @@ export function MerchantAvatar({ name, domain, size = 44, style }: MerchantAvata
         {
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: tint.fill,
+          backgroundColor: withAlpha(tint.fill, 0.16),
+          borderWidth: theme.layout.hairline,
+          borderColor: withAlpha(tint.fill, 0.26),
         },
         style,
       ]}
     >
       <Text
         variant="labelSm"
-        color={tint.text}
+        color={tint.fill}
         maxFontSizeMultiplier={1.1}
         style={{ fontSize: size * 0.34, lineHeight: size * 0.42 }}
       >

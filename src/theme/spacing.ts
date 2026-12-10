@@ -26,8 +26,12 @@ export const layout = {
   cardPadding: 20,
   /** Minimum tap target — iOS HIG is 44, Android Material is 48. Use the larger. */
   minTouchTarget: 48,
-  /** Height of the custom tab bar, excluding the bottom safe-area inset. */
-  tabBarHeight: 64,
+  /**
+   * Height of the floating tab bar pill itself — excluding the gap it floats
+   * above and the bottom safe-area inset under that. Screens never read this:
+   * they take the bar's measured height from navigation, which includes both.
+   */
+  tabBarHeight: 68,
   /** Hairline that survives on 2x/3x screens. */
   hairline: 1,
   /** Widest the content column is allowed to grow on tablets / web. */

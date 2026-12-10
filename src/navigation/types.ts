@@ -1,9 +1,25 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { PeriodSelection } from '@/utils/period';
+
+/**
+ * Opens Activity already narrowed — "Food, in September" from a tap on a chart.
+ *
+ * Applied once per `requestId` onto the screen's own filter state, so it arrives
+ * as the same removable chips and period a person could have set by hand, and
+ * clearing them behaves exactly as if they had.
+ */
+export type ActivityFilterParams = {
+  categoryId?: string;
+  period?: PeriodSelection;
+  /** New for every navigation, so tapping the same category twice applies twice. */
+  requestId: number;
+};
+
 /** Tabs live inside the root stack so modal-style screens can cover them. */
 export type MainTabParamList = {
   Home: undefined;
-  Transactions: undefined;
+  Transactions: ActivityFilterParams | undefined;
   Insights: undefined;
   Budgets: undefined;
 };

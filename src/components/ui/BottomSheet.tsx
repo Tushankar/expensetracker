@@ -49,6 +49,12 @@ export type BottomSheetProps = {
    * body on either, which would slow the path it is built for.
    */
   headerAction?: ReactNode;
+  /**
+   * A control in the title's place — the entry sheet's Expense / Income /
+   * Transfer switch. `title` still names the sheet for screen readers; it is
+   * just not drawn, so the switch does not cost a row of its own.
+   */
+  headerContent?: ReactNode;
 };
 
 /** Drag distance past which the sheet closes instead of springing back. */
@@ -80,6 +86,7 @@ export function BottomSheet({
   showHandle = true,
   dismissOnBackdropPress = true,
   headerAction,
+  headerContent,
 }: BottomSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -217,12 +224,18 @@ export function BottomSheet({
         </Animated.View>
 
         <KeyboardAvoidingView
-          // Android resizes the modal window itself; adding padding would double up.
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.keyboardWrap}
+          // Padding on both platforms. Android used to resize the modal window
+          // for the keyboard, but under edge-to-edge (always on since Expo SDK
+          // 54) it no longer does: the keyboard simply covers the bottom of the
+          // sheet, and a field under "More" would sit behind it.
+          behavior="padding"
+          // Never under the status bar: when the keyboard pushes the sheet up, it
+          // gives way from the top rather than sliding off the screen.
+          style={[styles.keyboardWrap, { paddingTop: insets.top + theme.spacing.sm }]}
         >
           <Animated.View
             accessibilityViewIsModal
+            accessibilityLabel={headerContent ? title : undefined}
             style={[sheetStyle, styles.sheet, { maxHeight: screenHeight * maxHeightRatio }]}
           >
             {/* A modal is its own native window, so the Android blur target that
@@ -265,16 +278,26 @@ export function BottomSheet({
                     )}
 
                     {title ? (
-                      <View style={[styles.titleRow, { marginBottom: theme.spacing.lg }]}>
+                      <View
+                        style={[
+                          styles.titleRow,
+                          headerContent ? styles.titleRowCentered : null,
+                          { marginBottom: headerContent ? theme.spacing.md : theme.spacing.lg },
+                        ]}
+                      >
                         <View style={styles.titleText}>
-                          <Text variant="h2" numberOfLines={1}>
-                            {title}
-                          </Text>
-                          {subtitle ? (
-                            <Text variant="bodySm" tone="secondary" style={{ marginTop: 2 }}>
-                              {subtitle}
-                            </Text>
-                          ) : null}
+                          {headerContent ?? (
+                            <>
+                              <Text variant="h2" numberOfLines={1}>
+                                {title}
+                              </Text>
+                              {subtitle ? (
+                                <Text variant="bodySm" tone="secondary" style={{ marginTop: 2 }}>
+                                  {subtitle}
+                                </Text>
+                              ) : null}
+                            </>
+                          )}
                         </View>
                         {headerAction}
                         <IconButton
@@ -330,12 +353,15 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   keyboardWrap: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
-  sheet: { width: '100%' },
+  // Shrinks into whatever the keyboard leaves, so the scroll area gets shorter
+  // instead of the sheet growing past the top of the screen.
+  sheet: { width: '100%', flexShrink: 1 },
   // The glass surface fills the animated wrapper, which is what carries the
   // translate and the height cap.
   sheetSurface: { width: '100%', flexShrink: 1 },
   handleRow: { alignItems: 'center', paddingTop: 10, paddingBottom: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  titleRowCentered: { alignItems: 'center' },
   titleText: { flex: 1 },
   scroll: { flexGrow: 0 },
 });

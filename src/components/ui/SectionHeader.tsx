@@ -42,10 +42,12 @@ export function SectionHeader({ title, actionLabel, onActionPress, style }: Sect
           hitSlop={12}
           style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
         >
-          <Text variant="labelSm" tone="secondary">
+          {/* A link, so it wears the accent: the one gold word in a section
+              heading is how you know it goes somewhere. */}
+          <Text variant="labelSm" tone="brand">
             {actionLabel}
           </Text>
-          <Icon name="chevronRight" size={15} color={colors.textTertiary} />
+          <Icon name="chevronRight" size={15} color={colors.brandText} />
         </Pressable>
       ) : null}
     </View>

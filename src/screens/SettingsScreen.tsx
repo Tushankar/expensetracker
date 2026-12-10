@@ -746,6 +746,10 @@ function AccentSwatch({
           <Text
             variant="labelSm"
             numberOfLines={1}
+            // Four swatches share a 360dp row; "Champagne" steps down a size
+            // rather than losing its last letters.
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             style={{ flex: 1, minWidth: 0 }}
             color={selected ? theme.colors.textPrimary : theme.colors.textSecondary}
           >
