@@ -403,7 +403,7 @@ function PersonRow({ person, onPress }: { person: Person; onPress: () => void })
     net > 0 ? theme.colors.positive : net < 0 ? theme.colors.negative : theme.colors.textTertiary;
 
   const detail = bothWays
-    ? `${formatINR(person.totalOwedToMe)} out · ${formatINR(person.totalIOwe)} in`
+    ? `${formatINR(person.totalOwedToMe)} out, ${formatINR(person.totalIOwe)} in`
     : person.activeObligationsCount > 0
       ? `${person.activeObligationsCount} open ${person.activeObligationsCount === 1 ? 'item' : 'items'}`
       : (person.phone ?? 'Nothing outstanding');

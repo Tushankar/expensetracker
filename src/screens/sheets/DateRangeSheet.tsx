@@ -63,7 +63,7 @@ export function DateRangeSheet({ visible, value, onClose, onApply }: DateRangeSh
       maxHeightRatio={0.92}
       footer={
         <Button
-          label={picking ? 'Pick an end date' : `Apply · ${spanDays} ${spanDays === 1 ? 'day' : 'days'}`}
+          label={picking ? 'Pick an end date' : `Apply, ${spanDays} ${spanDays === 1 ? 'day' : 'days'}`}
           onPress={() =>
             onApply({ period: 'custom', customFrom: dayKeyOf(from), customTo: dayKeyOf(to) })
           }

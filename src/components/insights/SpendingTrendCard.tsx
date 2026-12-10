@@ -121,7 +121,7 @@ export function SpendingTrendCard({ overview }: SpendingTrendCardProps) {
             </Text>
             {active.count > 0 ? (
               <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                {`· ${active.count} ${active.count === 1 ? 'entry' : 'entries'}`}
+                {`${active.count} ${active.count === 1 ? 'entry' : 'entries'}`}
               </Text>
             ) : null}
           </>
@@ -170,7 +170,7 @@ export function SpendingTrendCard({ overview }: SpendingTrendCardProps) {
         <Stat label="Total spent" value={formatINR(total)} />
         <Stat label="Daily average" value={formatINR(overview.averageDailySpend)} divided />
         <Stat
-          label={peakName ? `Peak · ${peakName}` : 'Peak'}
+          label={peakName ? `Peak, ${peakName}` : 'Peak'}
           value={peak ? formatINR(peak.value) : '—'}
           divided
         />

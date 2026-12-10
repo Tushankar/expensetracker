@@ -230,7 +230,7 @@ function NotificationRow({
   onPress: (notification: AppNotification) => void;
 }) {
   const theme = useTheme();
-  const when = `${formatDayLabel(notification.createdAt)} · ${formatTime(notification.createdAt)}`;
+  const when = `${formatDayLabel(notification.createdAt)}, ${formatTime(notification.createdAt)}`;
 
   return (
     <Pressable

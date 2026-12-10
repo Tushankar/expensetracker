@@ -162,7 +162,7 @@ export function BudgetsScreen() {
           isCurrent={atCurrent}
           caption={
             atCurrent
-              ? `Day ${currentDay} of ${totalDays} · ${daysRemaining} left`
+              ? `Day ${currentDay} of ${totalDays}, ${daysRemaining} left`
               : 'Tap to return to this month'
           }
           onPrevious={() => setMonth((current) => shiftMonthKey(current, -1))}

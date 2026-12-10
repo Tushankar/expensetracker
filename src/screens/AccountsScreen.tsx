@@ -203,7 +203,7 @@ function AccountRow({ account, onPress }: { account: Account; onPress: () => voi
     account.last4 ? `·· ${account.last4}` : undefined,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   return (
     <ListRow

@@ -199,13 +199,18 @@ export function BarChart({
           {data.map((bar, index) => {
             const isSelected = selectedIndex === index;
             // For dense charts (>14 bars), only show sparse labels (start, end, intervals of 5 or 7, or selected)
-            const shouldShow = labelEvery
-              ? index % labelEvery === 0 || index === data.length - 1 || isSelected
-              : data.length <= 14 ||
-              index === 0 ||
-              index === data.length - 1 ||
-              (data.length <= 31 && (index + 1) % 5 === 0) ||
-              isSelected;
+            const last = index === data.length - 1;
+            // A regular tick this close to the last label would print on top of
+            // it ("30" and "31" read as "3031"), so it gives way to the end.
+            const crowdsLast = !last && data.length - 1 - index < 3;
+            const shouldShow =
+              isSelected ||
+              last ||
+              (labelEvery
+                ? index % labelEvery === 0 && !crowdsLast
+                : data.length <= 14 ||
+                  index === 0 ||
+                  (data.length <= 31 && (index + 1) % 5 === 0 && !crowdsLast));
 
             return (
               <View

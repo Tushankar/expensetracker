@@ -162,7 +162,7 @@ export function InsightsScreen() {
   const budgetMonth = overview?.budgetStatus?.month;
   const budgetTitle =
     budgetMonth && /^\d{4}-\d{2}$/.test(budgetMonth)
-      ? `Budgets · ${monthLabel(dayFromKey(`${budgetMonth}-01`)).split(' ')[0] ?? ''}`
+      ? `Budgets, ${monthLabel(dayFromKey(`${budgetMonth}-01`)).split(' ')[0] ?? ''}`
       : 'Budgets';
 
   /**

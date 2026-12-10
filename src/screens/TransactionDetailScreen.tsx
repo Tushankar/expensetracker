@@ -244,7 +244,7 @@ export function TransactionDetailScreen() {
                   <>
                     <DetailRow
                       label="Category"
-                      value={`${category.group} · ${category.name}`}
+                      value={`${category.group}, ${category.name}`}
                       leading={
                         <IconTile
                           name={toIconName(category.icon)}
@@ -289,7 +289,7 @@ export function TransactionDetailScreen() {
                 <Divider inset={36 + theme.spacing.md} />
                 <DetailRow
                   label="Date"
-                  value={`${formatDayLabel(transaction.date)} · ${formatTime(transaction.date)}`}
+                  value={`${formatDayLabel(transaction.date)}, ${formatTime(transaction.date)}`}
                   leading={
                     <IconTile name="calendar" size="sm" />
                   }
