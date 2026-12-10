@@ -9,12 +9,12 @@ import {
   Icon,
   MerchantAvatar,
   SectionHeader,
+  IconTile,
   Text,
- 
   withAlpha,
 } from '@/components/ui';
 import { merchantDomain } from '@/data/merchants';
-import { layout, useTheme } from '@/theme';
+import { layout, rampOf, useTheme } from '@/theme';
 import type { CategorySlice, Paise } from '@/types/models';
 import { formatINR, percentChange } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -91,10 +91,13 @@ export function SpendingOverview({
     Math.min(width, layout.maxContentWidth) - layout.screenGutter * 2 - theme.spacing.xl * 2;
   const sideBySide = innerWidth >= SIDE_BY_SIDE_MIN;
 
-  const segments = breakdown.map((slice) => ({
+  // One accent, ranked: the biggest category in full Paisa green, each smaller
+  // one a step back, so the ring reads as the app's own colour, not a fruit bowl.
+  const ramp = rampOf(theme.colors.brand, theme.colors.background, breakdown.length);
+  const segments = breakdown.map((slice, index) => ({
     key: slice.key,
     share: slice.share,
-    color: slice.color,
+    color: ramp[index] ?? slice.color,
     label: slice.label,
     group: slice.group,
     icon: slice.icon,
@@ -158,7 +161,6 @@ export function SpendingOverview({
               segments={segments}
               size={RING_SIZE}
               thickness={RING_THICKNESS}
-              gradient
               rounded
               gradientId="spendingSplit"
               accessibilityLabel={`Spending split: ${segments
@@ -223,7 +225,6 @@ export function SpendingOverview({
               // Stacked, the cards take the full width; beside the ring they centre
               // on it rather than stretching to the row's height.
               alignSelf: sideBySide ? 'auto' : 'stretch',
-              gap: theme.spacing.sm,
             }}
           >
             {segments.map((segment, index) => (
@@ -236,6 +237,7 @@ export function SpendingOverview({
                 percent={segment.percent}
                 share={segment.share}
                 color={segment.color}
+                first={index === 0}
                 onPress={
                   onCategoryPress ? () => onCategoryPress(segment.key, segment.label) : undefined
                 }
@@ -365,11 +367,11 @@ function PeriodControl({
 }
 
 /**
- * One category, as its own panel.
- *
- * The share is printed in the category's own colour so the figure, the bar and
- * the arc in the ring are all recognisably the same thing; the amount stays in
- * primary text, because it is the number being read rather than matched.
+ * One category, as a ledger row: graphite glyph, name and group, the amount
+ * with its share beneath, and a thin bar. The bar is the only place the
+ * category's colour appears, because it is the key back to its arc in the ring;
+ * the glyph and the numbers stay neutral so the list does not turn into a row of
+ * sweets.
  */
 function CategoryCard({
   label,
@@ -379,6 +381,7 @@ function CategoryCard({
   percent,
   share,
   color,
+  first = false,
   onPress,
 }: {
   label: string;
@@ -388,6 +391,7 @@ function CategoryCard({
   percent: number;
   share: number;
   color: string;
+  first?: boolean;
   onPress?: () => void;
 }) {
   const theme = useTheme();
@@ -397,11 +401,9 @@ function CategoryCard({
     <View
       style={{
         gap: theme.spacing.sm,
-        padding: theme.spacing.md,
-        borderRadius: theme.radius.md,
-        backgroundColor: theme.colors.surfaceElevated,
-        borderWidth: theme.layout.hairline,
-        borderColor: theme.colors.border,
+        paddingVertical: theme.spacing.md,
+        borderTopWidth: first ? 0 : theme.layout.hairline,
+        borderTopColor: theme.colors.divider,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
@@ -410,24 +412,9 @@ function CategoryCard({
             category that is not a business keeps its own glyph, which says more
             than a monogram letter would. */}
         {domain ? (
-          <MerchantAvatar name={label} domain={domain} size={40} style={{ borderRadius: 20 }} />
+          <MerchantAvatar name={label} domain={domain} size={36} />
         ) : (
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: withAlpha(color, 0.16),
-              borderWidth: theme.layout.hairline,
-              borderColor: withAlpha(color, 0.32),
-            }}
-          >
-            <Icon name={toIconName(icon)} size={19} color={color} strokeWidth={2} />
-          </View>
+          <IconTile name={toIconName(icon)} size="sm" />
         )}
 
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -442,11 +429,16 @@ function CategoryCard({
         </View>
 
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text variant="labelSm" color={color} numberOfLines={1}>
-            {`${percent}%`}
-          </Text>
           <Text variant="amountSm" numberOfLines={1}>
             {formatINR(amount)}
+          </Text>
+          <Text
+            variant="caption"
+            tone="tertiary"
+            numberOfLines={1}
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {`${percent}%`}
           </Text>
         </View>
 
@@ -455,14 +447,11 @@ function CategoryCard({
         ) : null}
       </View>
 
-      {/* The track is a wash of the category's own colour rather than a neutral
-          grey. A 3% fill on a grey track reads as a stray mark; on a tinted one it
-          reads as a bar that is nearly empty, which is the thing being said. */}
       <View
         style={{
-          height: 6,
-          borderRadius: 3,
-          backgroundColor: withAlpha(color, 0.16),
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: theme.colors.surfaceStrong,
           overflow: 'hidden',
         }}
       >
@@ -471,7 +460,7 @@ function CategoryCard({
             // Floored so a tiny slice is still a bar, but never rounded up.
             width: `${Math.min(100, Math.max(2, share * 100))}%`,
             height: '100%',
-            borderRadius: 3,
+            borderRadius: 2,
             backgroundColor: color,
           }}
         />

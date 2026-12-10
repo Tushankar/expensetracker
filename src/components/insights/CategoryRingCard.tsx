@@ -3,7 +3,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import type { MetricChange } from '@/api/types';
 import { DonutChart } from '@/components/charts';
 import { AmountDisplay, Card, EmptyState, Icon, Text } from '@/components/ui';
-import { layout, useTheme, withAlpha } from '@/theme';
+import { layout, rampOf, useTheme, withAlpha } from '@/theme';
 import type { CategorySlice, Paise } from '@/types/models';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -64,7 +64,11 @@ export function CategoryRingCard({
   const up = direction === 'up';
   const deltaColor = up ? theme.colors.negative : theme.colors.positive;
 
-  const segments = breakdown.map((slice) => ({
+  // One accent, ranked: the biggest category in full Paisa green, each smaller
+  // one a step back, matching the ring on Home.
+  const ramp = rampOf(theme.colors.brand, theme.colors.background, breakdown.length);
+  const slices = breakdown.map((slice, index) => ({ ...slice, color: ramp[index] ?? slice.color }));
+  const segments = slices.map((slice) => ({
     key: slice.key,
     share: slice.share,
     color: slice.color,
@@ -169,7 +173,7 @@ export function CategoryRingCard({
               gap: 2,
             }}
           >
-            {breakdown.map((slice, index) => (
+            {slices.map((slice, index) => (
               <LegendRow
                 key={`ring-legend-${slice.key || index}-${index}`}
                 slice={slice}

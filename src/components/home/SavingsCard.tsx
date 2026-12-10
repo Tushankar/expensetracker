@@ -27,7 +27,12 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
   const percent = Math.round(Math.abs(rate) * 100);
   const accent = overspent ? theme.colors.negative : theme.colors.positive;
   const kept = overspent ? 1 : Math.min(1, Math.max(0, rate));
-  const note = overspent
+  const noIncome = summary.income <= 0;
+  const note = noIncome
+    ? overspent
+      ? 'No income recorded, so all of it is spending'
+      : 'No income recorded this period'
+    : overspent
     ? `Spending ran ${percent}% past what came in`
     : percent >= HEALTHY_RATE
       ? `${percent}% kept, above the ${HEALTHY_RATE}% target`
@@ -37,8 +42,12 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
     <Card radius="xl" padding="lg">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="label">{overspent ? 'Overspent this period' : 'Saved this period'}</Text>
-        <Text variant="caption" color={accent} style={{ fontVariant: ['tabular-nums'] }}>
-          {summary.income > 0 ? `${overspent ? '-' : ''}${percent}% of income` : 'No income yet'}
+        <Text
+          variant="caption"
+          color={noIncome ? theme.colors.textTertiary : accent}
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
+          {noIncome ? 'No income yet' : `${overspent ? '-' : ''}${percent}% of income`}
         </Text>
       </View>
 

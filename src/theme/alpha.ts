@@ -101,3 +101,17 @@ function rgba(r: number, g: number, b: number, a: number): string {
   const alpha = Math.max(0, Math.min(1, a));
   return `rgba(${clamp(r)}, ${clamp(g)}, ${clamp(b)}, ${Number(alpha.toFixed(4))})`;
 }
+
+/** Strength of each rank in a ramp: the largest slice at full colour, then stepping back. */
+const RAMP_STEPS = [1, 0.7, 0.5, 0.36, 0.26, 0.2] as const;
+
+/**
+ * Shades of one colour for a ranked series, flattened over `backdrop` so each is
+ * solid. Charts use it to draw categories in the app's own accent, darkest for
+ * the biggest share, instead of a different hue per category.
+ */
+export function rampOf(color: string, backdrop: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) =>
+    flatten(withAlpha(color, RAMP_STEPS[Math.min(index, RAMP_STEPS.length - 1)] ?? 0.2), backdrop),
+  );
+}

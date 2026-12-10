@@ -11,6 +11,7 @@ export type MessageStateAction = {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  icon?: IconName;
 };
 
 export type MessageStateProps = {
@@ -54,8 +55,8 @@ export function MessageState({
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: theme.spacing.xl,
-          paddingVertical: theme.spacing.xxxl,
-          gap: theme.spacing.sm,
+          paddingVertical: fill ? theme.spacing.xxxl : theme.spacing.xxl,
+          gap: theme.spacing.xs,
         },
         fill && { flex: 1 },
         style,
@@ -63,9 +64,9 @@ export function MessageState({
     >
       <View
         style={{
-          width: 52,
-          height: 52,
-          borderRadius: theme.radius.lg,
+          width: 40,
+          height: 40,
+          borderRadius: theme.radius.md,
           alignItems: 'center',
           justifyContent: 'center',
           // Graphite, never a colour wash: only the error glyph may carry a tone.
@@ -75,32 +76,28 @@ export function MessageState({
           marginBottom: theme.spacing.sm,
         }}
       >
-        <Icon name={icon} size={24} color={glyph} strokeWidth={1.75} />
+        <Icon name={icon} size={19} color={glyph} strokeWidth={1.75} />
       </View>
 
-      <Text variant="h3" align="center">
+      <Text variant="label" align="center">
         {title}
       </Text>
 
       {description ? (
-        <Text
-          variant="bodySm"
-          tone="secondary"
-          align="center"
-          style={{ maxWidth: 300, lineHeight: 21 }}
-        >
+        <Text variant="caption" tone="tertiary" align="center" style={{ maxWidth: 260 }}>
           {description}
         </Text>
       ) : null}
 
       {action || secondaryAction ? (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.md, marginTop: theme.spacing.lg }}>
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
           {action ? (
             <Button
               label={action.label}
               onPress={action.onPress}
-              variant={action.variant ?? 'primary'}
-              size="md"
+              variant={action.variant ?? 'secondary'}
+              leftIcon={action.icon}
+              size="sm"
             />
           ) : null}
           {secondaryAction ? (
@@ -108,7 +105,8 @@ export function MessageState({
               label={secondaryAction.label}
               onPress={secondaryAction.onPress}
               variant={secondaryAction.variant ?? 'ghost'}
-              size="md"
+              leftIcon={secondaryAction.icon}
+              size="sm"
             />
           ) : null}
         </View>

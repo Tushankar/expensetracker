@@ -382,9 +382,10 @@ export function HomeScreen() {
                 empty={{
                   icon: 'inbox',
                   title: 'Nothing this period',
-                  description: 'Tap the plus button to record a transaction.',
+                  description: 'Expenses you add will show up here.',
                   action: {
                     label: 'Add expense',
+                    icon: 'plus',
                     onPress: () => openAddSheet('expense'),
                   },
                 }}

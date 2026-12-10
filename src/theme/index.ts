@@ -9,7 +9,7 @@ export {
   type CategoryHue,
   type ColorTokens,
 } from './colors';
-export { flatten, shadeBlack, sheenWhite, withAlpha } from './alpha';
+export { flatten, rampOf, shadeBlack, sheenWhite, withAlpha } from './alpha';
 export {
   glassByAccent,
   type GlassLayer,
