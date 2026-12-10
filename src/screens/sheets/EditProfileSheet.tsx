@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { errorMessage, isApiError, useUpdateProfile } from '@/api';
 import { BottomSheet, Button, Icon, Input, Text } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { errorFeedback, successFeedback } from '@/utils/haptics';
 
@@ -21,6 +22,7 @@ export type EditProfileSheetProps = {
  */
 export function EditProfileSheet({ visible, onClose }: EditProfileSheetProps) {
   const theme = useTheme();
+  const showToast = useUiStore((state) => state.showToast);
   const user = useAuthStore((state) => state.user);
   const update = useUpdateProfile();
 
@@ -42,6 +44,7 @@ export function EditProfileSheet({ visible, onClose }: EditProfileSheetProps) {
     try {
       await update.mutateAsync({ name: name.trim(), currency: currency.trim().toUpperCase() });
       successFeedback();
+      showToast({ message: 'Profile updated' });
       onClose();
     } catch (cause) {
       errorFeedback();

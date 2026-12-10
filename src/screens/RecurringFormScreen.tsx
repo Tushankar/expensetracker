@@ -41,11 +41,13 @@ import {
 } from '@/components/ui';
 import type { RootStackParamList } from '@/navigation/types';
 import { AccountPicker, CategoryPicker, MethodPicker } from '@/screens/sheets/pickers';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import {
   RUPEE,
   applyAmountKey,
   formatAmountInput,
+  formatINR,
   paiseToRupeeInput,
   rupeesToPaise,
 } from '@/utils/currency';
@@ -104,6 +106,7 @@ export function RecurringFormScreen() {
 function RecurringForm({ existing }: { existing?: RecurringRule }) {
   const theme = useTheme();
   const navigation = useNavigation();
+  const showToast = useUiStore((state) => state.showToast);
   const editing = Boolean(existing);
 
   // One clock reading per mount; see the note in UpcomingCard.
@@ -222,6 +225,10 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
         await create.mutateAsync(input);
       }
       successFeedback();
+      showToast({
+        message: existing ? 'Recurring updated' : 'Recurring added',
+        detail: `${base.name}  ·  ${formatINR(paise)}`,
+      });
       navigation.goBack();
     } catch (cause) {
       errorFeedback();
@@ -247,6 +254,11 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
             remove.mutate(existing.id, {
               onSuccess() {
                 successFeedback();
+                showToast({
+                  message: 'Recurring deleted',
+                  detail: 'Past entries are kept',
+                  tone: 'neutral',
+                });
                 navigation.goBack();
               },
               onError(cause) {
@@ -478,7 +490,27 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
             variant="secondary"
             size="md"
             loading={pause.isPending}
-            onPress={() => pause.mutate({ id: existing.id, paused: !existing.isPaused })}
+            onPress={() =>
+              pause.mutate(
+                { id: existing.id, paused: !existing.isPaused },
+                {
+                  onSuccess(rule) {
+                    successFeedback();
+                    showToast({
+                      message: rule.isPaused ? 'Paused' : 'Resumed',
+                      detail: rule.isPaused
+                        ? `${rule.name} won't run until you resume it`
+                        : `${rule.name} runs again from the next date`,
+                      tone: rule.isPaused ? 'neutral' : 'success',
+                    });
+                  },
+                  onError(cause) {
+                    errorFeedback();
+                    setError(errorMessage(cause));
+                  },
+                },
+              )
+            }
             style={{ flex: 1 }}
           />
           <Button

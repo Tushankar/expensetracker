@@ -19,6 +19,7 @@ import { QueryState } from '@/components/data/QueryState';
 import { toIconName } from '@/components/icons/registry';
 import { Button, Card, Icon, IconTile, Input, Screen, Text } from '@/components/ui';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { RUPEE, formatINR, rupeesToPaise } from '@/utils/currency';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
@@ -77,6 +78,7 @@ export function AccountFormScreen() {
 function AccountForm({ existing }: { existing?: Account }) {
   const theme = useTheme();
   const navigation = useNavigation();
+  const showToast = useUiStore((state) => state.showToast);
   const editing = Boolean(existing);
   const accountId = existing?.id;
 
@@ -134,6 +136,8 @@ function AccountForm({ existing }: { existing?: Account }) {
         await create.mutateAsync({ ...payload, balance: rupeesToPaise(openingBalance) });
       }
       successFeedback();
+      // Raised through the store so it outlives this screen as it closes.
+      showToast({ message: editing ? 'Account updated' : 'Account added', detail: payload.name });
       navigation.goBack();
     } catch (cause) {
       errorFeedback();
@@ -160,8 +164,13 @@ function AccountForm({ existing }: { existing?: Account }) {
           style: 'destructive',
           onPress: () => {
             remove.mutate(accountId, {
-              onSuccess() {
+              onSuccess(result) {
                 successFeedback();
+                showToast(
+                  result.archived
+                    ? { message: 'Account archived', detail: 'Its transactions are kept', tone: 'neutral' }
+                    : { message: 'Account deleted', tone: 'neutral' },
+                );
                 navigation.goBack();
               },
               onError(cause) {

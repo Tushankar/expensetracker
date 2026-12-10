@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { errorMessage, isApiError, useCreatePerson, type Person } from '@/api';
 import { BottomSheet, Button, Icon, Input, Text } from '@/components/ui';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { errorFeedback, successFeedback } from '@/utils/haptics';
 
@@ -25,6 +26,7 @@ export type AddPersonSheetProps = {
  */
 export function AddPersonSheet({ visible, onClose, onCreated }: AddPersonSheetProps) {
   const theme = useTheme();
+  const showToast = useUiStore((state) => state.showToast);
   const create = useCreatePerson();
 
   const [name, setName] = useState('');
@@ -53,6 +55,7 @@ export function AddPersonSheet({ visible, onClose, onCreated }: AddPersonSheetPr
         note: note.trim() || undefined,
       });
       successFeedback();
+      showToast({ message: 'Person added', detail: person.name });
       onCreated?.(person);
       onClose();
     } catch (cause) {

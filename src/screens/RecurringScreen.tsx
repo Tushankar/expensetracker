@@ -25,9 +25,11 @@ import {
   SkeletonRow,
   Text,
 } from '@/components/ui';
+import { errorMessage } from '@/api/errors';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
-import { tapFeedback } from '@/utils/haptics';
+import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 
 /**
  * Standing instructions: rent, Netflix, the gym, an EMI, a salary credit.
@@ -48,6 +50,7 @@ export function RecurringScreen() {
   const categories = useCategoryMap();
   const accounts = useAccountMap();
   const pause = usePauseRecurring();
+  const showToast = useUiStore((state) => state.showToast);
 
   const rules = query.data ?? [];
   const live = rules.filter((rule) => rule.isActive && !rule.isPaused);
@@ -63,7 +66,24 @@ export function RecurringScreen() {
   }
 
   function togglePause(rule: RecurringRule) {
-    pause.mutate({ id: rule.id, paused: !rule.isPaused });
+    pause.mutate(
+      { id: rule.id, paused: !rule.isPaused },
+      {
+        onSuccess(updated) {
+          successFeedback();
+          showToast({
+            message: updated.isPaused ? 'Paused' : 'Resumed',
+            detail: updated.name,
+            tone: updated.isPaused ? 'neutral' : 'success',
+          });
+        },
+        // A toggle that fails silently looks like it worked until the next charge.
+        onError(cause) {
+          errorFeedback();
+          showToast({ message: 'Could not update', detail: errorMessage(cause), tone: 'error' });
+        },
+      },
+    );
   }
 
   return (

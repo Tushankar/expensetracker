@@ -45,11 +45,11 @@ npm install
 npm start                # then press i / a, or scan the QR code
 ```
 
-The app finds the API on its own: it reuses the host Expo is already serving the
-bundle from, on port 4000. That means a physical device works with no configuration —
-`localhost` on a phone is the phone. Override it with `EXPO_PUBLIC_API_URL` in `.env`
-for a tunnel or a deployed server, and restart the bundler afterwards (Metro inlines
-`EXPO_PUBLIC_*` at start-up). Settings shows the resolved URL in a dev build.
+The app talks to the production API at `https://expense.tushankar.online/api/v1`
+(see `src/api/config.ts`). `EXPO_PUBLIC_API_URL` in `.env` overrides it — the
+end-to-end suite uses that to run against a test server — and the bundler must be
+restarted afterwards (Metro inlines `EXPO_PUBLIC_*` at start-up). Settings shows the
+resolved URL in a dev build.
 
 ## Checks
 

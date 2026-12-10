@@ -24,6 +24,7 @@ import {
   Text,
   type SegmentOption,
 } from '@/components/ui';
+import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 import {
   RUPEE,
@@ -80,6 +81,7 @@ export function BudgetFormSheet({
   initialAmount,
 }: BudgetFormSheetProps) {
   const theme = useTheme();
+  const showToast = useUiStore((state) => state.showToast);
   const editing = budget !== null;
 
   const [step, setStep] = useState<'form' | 'category'>('form');
@@ -136,6 +138,10 @@ export function BudgetFormSheet({
         );
       }
       successFeedback();
+      showToast({
+        message: editing ? 'Budget updated' : 'Budget set',
+        detail: `${scope === 'overall' ? 'Overall' : (category?.name ?? 'Category')}  ·  ${formatINR(paise)} a month`,
+      });
       onClose();
     } catch (cause) {
       errorFeedback();
@@ -161,6 +167,7 @@ export function BudgetFormSheet({
             remove.mutate(budget.id, {
               onSuccess() {
                 successFeedback();
+                showToast({ message: 'Budget removed', tone: 'neutral' });
                 onClose();
               },
               onError(cause) {

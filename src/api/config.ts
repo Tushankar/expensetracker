@@ -1,34 +1,16 @@
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
-
-/** Port the API listens on. Matches `PORT` in `server/.env`. */
-const API_PORT = 4000;
+/** The production API. Every build talks to this unless told otherwise. */
+const PRODUCTION_API_URL = 'https://expense.tushankar.online/api/v1';
 
 /**
- * Where the API lives, resolved in the order that makes the app work without
- * anyone editing a file.
+ * Where the API lives.
  *
- * 1. `EXPO_PUBLIC_API_URL`, for a real deployment or a tunnel.
- * 2. The host serving this bundle. On a phone `localhost` is the *phone*, so a
- *    hard-coded one fails on every device that is not the simulator. Expo already
- *    knows the LAN address the dev server is reachable at — it is how the bundle
- *    got here — so reusing it means a physical device works with no setup.
- * 3. Localhost, for the iOS simulator and web. Android's emulator reaches the
- *    host machine at 10.0.2.2 rather than 127.0.0.1.
+ * Always the production server. `EXPO_PUBLIC_API_URL` can still point a build
+ * somewhere else — the end-to-end suite uses it to run against a test server —
+ * but nothing falls back to a local machine any more.
  */
 function resolveBaseUrl(): string {
   const explicit = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
-
-  const hostUri = Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost;
-  const host = hostUri?.split(':')[0];
-
-  if (host && host !== 'localhost' && host !== '127.0.0.1') {
-    return `http://${host}:${API_PORT}/api/v1`;
-  }
-
-  const fallback = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-  return `http://${fallback}:${API_PORT}/api/v1`;
+  return (explicit || PRODUCTION_API_URL).replace(/\/+$/, '');
 }
 
 export const API_BASE_URL = resolveBaseUrl();

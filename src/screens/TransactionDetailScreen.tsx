@@ -50,6 +50,7 @@ export function TransactionDetailScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'TransactionDetail'>>();
   const openEditSheet = useUiStore((state) => state.openEditSheet);
+  const showToast = useUiStore((state) => state.showToast);
 
   const receiptStatus = useReceiptStatus();
   const receiptsQuery = useReceipts(route.params.id);
@@ -83,8 +84,10 @@ export function TransactionDetailScreen() {
         transactionId: route.params.id,
       });
       successFeedback();
-    } catch {
+      showToast({ message: 'Receipt attached' });
+    } catch (cause) {
       errorFeedback();
+      showToast({ message: 'Could not attach the receipt', detail: errorMessage(cause), tone: 'error' });
     }
   }
 
@@ -96,7 +99,17 @@ export function TransactionDetailScreen() {
       {
         text: 'Remove',
         style: 'destructive',
-        onPress: () => removeReceipt.mutate(receipt.id),
+        onPress: () =>
+          removeReceipt.mutate(receipt.id, {
+            onSuccess() {
+              successFeedback();
+              showToast({ message: 'Receipt removed', tone: 'neutral' });
+            },
+            onError(cause) {
+              errorFeedback();
+              showToast({ message: 'Could not remove the receipt', detail: errorMessage(cause), tone: 'error' });
+            },
+          }),
       },
     ]);
   }
@@ -153,6 +166,11 @@ export function TransactionDetailScreen() {
             remove.mutate(transaction.id, {
               onSuccess() {
                 successFeedback();
+                showToast({
+                  message: 'Transaction deleted',
+                  detail: `${amountText}  ·  ${titleText}`,
+                  tone: 'neutral',
+                });
                 navigation.goBack();
               },
               onError(error) {
