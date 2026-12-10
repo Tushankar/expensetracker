@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Stop } from 'react-native-svg';
 
+import { svgRotateProps } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -122,9 +123,7 @@ export function BudgetGauge({
           </LinearGradient>
         </Defs>
 
-        {/* Rotated with an SVG transform rather than rotation/originX/originY:
-            those reach the DOM on web as an invalid transform-origin attribute. */}
-        <G transform={`rotate(${START_DEG} ${center} ${center})`}>
+        <G {...svgRotateProps(START_DEG, center, center)}>
           <Circle
             cx={center}
             cy={center}
