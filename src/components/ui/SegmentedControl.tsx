@@ -109,6 +109,10 @@ export function SegmentedControl<T extends string>({
               left: TRACK_PADDING,
               width: segmentWidth,
               height: THUMB_HEIGHT,
+              // The shadow takes its outline from this view, not from the
+              // rounded fill inside it. Without the radius here it is cast by a
+              // square box, and its corners show past the capsule on both ends.
+              borderRadius: THUMB_HEIGHT / 2,
             },
           ]}
         >
