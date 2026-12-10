@@ -325,6 +325,7 @@ export function AddMoneyOwedSheet({
             label={submitting ? 'Saving...' : 'Save'}
             variant="primary"
             size="lg"
+            fullWidth
             onPress={handleSubmit}
             disabled={submitting}
           />

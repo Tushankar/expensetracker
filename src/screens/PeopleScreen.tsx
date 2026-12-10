@@ -291,6 +291,7 @@ export function PeopleScreen() {
                       label="Clear search"
                       variant="secondary"
                       size="sm"
+                      align="center"
                       onPress={() => setSearch('')}
                       style={{ marginTop: theme.spacing.xs }}
                     />
@@ -300,6 +301,7 @@ export function PeopleScreen() {
                       leftIcon="plus"
                       variant="brand"
                       size="md"
+                      align="center"
                       onPress={openAdd}
                       style={{ marginTop: theme.spacing.sm }}
                     />

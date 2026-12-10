@@ -6,7 +6,6 @@ import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  API_BASE_URL,
   errorMessage,
   useExportTransactions,
   useLogout,
@@ -508,15 +507,6 @@ export function SettingsScreen() {
           <Card padding={0} radius="xl">
             <View style={{ paddingHorizontal: theme.spacing.lg }}>
               <ListRow
-                title="Design system"
-                subtitle="Components, states and tokens"
-                leading={<IconTile name="sliders" />}
-                showChevron
-                onPress={() => navigation.navigate('DesignSystem')}
-                accessibilityHint="Opens the component gallery"
-              />
-              <Divider inset={DIVIDER_INSET} />
-              <ListRow
                 title="Sign out"
                 subtitle="Ends this session on this device"
                 leading={<IconTile name="arrowRight" />}
@@ -533,17 +523,6 @@ export function SettingsScreen() {
             </View>
           </Card>
         </Group>
-
-        {__DEV__ ? (
-          <Card variant="muted" radius="md" padding="lg" style={{ marginTop: theme.spacing.xxl }}>
-            <Text variant="caption" tone="tertiary">
-              API
-            </Text>
-            <Text variant="caption" tone="secondary" selectable style={{ marginTop: 2 }}>
-              {API_BASE_URL}
-            </Text>
-          </Card>
-        ) : null}
 
         <View style={{ alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.huge }}>
           <LogoMark size={28} />

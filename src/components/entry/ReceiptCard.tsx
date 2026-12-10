@@ -131,6 +131,7 @@ export function ReceiptCard({
               leftIcon="camera"
               variant="tonal"
               size="sm"
+              align="center"
               onPress={onAttach}
               loading={busy}
             />

@@ -235,6 +235,7 @@ export function PersonDetailScreen() {
             label="+ Add Money"
             variant="primary"
             size="md"
+            fullWidth
             onPress={handleAddMoney}
           />
         </View>
@@ -244,6 +245,7 @@ export function PersonDetailScreen() {
               label="Record Repayment"
               variant="secondary"
               size="md"
+              fullWidth
               onPress={() => handleRecordRepayment(activeObligations[0]!)}
             />
           </View>

@@ -208,6 +208,7 @@ export function RepaymentSheet({
             label={`Pay Full ${formatINR(remainingAmount)}`}
             variant="ghost"
             size="sm"
+            align="center"
             onPress={() => setAmountInput(paiseToRupeeInput(remainingAmount))}
             style={{ marginBottom: theme.spacing.md }}
           />
@@ -222,6 +223,7 @@ export function RepaymentSheet({
             label={submitting ? 'Saving...' : 'Save Repayment'}
             variant="primary"
             size="lg"
+            fullWidth
             onPress={handleSubmit}
             disabled={submitting}
           />
