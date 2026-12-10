@@ -22,13 +22,12 @@ import {
   Text,
   type SegmentOption,
 } from '@/components/ui';
+import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme';
 import { errorFeedback, successFeedback } from '@/utils/haptics';
 
 type Mode = 'signIn' | 'signUp';
-
-const DEVELOPER_EMAIL = 'sahatushankar234@gmail.com';
 
 const MODES: readonly SegmentOption<Mode>[] = [
   { value: 'signIn', label: 'Sign in' },
@@ -299,7 +298,7 @@ export function AuthScreen() {
 
           <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
             <Text variant="caption" tone="tertiary" align="center">
-              Designed & developed by Tushankar
+              Designed & developed by {DEVELOPER_NAME}
             </Text>
             <Pressable
               onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
