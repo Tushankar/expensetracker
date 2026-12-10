@@ -122,7 +122,9 @@ export function BudgetGauge({
           </LinearGradient>
         </Defs>
 
-        <G rotation={START_DEG} originX={center} originY={center}>
+        {/* Rotated with an SVG transform rather than rotation/originX/originY:
+            those reach the DOM on web as an invalid transform-origin attribute. */}
+        <G transform={`rotate(${START_DEG} ${center} ${center})`}>
           <Circle
             cx={center}
             cy={center}
