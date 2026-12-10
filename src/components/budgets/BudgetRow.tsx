@@ -79,7 +79,7 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         {compact ? null : (
           <IconTile
-            name={toIconName(budget.categoryIcon ?? 'target')}
+            name={toIconName(budget.categoryIcon ?? 'gauge')}
             color={
               budget.scope === 'overall'
                 ? theme.colors.brandText

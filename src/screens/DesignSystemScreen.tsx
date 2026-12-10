@@ -46,9 +46,9 @@ const GLASS_TONES: { tone: GlassTone; note: string }[] = [
 ];
 
 const TYPE_SAMPLES: { variant: TypeVariant; label: string }[] = [
-  // Instrument Serif — titles and large figures only. Money itself is drawn with
-  // `AmountDisplay`, which sets the rupee mark in Inter because the serif has none.
-  { variant: 'titleDisplay', label: 'Title (serif)' },
+  // The display weight: titles and large figures. Money itself is drawn with
+  // `AmountDisplay`, which sets the rupee mark smaller beside the figure.
+  { variant: 'titleDisplay', label: 'Title (display)' },
   { variant: 'amountDisplay', label: '48,250' },
   { variant: 'display', label: 'Display' },
   { variant: 'h1', label: 'Heading 1' },

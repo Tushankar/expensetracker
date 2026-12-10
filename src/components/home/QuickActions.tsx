@@ -33,7 +33,7 @@ const ACTIONS: readonly ActionSpec[] = [
   { key: 'add', label: 'Add', icon: 'plus', hint: 'Opens the new transaction sheet' },
   { key: 'scan', label: 'Scan bill', icon: 'scan', hint: 'Photograph a receipt to fill in an expense' },
   { key: 'split', label: 'Split', icon: 'users', hint: 'Opens people, money owed and split bills' },
-  { key: 'budgets', label: 'Budgets', icon: 'target', hint: 'Opens your budgets' },
+  { key: 'budgets', label: 'Budgets', icon: 'gauge', hint: 'Opens your budgets' },
 ];
 
 const TILE = 56;

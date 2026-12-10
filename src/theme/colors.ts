@@ -73,8 +73,8 @@ export type ColorTokens = {
   infoSurface: string;
 
   /**
-   * The house hues, the same under every accent. Gold is the champagne accent;
-   * mint and violet are the glows behind the glass. For decoration and charts —
+   * The house hues, the same under every accent. Chart and decoration hues
+   * only. For decoration and charts —
    * meaning still goes through `brand`, `positive` and `negative`.
    */
   gold: string;

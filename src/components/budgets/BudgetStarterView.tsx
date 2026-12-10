@@ -192,7 +192,7 @@ export function BudgetStarterView({
           />
           <Button
             label="Set an overall monthly cap"
-            leftIcon="target"
+            leftIcon="gauge"
             variant="secondary"
             size="md"
             fullWidth

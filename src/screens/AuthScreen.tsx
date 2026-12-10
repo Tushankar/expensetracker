@@ -138,13 +138,21 @@ export function AuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={FadeIn.duration(theme.duration.slow)}>
-            <LogoMark size={52} />
+          <Animated.View
+            entering={FadeIn.duration(theme.duration.slow)}
+            style={{ alignItems: 'center' }}
+          >
+            <LogoMark size={56} />
 
-            <Text variant="displayLg" style={{ marginTop: theme.spacing.xxl }}>
+            <Text variant="displayLg" align="center" style={{ marginTop: theme.spacing.xl }}>
               Paisa
             </Text>
-            <Text variant="body" tone="secondary" style={{ marginTop: theme.spacing.sm }}>
+            <Text
+              variant="body"
+              tone="secondary"
+              align="center"
+              style={{ marginTop: theme.spacing.sm, maxWidth: 300 }}
+            >
               {mode === 'signIn'
                 ? 'Welcome back. Pick up where you left off.'
                 : 'Track every rupee, from Swiggy to SIPs.'}

@@ -62,7 +62,7 @@ export function StatGrid({ overview }: StatGridProps) {
         <Stat
           label="Savings rate"
           value={overview.savingsRate === null ? '—' : formatPercent(overview.savingsRate)}
-          icon="target"
+          icon="piggyBank"
           accent={theme.colors.brandText}
           hint={overview.savingsRate === null ? 'No income recorded' : undefined}
         />

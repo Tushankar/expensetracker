@@ -1,62 +1,62 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 
-import { GlassFill, Icon, PillButton, Text, withAlpha } from '@/components/ui';
+import type { DailySpend } from '@/api/types';
+import { DailyBars } from '@/components/charts/DailyBars';
+import { Icon, PillButton, Text, withAlpha } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { PeriodSummary } from '@/types/models';
 import { formatINR, percentChange } from '@/utils/currency';
+import { dailyExpense, dayKeys, shortDayLabel, todayIndex } from '@/utils/dailySeries';
 
 export type ActivitySummaryCardProps = {
   summary: PeriodSummary;
+  /**
+   * The server's daily buckets for the same period. Optional: until they arrive
+   * the card shows its figures without the strip.
+   */
+  daily?: readonly DailySpend[];
   /** Opens the period picker. Omit it and the label is plain text. */
   onPeriodPress?: () => void;
 };
 
 /**
- * The period's money at the top of Activity: what went out, what came in, and what
- * merely moved.
+ * The period's money at the top of Activity, set like a statement: the total
+ * and its change, the period day by day, then money in, money out and the net.
  *
- * Every figure is exact — the server aggregates over the whole period, while
- * anything drawn from the loaded pages would be a picture of how far the user has
- * scrolled. The one graphic is a ratio, not a trend, for the same reason.
+ * Every figure is exact. The totals are the server's summary and the bars are
+ * its daily buckets, both over the whole period, so neither depends on how far
+ * the list below has been scrolled.
  *
- * The period pill lives here rather than in the toolbar above, for the same
- * reason it lives on the balance card on Home: the control belongs to the
- * figures it changes. Keeping it in the header meant a 158dp pill crushing the
- * type chips beside it into 192dp — enough for "All", "Expenses" and half of
- * "Income" — while the card underneath printed the very same date range again.
+ * The period control lives on the card because it changes these figures; in the
+ * toolbar it crushed the type chips beside it.
  */
-export function ActivitySummaryCard({ summary, onPeriodPress }: ActivitySummaryCardProps) {
+export function ActivitySummaryCard({ summary, daily, onPeriodPress }: ActivitySummaryCardProps) {
   const theme = useTheme();
 
   const delta = percentChange(summary.spent, summary.previousSpent);
   const spendingUp = (delta ?? 0) > 0;
+  const deltaColor = spendingUp ? theme.colors.heroNegative : theme.colors.heroPositive;
 
-  // The rail is a ratio, so it needs the total movement rather than either half.
-  const movement = summary.income + summary.spent;
-  const outShare = movement > 0 ? summary.spent / movement : 0;
-  const inShare = movement > 0 ? summary.income / movement : 0;
+  const keys = daily ? dayKeys(summary.from, summary.to) : [];
+  const values = daily ? dailyExpense(daily, keys) : [];
+  const today = daily ? todayIndex(keys) : -1;
+  const elapsed = today >= 0 ? today + 1 : 0;
+  const average = elapsed > 0 ? Math.round(summary.spent / elapsed) : 0;
+  const showBars = daily !== undefined && keys.length >= 2 && today >= 0;
 
   return (
-    <LinearGradient
-      colors={[theme.colors.heroSurface, theme.colors.heroSurfaceEnd]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[
-        theme.shadows.md,
-        {
-          borderRadius: theme.radius.xl,
-          overflow: 'hidden',
-          padding: theme.spacing.xl,
-        },
-      ]}
+    <View
+      style={{
+        borderRadius: theme.radius.xl,
+        padding: theme.spacing.xl,
+        backgroundColor: theme.colors.heroSurface,
+        borderWidth: theme.layout.hairline,
+        borderColor: theme.colors.heroBorder,
+      }}
     >
-      {/* The lead card: one flat step up from a card, with a hairline rim. */}
-      <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
-
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         <Text
-          variant="overline"
+          variant="labelSm"
           color={theme.colors.heroTextMuted}
           style={{ flex: 1, minWidth: 0 }}
           numberOfLines={1}
@@ -81,129 +81,108 @@ export function ActivitySummaryCard({ summary, onPeriodPress }: ActivitySummaryC
         )}
       </View>
 
-      <Text
-        variant="display"
-        color={theme.colors.heroText}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.6}
-        style={{ marginTop: theme.spacing.sm }}
-      >
-        {formatINR(summary.spent)}
-      </Text>
-
-      {delta !== null ? (
-        <View
-          accessible
-          accessibilityLabel={`Spending ${spendingUp ? 'up' : 'down'} ${Math.abs(delta).toFixed(
-            0,
-          )} percent versus the previous period`}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: theme.spacing.sm }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 3,
-              paddingHorizontal: 7,
-              paddingVertical: 2,
-              borderRadius: theme.radius.pill,
-              backgroundColor: withAlpha(
-                spendingUp ? theme.colors.heroNegative : theme.colors.heroPositive,
-                0.16,
-              ),
-            }}
-          >
-            <Icon
-              name={spendingUp ? 'trendingUp' : 'trendingDown'}
-              size={12}
-              color={spendingUp ? theme.colors.heroNegative : theme.colors.heroPositive}
-              strokeWidth={2.4}
-            />
-            <Text
-              variant="caption"
-              color={spendingUp ? theme.colors.heroNegative : theme.colors.heroPositive}
-              maxFontSizeMultiplier={1.3}
-            >
-              {`${Math.abs(delta).toFixed(0)}%`}
-            </Text>
-          </View>
-          <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
-            vs last period
-          </Text>
-        </View>
-      ) : null}
-
-      {/* Out against in, as one rail. The same graphic carries the same meaning on
-          the balance card, so the two screens read as one app. */}
       <View
-        accessible
-        accessibilityLabel={
-          movement > 0
-            ? `${Math.round(outShare * 100)} percent out, ${Math.round(inShare * 100)} percent in`
-            : 'Nothing moved this period'
-        }
         style={{
           flexDirection: 'row',
-          gap: 3,
-          height: 10,
-          marginTop: theme.spacing.xl,
-          borderRadius: 5,
-          backgroundColor: theme.colors.heroTile,
-          borderWidth: theme.layout.hairline,
-          borderColor: theme.colors.heroTileBorder,
-          overflow: 'hidden',
+          alignItems: 'flex-end',
+          flexWrap: 'wrap',
+          columnGap: theme.spacing.md,
+          rowGap: theme.spacing.xs,
+          marginTop: theme.spacing.sm,
         }}
       >
-        {summary.spent > 0 ? (
+        <Text
+          variant="display"
+          color={theme.colors.heroText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {formatINR(summary.spent)}
+        </Text>
+
+        {delta !== null ? (
           <View
-            style={{
-              flexGrow: outShare,
-              flexBasis: 0,
-              // A 2% sliver still has to be visible, or the rail lies by omission.
-              minWidth: 5,
-              borderRadius: 5,
-              backgroundColor: theme.colors.heroNegative,
-            }}
-          />
-        ) : null}
-        {summary.income > 0 ? (
-          <View
-            style={{
-              flexGrow: inShare,
-              flexBasis: 0,
-              minWidth: 5,
-              borderRadius: 5,
-              backgroundColor: theme.colors.heroPositive,
-            }}
-          />
+            accessible
+            accessibilityLabel={`Spending ${spendingUp ? 'up' : 'down'} ${Math.abs(delta).toFixed(
+              0,
+            )} percent versus the previous period`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 3,
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: theme.radius.xs,
+                backgroundColor: withAlpha(deltaColor, 0.14),
+              }}
+            >
+              <Icon
+                name={spendingUp ? 'trendingUp' : 'trendingDown'}
+                size={12}
+                color={deltaColor}
+                strokeWidth={2.2}
+              />
+              <Text variant="caption" color={deltaColor} maxFontSizeMultiplier={1.3}>
+                {`${Math.abs(delta).toFixed(0)}%`}
+              </Text>
+            </View>
+            <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
+              vs last period
+            </Text>
+          </View>
         ) : null}
       </View>
 
+      {showBars ? (
+        <View style={{ marginTop: theme.spacing.lg, gap: theme.spacing.sm }}>
+          <DailyBars
+            values={values}
+            highlight={today}
+            average={average}
+            accessibilityLabel={`Daily spending, averaging ${formatINR(average)} a day`}
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
+            <Text variant="caption" color={theme.colors.heroTextMuted} style={{ fontSize: 11 }}>
+              {shortDayLabel(keys[0])}
+            </Text>
+            <Text variant="caption" color={theme.colors.heroTextMuted} style={{ fontSize: 11 }} numberOfLines={1}>
+              {`Average ${formatINR(average)} a day`}
+            </Text>
+            <Text variant="caption" color={theme.colors.heroTextMuted} style={{ fontSize: 11 }}>
+              {shortDayLabel(keys[keys.length - 1])}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {/* Money in, money out and the difference, as one ruled strip. */}
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: theme.spacing.lg,
-          marginTop: theme.spacing.md,
+          alignItems: 'stretch',
+          marginTop: theme.spacing.lg,
+          paddingTop: theme.spacing.lg,
+          borderTopWidth: theme.layout.hairline,
+          borderTopColor: theme.colors.heroTileBorder,
         }}
       >
-        <Figure
-          label="Received"
-          value={formatINR(summary.income)}
-          share={inShare}
-          color={theme.colors.heroPositive}
-        />
+        <Figure label="Money in" value={formatINR(summary.income)} color={theme.colors.heroPositive} />
+        <Rule />
+        <Figure label="Money out" value={formatINR(summary.spent)} color={theme.colors.heroText} />
         <Rule />
         <Figure
-          label="Kept"
+          label="Net"
           value={formatINR(summary.saved, { signed: true })}
           color={summary.saved < 0 ? theme.colors.heroNegative : theme.colors.heroPositive}
         />
       </View>
 
       {/* Transfers move money without spending it, so they sit outside the figures
-          entirely — visible, but never folded into either one. */}
+          entirely: visible, but never folded into either one. */}
       {summary.transferred > 0 ? (
         <View
           style={{
@@ -222,55 +201,24 @@ export function ActivitySummaryCard({ summary, onPeriodPress }: ActivitySummaryC
           </Text>
         </View>
       ) : null}
-    </LinearGradient>
+    </View>
   );
 }
 
-/**
- * One supporting figure under the rail.
- *
- * Borderless: the rail above already groups these, and a filled tile around each
- * one was competing with the total for weight on a card that only has one
- * headline.
- */
-function Figure({
-  label,
-  value,
-  share,
-  color,
-}: {
-  label: string;
-  value: string;
-  /** Omitted for a figure that is not a slice of the rail, such as what was kept. */
-  share?: number;
-  color: string;
-}) {
+/** One column of the strip: a label over its figure. */
+function Figure({ label, value, color }: { label: string; value: string; color: string }) {
   const theme = useTheme();
 
   return (
     <View
       accessible
       accessibilityLabel={`${label}, ${value}`}
-      style={{ flex: 1, minWidth: 0, gap: 5 }}
+      style={{ flex: 1, minWidth: 0, gap: 4, paddingHorizontal: theme.spacing.xs }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-        <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
-          {label}
-        </Text>
-        {share !== undefined && share > 0 ? (
-          <Text variant="caption" color={theme.colors.heroTextMuted} style={{ opacity: 0.7 }}>
-            {`${Math.round(share * 100)}%`}
-          </Text>
-        ) : null}
-      </View>
-      <Text
-        variant="amount"
-        color={color}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-      >
+      <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="amountSm" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </Text>
     </View>
@@ -285,6 +233,7 @@ function Rule() {
         width: theme.layout.hairline,
         alignSelf: 'stretch',
         backgroundColor: theme.colors.heroTileBorder,
+        marginHorizontal: theme.spacing.sm,
       }}
     />
   );

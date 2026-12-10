@@ -5,7 +5,6 @@ import Animated from 'react-native-reanimated';
 import { PAYMENT_METHOD_LABEL, type Account, type Category, type Transaction } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
-  CategoryChip,
   Icon,
   IconTile,
   MerchantAvatar,
@@ -31,18 +30,6 @@ export type TransactionRowProps = {
   variant?: 'compact' | 'detailed';
   onPress?: (transaction: Transaction) => void;
 };
-
-/**
- * Below this, a labelled category chip and the timestamp cannot both fit, and the
- * timestamp is the one worth keeping — the chip still carries its colour and glyph.
- *
- * Measured rather than guessed: on a 390dp screen a labelled chip leaves the
- * merchant column 108dp, which truncates "Credit Card  ·  9:05 am" to
- * "Credit Card  ·  9:0…". Icon-only returns ~38dp of that to the name and the
- * time, which are the two things the row exists to say. The threshold clears
- * every current phone — a labelled chip is for tablets and the web build.
- */
-const CHIP_LABEL_MIN_WIDTH = 430;
 
 /**
  * Below this, the disclosure chevron is dropped from the detailed row.
@@ -111,11 +98,13 @@ export const TransactionRow = memo(function TransactionRow({
   const method = PAYMENT_METHOD_LABEL[transaction.paymentMethod];
   const time = formatTime(transaction.date);
 
+  // Commas, not middle dots: a row of "Rent · Net Banking · 9:00 am" reads as a
+  // template; "Net Banking, 9:00 am" reads as a sentence.
   const meta = isTransfer
-    ? [account?.name, destinationAccount?.name].filter(Boolean).join('  →  ') || method
+    ? [account?.name, destinationAccount?.name].filter(Boolean).join(' to ') || method
     : detailed
-      ? `${method}  ·  ${time}`
-      : [category?.name, method, time].filter(Boolean).join('  ·  ');
+      ? `${method}, ${time}`
+      : [category?.name, method, time].filter(Boolean).join(', ');
 
   // Joined from the parts that exist. Interpolating a missing category straight
   // into the template leaves ", ," in the middle, which a screen reader reads as
@@ -152,19 +141,23 @@ export const TransactionRow = memo(function TransactionRow({
         <Text variant="label" numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="caption" tone="tertiary" numberOfLines={1}>
-          {meta}
-        </Text>
+        {detailed && !isTransfer && category ? (
+          // The category, keyed by its chart colour, then how and when. It used
+          // to be a chip floating beside the amount, which cost the name column
+          // its width and broke the ledger's left edge.
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: accent }} />
+            <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {category.name}
+              <Text variant="caption" tone="tertiary">{`, ${meta}`}</Text>
+            </Text>
+          </View>
+        ) : (
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {meta}
+          </Text>
+        )}
       </View>
-
-      {detailed && !isTransfer && category ? (
-        <CategoryChip
-          label={category.name}
-          icon={toIconName(category.icon)}
-          color={accent}
-          iconOnly={width < CHIP_LABEL_MIN_WIDTH}
-        />
-      ) : null}
 
       {/* The amount and its disclosure chevron read as one right-hand unit, so
           they sit closer to each other than to the category chip. */}

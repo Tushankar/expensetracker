@@ -131,8 +131,8 @@ export function BalanceCard({
 
       {/* Counts to its new value rather than jumping: this is the one figure
           that moves because of something the person just did, and watching it
-          settle confirms the entry landed. Serif, like every headline amount,
-          with the rupee sign in Inter beside it — the serif has no ₹. */}
+          settle confirms the entry landed. The display weight, like every
+          headline amount. */}
       <View
         style={{
           flexDirection: 'row',

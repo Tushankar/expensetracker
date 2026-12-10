@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 
 import type { Account, Category, Transaction } from '@/api/types';
-import { Divider, GlassFill, Text } from '@/components/ui';
+import { Divider, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { formatDayLabel } from '@/utils/date';
@@ -64,20 +64,16 @@ export function TransactionSectionHeader({ label, net }: { label: string; net: n
         paddingTop: theme.spacing.xl,
         paddingBottom: theme.spacing.sm,
         paddingHorizontal: theme.spacing.xs,
-        overflow: 'hidden',
+        // A day of rows slides under this sticky header, so it is opaque, and in
+        // the page's own colour so it reads as part of the page, not a band.
+        backgroundColor: theme.colors.background,
       }}
     >
-      {/* A whole day of rows slides under this header, so it has to be the one
-          thing on the screen you cannot see through — hence chrome, the same
-          material as the tab bar, and for the same reason. No rim: it spans the
-          list and a boxed hairline would read as a card. */}
-      <GlassFill tone="chrome" radius={0} rim={false} />
-
-      <Text variant="overline" tone="tertiary">
+      <Text variant="labelSm" tone="secondary">
         {label}
       </Text>
       {net === 0 ? null : (
-        <Text variant="caption" tone="tertiary">
+        <Text variant="labelSm" tone="tertiary" style={{ fontVariant: ['tabular-nums'] }}>
           {formatINR(net, { signed: true, negative: net < 0 })}
         </Text>
       )}

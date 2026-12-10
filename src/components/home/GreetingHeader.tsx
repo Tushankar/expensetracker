@@ -21,7 +21,7 @@ const AVATAR = 44;
  *
  * Quiet on purpose: the spending card directly below is the headline, so the
  * header is a small greeting over the name and two glass buttons. The avatar is a
- * monogram in a gold-rimmed pane of glass — it is the way into Settings, and the
+ * monogram in an accent-rimmed pane — it is the way into Settings, and the
  * ring is the only hint of accent up here.
  */
 export function GreetingHeader({

@@ -200,7 +200,7 @@ export function FinancialSummaryCard({ overview }: FinancialSummaryCardProps) {
               borderColor: theme.colors.border,
             }}
           >
-            <Icon name="target" size={15} color={theme.colors.brandText} strokeWidth={2} />
+            <Icon name="gauge" size={15} color={theme.colors.brandText} strokeWidth={2} />
             <View style={{ flex: 1 }}>
               <Text variant="caption" tone="tertiary" style={{ fontSize: 10 }}>
                 SAVINGS RATE

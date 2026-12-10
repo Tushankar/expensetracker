@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import type { BudgetProgress } from '@/api/types';
+import { CumulativeSpendChart } from '@/components/charts/CumulativeSpendChart';
 import { AmountDisplay, Card, Icon, ProgressBar, Text } from '@/components/ui';
 import { useTheme, withAlpha } from '@/theme';
 import type { Paise } from '@/types/models';
@@ -31,10 +32,27 @@ export type SpendingHeroCardProps = {
   /** Days left in the budget's month, counting today. Null outside the current month. */
   daysLeft: number | null;
   onBudgetPress: () => void;
+  /**
+   * Day-by-day running totals for this period and the one before, from the
+   * server's daily buckets. Null while they load or when the window is too
+   * short to draw (a single day).
+   */
+  trend?: SpendTrendLine | null;
+};
+
+export type SpendTrendLine = {
+  current: readonly number[];
+  previous: readonly number[];
+  totalDays: number;
+  startLabel: string;
+  endLabel: string;
+  /** Legend names: "This month", "Last month". */
+  currentLabel: string;
+  previousLabel: string;
 };
 
 /**
- * Home's headline: what went out, in one serif figure, and how that sits against
+ * Home's headline: what went out, in one large figure, and how that sits against
  * the month's budget.
  *
  * Every number here is read, not worked out. The figure is the server's summary
@@ -56,6 +74,7 @@ export function SpendingHeroCard({
   budgetMonth,
   daysLeft,
   onBudgetPress,
+  trend,
 }: SpendingHeroCardProps) {
   const theme = useTheme();
 
@@ -156,6 +175,8 @@ export function SpendingHeroCard({
         style={{ marginTop: theme.spacing.md }}
       />
 
+      {trend ? <TrendBlock trend={trend} cap={budget && !budgetMonth ? budget.amount : null} /> : null}
+
       <View style={{ marginTop: theme.spacing.lg }}>
         {budget ? (
           <BudgetLine
@@ -185,7 +206,7 @@ export function SpendingHeroCard({
               borderColor: theme.colors.heroTileBorder,
             })}
           >
-            <Icon name="target" size={16} color={theme.colors.brandText} strokeWidth={2} />
+            <Icon name="gauge" size={16} color={theme.colors.brandText} strokeWidth={2} />
             <Text
               variant="caption"
               color={theme.colors.heroTextMuted}
@@ -278,5 +299,67 @@ function BudgetLine({
         </Text>
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * The running-total chart and its axis: the period's first and last day at the
+ * ends, the legend between them.
+ */
+function TrendBlock({ trend, cap }: { trend: SpendTrendLine; cap: number | null }) {
+  const theme = useTheme();
+  const spentSoFar = trend.current[trend.current.length - 1] ?? 0;
+  const before = trend.previous[Math.min(trend.current.length, trend.previous.length) - 1] ?? 0;
+
+  return (
+    <View style={{ marginTop: theme.spacing.lg, gap: theme.spacing.sm }}>
+      <CumulativeSpendChart
+        current={trend.current}
+        previous={trend.previous}
+        totalDays={trend.totalDays}
+        cap={cap}
+        accessibilityLabel={`${formatINR(spentSoFar)} so far, against ${formatINR(
+          before,
+        )} by the same day ${trend.previousLabel.toLowerCase()}`}
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+        <Text variant="caption" color={theme.colors.heroTextMuted} style={{ fontSize: 11 }}>
+          {trend.startLabel}
+        </Text>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: theme.spacing.md,
+          }}
+        >
+          <LegendKey color={theme.colors.brand} label={trend.currentLabel} />
+          <LegendKey color={withAlpha(theme.colors.heroTextMuted, 0.6)} label={trend.previousLabel} />
+        </View>
+        <Text variant="caption" color={theme.colors.heroTextMuted} style={{ fontSize: 11 }}>
+          {trend.endLabel}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function LegendKey({ color, label }: { color: string; label: string }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 12, height: 2, borderRadius: 1, backgroundColor: color }} />
+      <Text
+        variant="caption"
+        color={theme.colors.heroTextMuted}
+        numberOfLines={1}
+        style={{ fontSize: 11 }}
+        maxFontSizeMultiplier={1.2}
+      >
+        {label}
+      </Text>
+    </View>
   );
 }

@@ -36,7 +36,7 @@ const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
   Home: 'home',
   Transactions: 'list',
   Insights: 'pieChart',
-  Budgets: 'target',
+  Budgets: 'gauge',
 };
 
 const FAB_SIZE = 56;

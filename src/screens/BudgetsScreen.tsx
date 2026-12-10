@@ -388,7 +388,7 @@ function OverallPrompt({ onPress }: { onPress: () => void }) {
             borderColor: withAlpha(theme.colors.brandText, 0.22),
           }}
         >
-          <Icon name="target" size={21} color={theme.colors.brandText} />
+          <Icon name="gauge" size={21} color={theme.colors.brandText} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text variant="label">Set an overall monthly cap</Text>

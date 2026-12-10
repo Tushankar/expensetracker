@@ -24,8 +24,8 @@ export type AnimatedAmountProps = {
   /** Announced to screen readers, which never see the animation. */
   accessibilityLabel?: string;
   /**
-   * Draw the rupee sign. Off when the caller sets the sign itself — beside a
-   * serif figure, whose face has no ₹ of its own.
+   * Draw the rupee sign. Off when the caller sets the sign itself, at a
+   * different size from the figure.
    */
   symbol?: boolean;
   style?: TextStyle;

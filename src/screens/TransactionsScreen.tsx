@@ -210,6 +210,9 @@ export function TransactionsScreen() {
 
   const list = useTransactionList(query);
   const dailyQuery = useDailySpend(calendarRange);
+  // The summary card's strip covers the selected period, which is not always the
+  // calendar's month.
+  const periodDailyQuery = useDailySpend({ from: range.from, to: range.to });
   const summaryQuery = useSummary({ from: range.from, to: range.to });
   const previousQuery = useSummary({ from: range.previousFrom, to: range.previousTo });
   const categories = useCategoryMap();
@@ -325,7 +328,8 @@ export function TransactionsScreen() {
     void summaryQuery.refetch();
     void previousQuery.refetch();
     void dailyQuery.refetch();
-  }, [list, summaryQuery, previousQuery, dailyQuery]);
+    void periodDailyQuery.refetch();
+  }, [list, summaryQuery, previousQuery, dailyQuery, periodDailyQuery]);
 
   function openRangeSheet() {
     setRangeSession((current) => current + 1);
@@ -599,7 +603,11 @@ export function TransactionsScreen() {
         </View>
       ) : periodSummary ? (
         <View style={{ marginBottom: theme.spacing.xs }}>
-          <ActivitySummaryCard summary={periodSummary} onPeriodPress={openRangeSheet} />
+          <ActivitySummaryCard
+            summary={periodSummary}
+            daily={periodDailyQuery.data}
+            onPeriodPress={openRangeSheet}
+          />
         </View>
       ) : summaryQuery.isLoading ? (
         // Held open while the period totals load. Without it the card — and the

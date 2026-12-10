@@ -35,8 +35,8 @@ const SIDE_BY_SIDE_MIN = 430;
 
 /**
  * From ten thousand up the total in the hole is the short form — "₹45.2K", as the
- * design sets it. The serif's proportional digits make a five-figure total too
- * wide to trust to the hole, and the exact figure is on the spending card at the
+ * design sets it. A five-figure total is too wide to trust to the hole (and
+ * `fit` shrinks anything that still is), and the exact figure is on the spending card at the
  * top of Home and on every category card beside the ring.
  */
 const COMPACT_FROM: Paise = 10_000_00;

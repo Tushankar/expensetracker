@@ -1,6 +1,18 @@
 [
  {
   "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "genre": "modern-minimal",
+  "theme": "console",
+  "shape": "app screen",
+  "signature": "the P-and-rupee mark",
+  "prompt": "Paisa restyle: logo, colour, icons, font",
+  "date": "2026-12-10",
+  "waived": []
+ },
+ {
+  "mode": "redesign",
   "depth": "polish",
   "scope": "app",
   "genre": "atmospheric",

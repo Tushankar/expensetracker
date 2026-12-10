@@ -233,7 +233,7 @@ export function BarChart({
                     style={{
                       fontSize: data.length > 15 ? 10 : 11,
                       lineHeight: 16,
-                      // A heavier family rather than `fontWeight`: each Inter weight
+                      // A heavier family rather than `fontWeight`: each Host Grotesk weight
                       // is its own face, and Android swaps a custom font for the
                       // system one when asked for a weight it was not loaded as.
                       fontFamily: isSelected ? theme.fontFamily.semibold : theme.fontFamily.medium,

@@ -44,7 +44,7 @@ const fontScaleCap: Partial<Record<TypeVariant, number>> = {
 const DEFAULT_CAP = 1.8;
 
 /**
- * The only text primitive in the app. Going through it guarantees Inter, the shared
+ * The only text primitive in the app. Going through it guarantees Host Grotesk, the shared
  * type scale and a sane Dynamic Type cap — raw `<Text>` gets none of those.
  */
 export function Text({

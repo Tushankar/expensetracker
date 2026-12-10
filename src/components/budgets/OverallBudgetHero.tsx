@@ -98,7 +98,7 @@ export function OverallBudgetHero({
       <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <Icon name="target" size={15} color={theme.colors.heroTextMuted} strokeWidth={2} />
+        <Icon name="gauge" size={15} color={theme.colors.heroTextMuted} strokeWidth={2} />
         <Text
           variant="overline"
           color={theme.colors.heroTextMuted}

@@ -7,6 +7,7 @@ import {
   useAccounts,
   useBudgets,
   useCategoryMap,
+  useDailySpend,
   usePeopleSummary,
   useReceiptStatus,
   useSummary,
@@ -18,6 +19,7 @@ import {
   type Transaction,
 } from '@/api';
 import { BudgetSnapshot, UpcomingCard } from '@/components/dashboard';
+import type { SpendTrendLine } from '@/components/home/SpendingHeroCard';
 import { QueryState } from '@/components/data/QueryState';
 import {
   BalanceCard,
@@ -43,6 +45,7 @@ import {
 import { DateRangeSheet } from '@/screens/sheets/DateRangeSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
+import { dailyExpense, dayKeys, runningTotal, shortDayLabel, todayIndex } from '@/utils/dailySeries';
 import { categoryColor, useTheme } from '@/theme';
 import type { CategorySlice, PeriodSummary } from '@/types/models';
 import { toBreakdown } from '@/utils/breakdown';
@@ -65,7 +68,7 @@ const DIVIDER_INSET = 44 + 12;
  * Home: the dashboard.
  *
  * The top of the screen answers the question people open a money app to ask —
- * how much has gone out — in one serif figure, with the month's budget under it.
+ * how much has gone out — in one large figure, with the month's budget under it.
  * Then the four things they came to do, then what just happened. Everything
  * below that is the fuller picture, in the order it is usually wanted: what you
  * have, what you kept, what you promised yourself, who owes whom, where it went,
@@ -102,6 +105,8 @@ export function HomeScreen() {
   const unreadQuery = useUnreadCount();
   const peopleSummaryQuery = usePeopleSummary();
   const receiptStatus = useReceiptStatus();
+  const dailyQuery = useDailySpend({ from: range.from, to: range.to });
+  const previousDailyQuery = useDailySpend({ from: range.previousFrom, to: range.previousTo });
 
   // Memoised rather than defaulted inline: a fresh `[]` on every render would
   // invalidate every `useMemo` below it, which is most of this screen.
@@ -170,7 +175,19 @@ export function HomeScreen() {
     void budgetsQuery.refetch();
     void upcomingQuery.refetch();
     void peopleSummaryQuery.refetch();
-  }, [summaryQuery, previousQuery, accountsQuery, recentQuery, budgetsQuery, upcomingQuery, peopleSummaryQuery]);
+    void dailyQuery.refetch();
+    void previousDailyQuery.refetch();
+  }, [
+    summaryQuery,
+    previousQuery,
+    accountsQuery,
+    recentQuery,
+    budgetsQuery,
+    upcomingQuery,
+    peopleSummaryQuery,
+    dailyQuery,
+    previousDailyQuery,
+  ]);
 
   /** Every shortcut opens something the app already does — no parallel flows. */
   function handleQuickAction(key: QuickActionKey) {
@@ -237,6 +254,29 @@ export function HomeScreen() {
   const periodIsMonth = selection.period === 'month' || selection.period === 'last';
   const overallBudget = budgetsQuery.data?.overall ?? null;
 
+  // This period's running total against the one before, day by day. Drawn only
+  // once both series are in: a lone line with its comparison missing reads as a
+  // claim the card cannot back up.
+  const trend = useMemo<SpendTrendLine | null>(() => {
+    if (!dailyQuery.data || !previousDailyQuery.data) return null;
+    const keys = dayKeys(range.from, range.to);
+    if (keys.length < 2) return null;
+    const through = todayIndex(keys);
+    if (through < 0) return null;
+    const previousKeys = dayKeys(range.previousFrom, range.previousTo);
+    const comparison = headline.comparison;
+    return {
+      current: runningTotal(dailyExpense(dailyQuery.data, keys), through),
+      previous: runningTotal(dailyExpense(previousDailyQuery.data, previousKeys)),
+      totalDays: keys.length,
+      startLabel: shortDayLabel(keys[0]),
+      endLabel: shortDayLabel(keys[keys.length - 1]),
+      currentLabel:
+        selection.period === 'month' ? 'This month' : selection.period === 'week' ? 'This week' : 'This period',
+      previousLabel: comparison.charAt(0).toUpperCase() + comparison.slice(1),
+    };
+  }, [dailyQuery.data, previousDailyQuery.data, range, headline.comparison, selection.period]);
+
   return (
     <>
       <Screen
@@ -283,6 +323,7 @@ export function HomeScreen() {
                   budgetMonth={periodIsMonth ? undefined : budgetMonthName}
                   daysLeft={daysLeftInMonth(range.monthKey)}
                   onBudgetPress={openBudgets}
+                  trend={trend}
                 />
               </Rise>
             ) : null}

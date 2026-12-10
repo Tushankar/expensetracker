@@ -321,7 +321,7 @@ export function SettingsScreen() {
               <ToggleRow
                 title="Budgets"
                 subtitle="Warning at 80% and alert when exceeded"
-                icon="target"
+                icon="gauge"
                 value={prefs?.budgetAlerts ?? true}
                 busy={updatePrefs.isPending && pendingToggle === 'budget'}
                 onChange={(budgetAlerts) => {
@@ -742,7 +742,7 @@ function AccentSwatch({
           <Text
             variant="labelSm"
             numberOfLines={1}
-            // Four swatches share a 360dp row; "Champagne" steps down a size
+            // Four swatches share a 360dp row; a long label steps down a size
             // rather than losing its last letters.
             adjustsFontSizeToFit
             minimumFontScale={0.75}

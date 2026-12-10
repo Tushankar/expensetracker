@@ -25,7 +25,7 @@ export type PageHeaderProps = {
  * header. Tabs render their own rather than using the navigator's, so the title
  * can scroll with the content instead of sitting in a fixed bar.
  *
- * Set in the serif display face: the screen's name is a headline, and it is the
+ * Set in the display weight: the screen's name is a headline, and it is the
  * same voice as the large money figures below it.
  */
 export function PageHeader({ title, subtitle, onBack, action, style }: PageHeaderProps) {

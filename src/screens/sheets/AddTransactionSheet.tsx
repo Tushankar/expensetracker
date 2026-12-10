@@ -1084,7 +1084,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
         </View>
       }
     >
-      {/* The amount is the subject of this screen, so it gets the serif and the
+      {/* The amount is the subject of this screen, so it gets the display size and the
           width between the two side buttons rather than a labelled field. */}
       <View
         style={{
