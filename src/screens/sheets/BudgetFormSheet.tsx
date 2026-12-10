@@ -24,7 +24,7 @@ import {
   Text,
   type SegmentOption,
 } from '@/components/ui';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import {
   RUPEE,
   applyAmountKey,
@@ -287,7 +287,6 @@ export function BudgetFormSheet({
         >
           <IconTile
             name={toIconName(category?.icon)}
-            color={category ? categoryColor(category.color) : theme.colors.textTertiary}
             size="sm"
           />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -316,7 +315,6 @@ export function BudgetFormSheet({
         >
           <IconTile
             name={toIconName(budget.categoryIcon ?? 'circle')}
-            color={categoryColor(budget.categoryColor ?? 'other')}
             size="sm"
           />
           <Text variant="labelSm" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
@@ -456,7 +454,6 @@ function CategoryList({
             >
               <IconTile
                 name={toIconName(category.icon)}
-                color={categoryColor(category.color)}
                 size="sm"
               />
               <View style={{ flex: 1, minWidth: 0 }}>

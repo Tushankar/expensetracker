@@ -151,7 +151,7 @@ export function AuthScreen() {
               variant="body"
               tone="secondary"
               align="center"
-              style={{ marginTop: theme.spacing.sm, maxWidth: 300 }}
+              style={{ marginTop: theme.spacing.sm, maxWidth: 340 }}
             >
               {mode === 'signIn'
                 ? 'Welcome back. Pick up where you left off.'

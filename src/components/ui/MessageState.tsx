@@ -1,7 +1,7 @@
 import { View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useTheme, withAlpha } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { Button, type ButtonVariant } from './Button';
 import { Icon, type IconName } from './Icon';
@@ -17,7 +17,7 @@ export type MessageStateProps = {
   icon: IconName;
   title: string;
   description?: string;
-  /** Glyph colour. The halo behind it is derived from this at low opacity. */
+  /** Glyph colour, for the error state only. Empty states stay graphite. */
   accent?: string;
   haloColor?: string;
   action?: MessageStateAction;
@@ -44,7 +44,7 @@ export function MessageState({
   style,
 }: MessageStateProps) {
   const theme = useTheme();
-  const glyph = accent ?? theme.colors.textTertiary;
+  const glyph = accent ?? theme.colors.textSecondary;
 
   return (
     <Animated.View
@@ -63,19 +63,19 @@ export function MessageState({
     >
       <View
         style={{
-          width: 68,
-          height: 68,
-          borderRadius: 34,
+          width: 52,
+          height: 52,
+          borderRadius: theme.radius.lg,
           alignItems: 'center',
           justifyContent: 'center',
+          // Graphite, never a colour wash: only the error glyph may carry a tone.
           backgroundColor: haloColor ?? theme.colors.surfaceMuted,
-          borderWidth: 1,
-          // The rim takes the glyph's own colour, like every tinted pane of glass.
-          borderColor: accent ? withAlpha(accent, 0.28) : theme.colors.border,
-          marginBottom: theme.spacing.md,
+          borderWidth: theme.layout.hairline,
+          borderColor: theme.colors.border,
+          marginBottom: theme.spacing.sm,
         }}
       >
-        <Icon name={icon} size={30} color={glyph} strokeWidth={1.8} />
+        <Icon name={icon} size={24} color={glyph} strokeWidth={1.75} />
       </View>
 
       <Text variant="h3" align="center">

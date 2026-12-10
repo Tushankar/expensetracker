@@ -33,10 +33,10 @@ export function AiSummaryCard({ summary, loading, error, onRetry, onAsk }: AiSum
             borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.colors.brandSurface,
+            backgroundColor: theme.colors.surfaceMuted,
           }}
         >
-          <Icon name="assistant" size={15} color={theme.colors.brandText} strokeWidth={2} />
+          <Icon name="assistant" size={15} color={theme.colors.textSecondary} strokeWidth={2} />
         </View>
         <Text variant="labelSm" style={{ flex: 1, minWidth: 0 }}>
           Your month, in a line

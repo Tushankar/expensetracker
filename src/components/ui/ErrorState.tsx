@@ -38,7 +38,6 @@ export function ErrorState({
       title={title}
       description={description}
       accent={colors.negative}
-      haloColor={colors.negativeSurface}
       action={onRetry ? { label: retryLabel, onPress: onRetry, variant: 'secondary' } : undefined}
       secondaryAction={secondaryAction}
       fill={fill}

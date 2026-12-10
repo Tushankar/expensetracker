@@ -41,7 +41,7 @@ import {
 } from '@/components/ui';
 import type { RootStackParamList } from '@/navigation/types';
 import { AccountPicker, CategoryPicker, MethodPicker } from '@/screens/sheets/pickers';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import {
   RUPEE,
   applyAmountKey,
@@ -317,14 +317,12 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
                 label="From"
                 value={account?.name ?? 'Pick'}
                 icon={toIconName(account?.icon)}
-                tint={account?.color}
                 onPress={() => setPicker('account')}
               />
               <Slot
                 label="To"
                 value={destination?.name ?? 'Pick'}
                 icon={toIconName(destination?.icon)}
-                tint={destination?.color}
                 onPress={() => setPicker('destination')}
               />
             </>
@@ -334,14 +332,12 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
                 label="Category"
                 value={category?.name ?? 'Pick'}
                 icon={toIconName(category?.icon)}
-                tint={category ? categoryColor(category.color) : undefined}
                 onPress={() => setPicker('category')}
               />
               <Slot
                 label="Account"
                 value={account?.name ?? 'Pick'}
                 icon={toIconName(account?.icon)}
-                tint={account?.color}
                 onPress={() => setPicker('account')}
               />
             </>
@@ -435,11 +431,11 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
             gap: theme.spacing.sm,
             padding: theme.spacing.md,
             borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.brandSurface,
+            backgroundColor: theme.colors.surfaceMuted,
           }}
         >
-          <Icon name="info" size={16} color={theme.colors.brandText} />
-          <Text variant="caption" color={theme.colors.brandText} style={{ flex: 1 }}>
+          <Icon name="info" size={16} color={theme.colors.textSecondary} />
+          <Text variant="caption" color={theme.colors.textSecondary} style={{ flex: 1 }}>
             {`${scheduleText}. ${firstRunNote}`}
           </Text>
         </View>
@@ -540,13 +536,11 @@ function Slot({
   label,
   value,
   icon,
-  tint,
   onPress,
 }: {
   label: string;
   value: string;
   icon: ReturnType<typeof toIconName>;
-  tint?: string;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -570,7 +564,7 @@ function Slot({
         backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
       })}
     >
-      <IconTile name={icon} color={tint ?? theme.colors.textTertiary} size="sm" />
+      <IconTile name={icon} size="sm" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="caption" tone="tertiary" numberOfLines={1}>
           {label}

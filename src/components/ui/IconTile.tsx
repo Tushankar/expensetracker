@@ -7,8 +7,8 @@ import { Icon, type IconName } from './Icon';
 
 export type IconTileProps = {
   name: IconName;
-  /** Accent for the glyph. The tile fill is derived from it at low opacity. */
-  color?: string;
+  /** Danger is the one tone a tile may carry: a destructive row. Everything else is graphite. */
+  tone?: 'neutral' | 'danger';
   size?: 'sm' | 'md' | 'lg';
   style?: ViewStyle;
 };
@@ -17,24 +17,22 @@ const BOX = { sm: 36, md: 44, lg: 52 } as const;
 const GLYPH = { sm: 17, md: 20, lg: 24 } as const;
 
 /**
- * Rounded, tinted container for a category or account glyph. Used in transaction
- * rows and category lists so every row has the same visual anchor on the left.
+ * Square graphite tile for a category or account glyph, the same left anchor on
+ * every row.
  *
- * The fill is the accent at ~12% so tiles stay quiet next to the amount, which is
- * the thing the eye should actually land on.
- *
- * Tinted rather than blurred, deliberately: a list of forty transaction rows is
- * forty of these, and forty backdrop filters is a frame budget spent on something
- * 36 points across. Flat, with no gloss: a quiet swatch, not a sweet.
+ * Monochrome on purpose: a list where every glyph wears its own colour wash reads
+ * as a template. The tile is a neutral step with a hairline rim and the glyph is
+ * secondary ink, so the amount stays the loudest thing in the row. Category
+ * identity, where it matters, is carried by a small colour key beside the name.
  */
 export const IconTile = memo(function IconTile({
   name,
-  color,
+  tone = 'neutral',
   size = 'md',
   style,
 }: IconTileProps) {
   const theme = useTheme();
-  const accent = color ?? theme.colors.textSecondary;
+  const glyph = tone === 'danger' ? theme.colors.negative : theme.colors.textSecondary;
   const box = BOX[size];
 
   return (
@@ -46,7 +44,9 @@ export const IconTile = memo(function IconTile({
           width: box,
           height: box,
           borderRadius: theme.radius.sm,
-          backgroundColor: withAlpha(accent, 0.12),
+          backgroundColor: theme.colors.surfaceMuted,
+          borderWidth: theme.layout.hairline,
+          borderColor: theme.colors.border,
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
@@ -54,7 +54,7 @@ export const IconTile = memo(function IconTile({
         style,
       ]}
     >
-      <Icon name={name} size={GLYPH[size]} color={accent} />
+      <Icon name={name} size={GLYPH[size]} color={glyph} />
     </View>
   );
 })

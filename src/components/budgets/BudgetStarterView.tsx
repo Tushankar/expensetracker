@@ -16,7 +16,7 @@ import {
   withAlpha,
   type IconName,
 } from '@/components/ui';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -216,7 +216,6 @@ export function BudgetStarterView({
         <Card padding={0} radius="xl">
           <View style={{ paddingHorizontal: theme.spacing.lg }}>
             {POPULAR_PRESETS.map((preset, index) => {
-              const hue = categoryColor(preset.color);
               return (
                 <Fragment key={preset.title}>
                   {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
@@ -233,7 +232,7 @@ export function BudgetStarterView({
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <IconTile name={preset.icon} color={hue} size="sm" />
+                    <IconTile name={preset.icon} size="sm" />
 
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text variant="label" numberOfLines={1}>
@@ -260,15 +259,15 @@ export function BudgetStarterView({
                         borderRadius: 15,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: theme.colors.brandSurface,
+                        backgroundColor: theme.colors.surfaceMuted,
                         borderWidth: theme.layout.hairline,
-                        borderColor: withAlpha(theme.colors.brandText, 0.24),
+                        borderColor: theme.colors.border,
                       }}
                     >
                       <Icon
                         name="plus"
                         size={15}
-                        color={theme.colors.brandText}
+                        color={theme.colors.textSecondary}
                         strokeWidth={2.4}
                       />
                     </View>
@@ -374,7 +373,7 @@ function HeroChip({ icon, label }: { icon: IconName; label: string }) {
         borderColor: theme.colors.heroTileBorder,
       }}
     >
-      <Icon name={icon} size={13} color={theme.colors.brandText} strokeWidth={2} />
+      <Icon name={icon} size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
       <Text variant="caption" color={theme.colors.heroText}>
         {label}
       </Text>

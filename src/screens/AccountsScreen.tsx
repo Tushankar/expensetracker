@@ -209,7 +209,7 @@ function AccountRow({ account, onPress }: { account: Account; onPress: () => voi
     <ListRow
       title={account.name}
       subtitle={subtitle}
-      leading={<IconTile name={toIconName(account.icon)} color={account.color} />}
+      leading={<IconTile name={toIconName(account.icon)} />}
       trailing={
         <View style={{ alignItems: 'flex-end', gap: 3 }}>
           <Text variant="amountSm" tone={account.balance < 0 ? 'negative' : 'primary'} numberOfLines={1}>

@@ -269,12 +269,12 @@ export function PeopleScreen() {
                       borderRadius: theme.radius.md,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: withAlpha(theme.colors.brandText, 0.12),
+                      backgroundColor: theme.colors.surfaceMuted,
                       borderWidth: theme.layout.hairline,
-                      borderColor: withAlpha(theme.colors.brandText, 0.22),
+                      borderColor: theme.colors.border,
                     }}
                   >
-                    <Icon name="users" size={24} color={theme.colors.brandText} strokeWidth={1.9} />
+                    <Icon name="users" size={24} color={theme.colors.textSecondary} strokeWidth={1.9} />
                   </View>
 
                   <Text variant="label" align="center">

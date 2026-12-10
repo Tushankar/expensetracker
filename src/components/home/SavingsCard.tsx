@@ -1,7 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { ProgressRing } from '@/components/charts';
-import { AmountDisplay, Card, Icon, Text, withAlpha } from '@/components/ui';
+import { AmountDisplay, Card, Icon, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 import type { PeriodSummary } from '@/types/models';
 import { formatINR } from '@/utils/currency';
@@ -15,13 +14,10 @@ export type SavingsCardProps = {
 const HEALTHY_RATE = 20;
 
 /**
- * Savings framed as a rate, not just a number. "₹71,773" means little on its own;
- * "46% of what you earned" is the figure someone can act on, so the ring and the
- * line beneath it both quote the same percentage.
- *
- * The note at the bottom compares that rate to something — 20% is the benchmark
- * most guidance lands on — because a percentage with nothing to measure it against
- * is just another number to interpret.
+ * Savings as a figure, a rate and a bar. The bar is the period's income split
+ * into what was kept and what went out, with a tick at the 20% most guidance
+ * aims for, so the rate has something to be read against without a paragraph
+ * explaining it. Earned and spent sit underneath as the two inputs.
  */
 export function SavingsCard({ summary, onPress }: SavingsCardProps) {
   const theme = useTheme();
@@ -30,130 +26,107 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
   const overspent = summary.saved < 0;
   const percent = Math.round(Math.abs(rate) * 100);
   const accent = overspent ? theme.colors.negative : theme.colors.positive;
-
-  const verdict = overspent
-    ? {
-        icon: 'alertTriangle' as const,
-        title: `Spending ran ${percent}% past what came in`,
-        body: 'Trimming one category is usually enough to close a gap this size.',
-      }
-    : percent >= HEALTHY_RATE * 2
-      ? {
-          icon: 'shieldCheck' as const,
-          title: `Keeping ${percent}% of what you earned`,
-          body: `Well clear of the ${HEALTHY_RATE}% rate most guidance aims for.`,
-        }
-      : percent >= HEALTHY_RATE
-        ? {
-            icon: 'check' as const,
-            title: `Keeping ${percent}% of what you earned`,
-            body: `Above the ${HEALTHY_RATE}% rate worth holding each month.`,
-          }
-        : {
-            icon: 'bulb' as const,
-            title: `Keeping ${percent}% of what you earned`,
-            body: `A little under the ${HEALTHY_RATE}% rate worth aiming for.`,
-          };
+  const kept = overspent ? 1 : Math.min(1, Math.max(0, rate));
+  const note = overspent
+    ? `Spending ran ${percent}% past what came in`
+    : percent >= HEALTHY_RATE
+      ? `${percent}% kept, above the ${HEALTHY_RATE}% target`
+      : `${percent}% kept, under the ${HEALTHY_RATE}% target`;
 
   return (
-    <Card radius="xl" padding="xl" style={styles.clip}>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text variant="overline" tone="tertiary" numberOfLines={1}>
-            {overspent ? 'Overspent this period' : 'Saved this period'}
-          </Text>
-
-          <AmountDisplay
-            value={Math.abs(summary.saved)}
-            size="display"
-            showPaise={false}
-            accessibilityLabel={`${overspent ? 'Overspent' : 'Saved'} ${formatINR(Math.abs(summary.saved))}`}
-          />
-
-          {summary.income > 0 ? (
-            <Text variant="caption" tone="tertiary" numberOfLines={1}>
-              {`of ${formatINR(summary.income)} earned`}
-            </Text>
-          ) : null}
-        </View>
-
-        <ProgressRing
-          value={overspent ? 1 : rate}
-          size={104}
-          thickness={10}
-          color={accent}
-          // One hue, flat: savings is a money-direction figure, and a ring that
-          // graded off into the brand colour would stop reading as "kept".
-          trackColor={theme.colors.surfaceStrong}
-          gradientId="savingsRing"
-          accessibilityLabel={`Savings rate ${percent} percent`}
-        >
-          <Text
-            variant="amountDisplay"
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.15}
-            style={{ fontSize: 28, lineHeight: 32 }}
-          >
-            {`${percent}%`}
-          </Text>
-          <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.2}>
-            {overspent ? 'over' : 'saved'}
-          </Text>
-        </ProgressRing>
+    <Card radius="xl" padding="lg">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="label">{overspent ? 'Overspent this period' : 'Saved this period'}</Text>
+        <Text variant="caption" color={accent} style={{ fontVariant: ['tabular-nums'] }}>
+          {summary.income > 0 ? `${overspent ? '-' : ''}${percent}% of income` : 'No income yet'}
+        </Text>
       </View>
 
-      <Pressable
-        onPress={onPress}
-        disabled={!onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${verdict.title}. ${verdict.body}`}
-        accessibilityHint="Opens your transactions for this period"
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          marginTop: theme.spacing.lg,
-          padding: theme.spacing.md,
-          borderRadius: theme.radius.md,
-          backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
-          borderWidth: theme.layout.hairline,
-          borderColor: withAlpha(accent, 0.2),
-        })}
+      <AmountDisplay
+        value={Math.abs(summary.saved)}
+        size="display"
+        showPaise={false}
+        accessibilityLabel={`${overspent ? 'Overspent' : 'Saved'} ${formatINR(Math.abs(summary.saved))}`}
+        style={{ marginTop: theme.spacing.sm }}
+      />
+
+      {/* Income split into kept and spent, with the target marked on the track. */}
+      <View
+        accessible
+        accessibilityLabel={note}
+        style={{ marginTop: theme.spacing.lg, gap: theme.spacing.xs }}
       >
         <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: theme.radius.xs,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: withAlpha(accent, 0.16),
+            height: 8,
+            borderRadius: 4,
+            overflow: 'hidden',
+            backgroundColor: theme.colors.surfaceStrong,
           }}
         >
-          <Icon name={verdict.icon} size={17} color={accent} strokeWidth={2.1} />
+          <View
+            style={{ width: `${kept * 100}%`, height: '100%', borderRadius: 4, backgroundColor: accent }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              left: `${HEALTHY_RATE}%`,
+              top: 0,
+              bottom: 0,
+              width: 2,
+              backgroundColor: theme.colors.background,
+            }}
+          />
         </View>
-
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="labelSm" numberOfLines={2}>
-            {verdict.title}
-          </Text>
-          <Text variant="caption" tone="tertiary" numberOfLines={2}>
-            {verdict.body}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            {note}
           </Text>
         </View>
+      </View>
 
+      <View
+        style={{
+          flexDirection: 'row',
+          marginTop: theme.spacing.lg,
+          paddingTop: theme.spacing.md,
+          borderTopWidth: theme.layout.hairline,
+          borderTopColor: theme.colors.divider,
+        }}
+      >
+        <Figure label="Earned" value={formatINR(summary.income)} />
+        <View style={{ width: theme.layout.hairline, backgroundColor: theme.colors.divider }} />
+        <Figure label="Spent" value={formatINR(summary.spent)} inset />
         {onPress ? (
-          <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} />
+          <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel="See this period's transactions"
+            hitSlop={8}
+            style={({ pressed }) => ({
+              alignSelf: 'center',
+              padding: theme.spacing.xs,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon name="chevronRight" size={18} color={theme.colors.textTertiary} />
+          </Pressable>
         ) : null}
-      </Pressable>
+      </View>
     </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-  bloom: { position: 'absolute', top: -30, right: -30, pointerEvents: 'none' },
-});
+function Figure({ label, value, inset = false }: { label: string; value: string; inset?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: inset ? theme.spacing.lg : 0 }}>
+      <Text variant="caption" tone="tertiary" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="amountSm" numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}

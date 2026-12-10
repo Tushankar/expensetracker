@@ -9,7 +9,7 @@ import {
   usePressAnimation,
   type IconName,
 } from '@/components/ui';
-import { useTheme, withAlpha } from '@/theme';
+import { useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
 /**
@@ -46,9 +46,9 @@ export type QuickActionsProps = {
  * Four shortcuts under the spending card: a pane of glass each, a glyph, a label.
  *
  * All four are the same material and the same colour. They are doors, not
- * statements — tinting each one its own hue made a row of sweets competing with
- * the figure directly above. Only `Add` carries a trace of the accent, in its
- * rim, because it is the action the whole app is built around.
+ * statements: tinting each one its own hue made a row of sweets competing with
+ * the figure directly above. Add is already the green button in the tab bar, so
+ * here it stays graphite like the rest.
  */
 export function QuickActions({ onAction }: QuickActionsProps) {
   const theme = useTheme();
@@ -71,7 +71,6 @@ function ActionTile({ action, onPress }: { action: ActionSpec; onPress: () => vo
   const { animatedStyle, progress, onPressIn, onPressOut } = usePressAnimation(
     theme.pressScale.icon,
   );
-  const primary = action.key === 'add';
 
   return (
     <Pressable
@@ -99,18 +98,9 @@ function ActionTile({ action, onPress }: { action: ActionSpec; onPress: () => vo
           },
         ]}
       >
-        <GlassFill
-          tone="regular"
-          radius="lg"
-          rimColor={primary ? withAlpha(theme.colors.brandText, 0.4) : undefined}
-        />
+        <GlassFill tone="regular" radius="lg" />
         <PressWash progress={progress} radius="lg" />
-        <Icon
-          name={action.icon}
-          size={22}
-          color={primary ? theme.colors.brandText : theme.colors.textPrimary}
-          strokeWidth={1.9}
-        />
+        <Icon name={action.icon} size={22} color={theme.colors.textPrimary} strokeWidth={1.9} />
       </Animated.View>
 
       <Text

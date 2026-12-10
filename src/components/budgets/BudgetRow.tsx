@@ -9,8 +9,8 @@ import Animated, {
 
 import type { BudgetProgress, BudgetState } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
-import { GlassFill, Gloss, Icon, IconTile, Text, withAlpha } from '@/components/ui';
-import { categoryColor, useTheme, type Theme } from '@/theme';
+import { GlassFill, Gloss, Icon, IconTile, Text } from '@/components/ui';
+import { useTheme, type Theme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -80,11 +80,6 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
         {compact ? null : (
           <IconTile
             name={toIconName(budget.categoryIcon ?? 'gauge')}
-            color={
-              budget.scope === 'overall'
-                ? theme.colors.brandText
-                : categoryColor(budget.categoryColor ?? 'other')
-            }
             size="sm"
           />
         )}
@@ -173,20 +168,14 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
           />
         </View>
 
-        <View
-          style={{
-            minWidth: 44,
-            alignItems: 'center',
-            paddingHorizontal: 6,
-            paddingVertical: 2,
-            borderRadius: theme.radius.pill,
-            backgroundColor: withAlpha(accent, 0.14),
-          }}
+        <Text
+          variant="caption"
+          color={budget.state === 'on_track' ? theme.colors.textSecondary : accent}
+          numberOfLines={1}
+          style={{ minWidth: 36, textAlign: 'right', fontVariant: ['tabular-nums'] }}
         >
-          <Text variant="caption" color={accent} numberOfLines={1}>
-            {`${budget.percent}%`}
-          </Text>
-        </View>
+          {`${budget.percent}%`}
+        </Text>
       </View>
     </View>
   );

@@ -131,7 +131,6 @@ export const TransactionRow = memo(function TransactionRow({
       ) : (
         <IconTile
           name={isTransfer ? 'repeat' : toIconName(category?.icon)}
-          color={accent}
           size={detailed ? 'sm' : 'md'}
           style={detailed ? { width: 40, height: 40 } : undefined}
         />

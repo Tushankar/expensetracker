@@ -1,14 +1,15 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
-import type { BudgetSummary } from '@/api/types';
-import { BudgetRow } from '@/components/budgets/BudgetRow';
+import type { BudgetProgress, BudgetSummary } from '@/api/types';
+import { BudgetRow, stateColor } from '@/components/budgets/BudgetRow';
 import {
   Badge,
   Button,
   Card,
   Divider,
   Icon,
+  ProgressBar,
   SectionHeader,
   Text,
   type IconName,
@@ -121,13 +122,7 @@ export function BudgetSnapshot({
               paddingTop: theme.spacing.md,
             }}
           >
-            <Icon name="calendar" size={13} color={theme.colors.textTertiary} strokeWidth={2} />
-            <Text
-              variant="overline"
-              tone="tertiary"
-              numberOfLines={1}
-              style={{ flex: 1, minWidth: 0 }}
-            >
+            <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
               {monthLabel}
             </Text>
             {summary.totals.unbudgetedSpend > 0 ? (
@@ -139,7 +134,7 @@ export function BudgetSnapshot({
 
           {summary.overall ? (
             <>
-              <BudgetRow budget={summary.overall} />
+              <OverallLine budget={summary.overall} />
               {preview.length > 0 ? <Divider /> : null}
             </>
           ) : null}
@@ -165,6 +160,53 @@ export function BudgetSnapshot({
           )}
         </View>
       </Card>
+    </View>
+  );
+}
+
+/**
+ * The month's ceiling as a figure over a bar: spent, of what, and what is left,
+ * read in one pass. Category caps follow as ordinary rows.
+ */
+function OverallLine({ budget }: { budget: BudgetProgress }) {
+  const theme = useTheme();
+  const color = stateColor(budget.state, theme);
+  const over = budget.overBy > 0;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Monthly budget, ${formatINR(budget.spent)} of ${formatINR(budget.amount)}, ${
+        over ? `${formatINR(budget.overBy)} over` : `${formatINR(budget.remaining)} left`
+      }`}
+      style={{ paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.lg, gap: theme.spacing.sm }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 1 }}>
+          <Text variant="amountDisplay" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32 }}>
+            {formatINR(budget.spent)}
+          </Text>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {`of ${formatINR(budget.amount)}`}
+          </Text>
+        </View>
+        <Text
+          variant="caption"
+          color={over ? theme.colors.negative : theme.colors.textSecondary}
+          numberOfLines={1}
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
+          {`${budget.percent}% used`}
+        </Text>
+      </View>
+      <ProgressBar
+        value={budget.amount > 0 ? Math.min(1, budget.spent / budget.amount) : 0}
+        color={color}
+        height={6}
+        trackColor={theme.colors.surfaceStrong}
+      />
+      <Text variant="caption" tone="tertiary" numberOfLines={1}>
+        {over ? `${formatINR(budget.overBy)} over the monthly budget` : `${formatINR(budget.remaining)} left this month`}
+      </Text>
     </View>
   );
 }

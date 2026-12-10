@@ -33,7 +33,7 @@ import {
 import { merchantDomain } from '@/data/merchants';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUiStore } from '@/store/uiStore';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { formatDayLabel, formatTime } from '@/utils/date';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
@@ -169,10 +169,6 @@ export function TransactionDetailScreen() {
   const title =
     transaction?.merchant || (isTransfer ? 'Transfer' : (category?.name ?? 'Transaction'));
 
-  const accent = isTransfer
-    ? theme.colors.textTertiary
-    : categoryColor(category?.color ?? 'other');
-
   return (
     <Screen topInset={false} bottomInset={theme.spacing.xxl} testID="transaction-detail">
       <QueryState
@@ -185,7 +181,7 @@ export function TransactionDetailScreen() {
             <Card radius="xl" padding="xl" style={{ marginTop: theme.spacing.sm }}>
               <View style={{ alignItems: 'center', gap: theme.spacing.md }}>
                 {isTransfer ? (
-                  <IconTile name="repeat" color={accent} size="lg" />
+                  <IconTile name="repeat" size="lg" />
                 ) : (
                   <MerchantAvatar name={title} domain={merchantDomain(title)} size={56} />
                 )}
@@ -252,7 +248,6 @@ export function TransactionDetailScreen() {
                       leading={
                         <IconTile
                           name={toIconName(category.icon)}
-                          color={categoryColor(category.color)}
                           size="sm"
                         />
                       }
@@ -270,7 +265,7 @@ export function TransactionDetailScreen() {
                   }
                   leading={
                     account ? (
-                      <IconTile name={toIconName(account.icon)} color={account.color} size="sm" />
+                      <IconTile name={toIconName(account.icon)} size="sm" />
                     ) : undefined
                   }
                 />
@@ -284,7 +279,6 @@ export function TransactionDetailScreen() {
                       leading={
                         <IconTile
                           name={toIconName(destination.icon)}
-                          color={destination.color}
                           size="sm"
                         />
                       }
@@ -297,7 +291,7 @@ export function TransactionDetailScreen() {
                   label="Date"
                   value={`${formatDayLabel(transaction.date)} · ${formatTime(transaction.date)}`}
                   leading={
-                    <IconTile name="calendar" color={theme.colors.textTertiary} size="sm" />
+                    <IconTile name="calendar" size="sm" />
                   }
                 />
 
@@ -305,7 +299,7 @@ export function TransactionDetailScreen() {
                 <DetailRow
                   label="Paid with"
                   value={PAYMENT_METHOD_LABEL[transaction.paymentMethod]}
-                  leading={<IconTile name="card" color={theme.colors.textTertiary} size="sm" />}
+                  leading={<IconTile name="card" size="sm" />}
                 />
 
                 {transaction.description ? (
@@ -314,7 +308,7 @@ export function TransactionDetailScreen() {
                     <DetailRow
                       label="Note"
                       value={transaction.description}
-                      leading={<IconTile name="list" color={theme.colors.textTertiary} size="sm" />}
+                      leading={<IconTile name="list" size="sm" />}
                       multiline
                     />
                   </>
@@ -325,7 +319,7 @@ export function TransactionDetailScreen() {
             {relatedObligation ? (
               <Card radius="xl" padding="lg" style={{ marginTop: theme.spacing.lg }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-                  <IconTile name="users" color={theme.colors.brand} size="sm" />
+                  <IconTile name="users" size="sm" />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="labelSm">People & Money Owed</Text>
                     <Text variant="bodySm" tone="secondary">

@@ -88,7 +88,6 @@ function UpcomingRow({
     >
       <IconTile
         name={rule.autoCreate ? 'repeat' : 'bell'}
-        color={soon ? theme.colors.warning : theme.colors.textTertiary}
         size="sm"
       />
 

@@ -266,7 +266,7 @@ function AccountForm({ existing }: { existing?: Account }) {
         {editing ? (
           <Card variant="muted" radius="md" padding="lg">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-              <IconTile name={toIconName(existing?.icon)} color={color} size="sm" />
+              <IconTile name={toIconName(existing?.icon)} size="sm" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="caption" tone="tertiary">
                   Current balance

@@ -294,10 +294,10 @@ export function BudgetsScreen() {
                           borderRadius: theme.radius.sm,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: withAlpha(theme.colors.brandText, 0.12),
+                          backgroundColor: theme.colors.surfaceMuted,
                         }}
                       >
-                        <Icon name="shieldCheck" size={21} color={theme.colors.brandText} />
+                        <Icon name="shieldCheck" size={21} color={theme.colors.textSecondary} />
                       </View>
                       <Text variant="label" align="center">
                         No category limits yet
@@ -312,7 +312,7 @@ export function BudgetsScreen() {
                         variant="brand"
                         size="sm"
                         onPress={() => openForm(null, { scope: 'category' })}
-                        style={{ marginTop: theme.spacing.xs }}
+                        style={{ marginTop: theme.spacing.sm, alignSelf: 'center' }}
                       />
                     </View>
                   </Card>
@@ -383,12 +383,12 @@ function OverallPrompt({ onPress }: { onPress: () => void }) {
             borderRadius: theme.radius.sm,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.colors.brandSurface,
+            backgroundColor: theme.colors.surfaceMuted,
             borderWidth: theme.layout.hairline,
-            borderColor: withAlpha(theme.colors.brandText, 0.22),
+            borderColor: theme.colors.border,
           }}
         >
-          <Icon name="gauge" size={21} color={theme.colors.brandText} />
+          <Icon name="gauge" size={21} color={theme.colors.textSecondary} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text variant="label">Set an overall monthly cap</Text>

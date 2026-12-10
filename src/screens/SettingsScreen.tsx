@@ -256,7 +256,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Edit profile"
                 subtitle="Your name and currency"
-                leading={<IconTile name="user" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="user" />}
                 showChevron
                 onPress={() => openSheet(setProfileOpen)}
               />
@@ -264,7 +264,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Change password"
                 subtitle="Signs out every other device"
-                leading={<IconTile name="lock" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="lock" />}
                 showChevron
                 onPress={() => openSheet(setPasswordOpen)}
               />
@@ -278,7 +278,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Accounts"
                 subtitle="Banks, cards, cash and wallets"
-                leading={<IconTile name="wallet" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="wallet" />}
                 showChevron
                 onPress={() => navigation.navigate('Accounts')}
               />
@@ -286,7 +286,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Recurring"
                 subtitle="Rent, subscriptions, EMIs and salary"
-                leading={<IconTile name="repeat" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="repeat" />}
                 showChevron
                 onPress={() => navigation.navigate('Recurring')}
               />
@@ -294,7 +294,7 @@ export function SettingsScreen() {
               <ListRow
                 title="People"
                 subtitle="Money owed, loans and repayments"
-                leading={<IconTile name="users" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="users" />}
                 showChevron
                 onPress={() => navigation.navigate('People')}
               />
@@ -302,7 +302,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Alerts"
                 subtitle="Budget and recurring notifications"
-                leading={<IconTile name="bell" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="bell" />}
                 trailing={
                   (unreadQuery.data ?? 0) > 0 ? (
                     <Badge label={String(unreadQuery.data)} tone="negative" />
@@ -436,7 +436,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Export transactions"
                 subtitle="Every transaction, as a CSV"
-                leading={<IconTile name="package" color={theme.colors.brandText} />}
+                leading={<IconTile name="package" />}
                 onPress={() => void exportEverything()}
                 accessibilityHint="Creates a CSV file and opens the share sheet"
                 busy={exportTransactions.isPending}
@@ -452,7 +452,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Close account"
                 subtitle="Deletes everything, permanently"
-                leading={<IconTile name="trash" color={theme.colors.negative} />}
+                leading={<IconTile tone="danger" name="trash" />}
                 showChevron
                 onPress={() => {
                   tapFeedback();
@@ -470,7 +470,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Design system"
                 subtitle="Components, states and tokens"
-                leading={<IconTile name="sliders" color={theme.colors.brandText} />}
+                leading={<IconTile name="sliders" />}
                 showChevron
                 onPress={() => navigation.navigate('DesignSystem')}
                 accessibilityHint="Opens the component gallery"
@@ -479,7 +479,7 @@ export function SettingsScreen() {
               <ListRow
                 title="Sign out"
                 subtitle="Ends this session on this device"
-                leading={<IconTile name="arrowRight" color={theme.colors.textTertiary} />}
+                leading={<IconTile name="arrowRight" />}
                 onPress={confirmSignOut}
                 busy={logout.isPending}
                 trailing={
@@ -574,7 +574,6 @@ function ToggleRow({ title, subtitle, icon, value, busy, onChange }: ToggleRowPr
     >
       <IconTile
         name={icon}
-        color={value ? theme.colors.brandText : theme.colors.textTertiary}
       />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="label" numberOfLines={1}>

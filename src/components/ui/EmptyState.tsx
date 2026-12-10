@@ -1,6 +1,5 @@
 import type { ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme';
 
 import type { IconName } from './Icon';
 import { MessageState, type MessageStateAction } from './MessageState';
@@ -27,14 +26,11 @@ export function EmptyState({
   fill,
   style,
 }: EmptyStateProps) {
-  const { colors } = useTheme();
   return (
     <MessageState
       icon={icon}
       title={title}
       description={description}
-      accent={colors.brandText}
-      haloColor={colors.brandSurface}
       action={action ? { ...action, variant: action.variant ?? 'brand' } : undefined}
       fill={fill}
       style={style}

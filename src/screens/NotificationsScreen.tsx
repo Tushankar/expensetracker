@@ -23,7 +23,7 @@ import {
   Text,
   type IconName,
 } from '@/components/ui';
-import { useTheme, type Theme } from '@/theme';
+import { useTheme } from '@/theme';
 import { formatDayLabel, formatTime } from '@/utils/date';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -39,27 +39,6 @@ const ICON: Record<NotificationType, IconName> = {
   monthly_summary: 'pieChart',
   system: 'bell',
 };
-
-function accentFor(type: NotificationType, theme: Theme): string {
-  switch (type) {
-    case 'budget_exceeded':
-      return theme.colors.negative;
-    case 'budget_warning':
-    case 'recurring_due':
-    case 'repayment_due':
-    case 'unusual_spending':
-      return theme.colors.warning;
-    case 'recurring_upcoming':
-      return theme.colors.info;
-    case 'money_owed_due':
-    case 'monthly_summary':
-      return theme.colors.brand;
-    case 'recurring_created':
-      return theme.colors.positive;
-    default:
-      return theme.colors.textTertiary;
-  }
-}
 
 function groupNotifications(items: AppNotification[]): {
   title: string;
@@ -251,7 +230,6 @@ function NotificationRow({
   onPress: (notification: AppNotification) => void;
 }) {
   const theme = useTheme();
-  const accent = accentFor(notification.type, theme);
   const when = `${formatDayLabel(notification.createdAt)} · ${formatTime(notification.createdAt)}`;
 
   return (
@@ -270,7 +248,11 @@ function NotificationRow({
         backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
       })}
     >
-      <IconTile name={ICON[notification.type]} color={accent} size="sm" />
+      <IconTile
+        name={ICON[notification.type]}
+        tone={notification.type === 'budget_exceeded' ? 'danger' : 'neutral'}
+        size="sm"
+      />
 
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

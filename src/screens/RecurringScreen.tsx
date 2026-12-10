@@ -25,7 +25,7 @@ import {
   SkeletonRow,
   Text,
 } from '@/components/ui';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -150,7 +150,6 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryHue={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -173,7 +172,6 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryHue={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -196,7 +194,6 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryHue={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -245,7 +242,6 @@ type ItemProps = {
   rule: RecurringRule;
   categoryName: string | null;
   categoryIcon?: string;
-  categoryHue?: string;
   accountName?: string;
   now: Date;
   onPress: (rule: RecurringRule) => void;
@@ -257,7 +253,6 @@ function RecurringItem({
   rule,
   categoryName,
   categoryIcon,
-  categoryHue,
   accountName,
   now,
   onPress,
@@ -304,9 +299,6 @@ function RecurringItem({
       >
         <IconTile
           name={isTransfer ? 'repeat' : toIconName(categoryIcon)}
-          color={
-            isTransfer ? theme.colors.textTertiary : categoryColor(categoryHue ?? 'other')
-          }
           size="sm"
         />
 

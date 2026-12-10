@@ -14,7 +14,7 @@ import {
   Input,
   Text,
 } from '@/components/ui';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -151,7 +151,6 @@ export function CategoryPicker({ categories, selectedId, onSelect }: CategoryPic
                 leading={
                   <IconTile
                     name={toIconName(category.icon)}
-                    color={categoryColor(category.color)}
                     size="sm"
                   />
                 }
@@ -202,7 +201,7 @@ export function AccountPicker({ accounts, selectedId, excludeId, onSelect }: Acc
                 : (account.institution ?? account.last4 ?? undefined)
             }
             selected={account.id === selectedId}
-            leading={<IconTile name={toIconName(account.icon)} color={account.color} size="sm" />}
+            leading={<IconTile name={toIconName(account.icon)} size="sm" />}
             trailing={
               <Text
                 variant="labelSm"
@@ -252,7 +251,6 @@ export function MethodPicker({ selected, onSelect }: MethodPickerProps) {
             leading={
               <IconTile
                 name={toIconName(METHOD_ICON[method])}
-                color={theme.colors.textTertiary}
                 size="sm"
               />
             }

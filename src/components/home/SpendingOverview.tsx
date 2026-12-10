@@ -321,13 +321,13 @@ function PeriodControl({
           borderRadius: theme.radius.xs,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: theme.colors.brandSurface,
+          backgroundColor: theme.colors.surfaceMuted,
         }}
       >
         <Icon
           name="calendar"
           size={compact ? 12 : 14}
-          color={theme.colors.brandText}
+          color={theme.colors.textSecondary}
           strokeWidth={2}
         />
       </View>
@@ -547,12 +547,12 @@ function FooterStrip({
           borderRadius: theme.radius.sm,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: theme.colors.brandSurface,
+          backgroundColor: theme.colors.surfaceMuted,
           borderWidth: theme.layout.hairline,
-          borderColor: withAlpha(theme.colors.brandText, 0.24),
+          borderColor: theme.colors.border,
         }}
       >
-        <Icon name="barChart" size={19} color={theme.colors.brandText} strokeWidth={2} />
+        <Icon name="barChart" size={19} color={theme.colors.textSecondary} strokeWidth={2} />
       </View>
 
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

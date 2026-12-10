@@ -373,10 +373,10 @@ function Welcome({ unavailable, onSelect }: { unavailable: boolean; onSelect: (q
             borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.colors.brandSurface,
+            backgroundColor: theme.colors.surfaceMuted,
           }}
         >
-          <Icon name="assistant" size={22} color={theme.colors.brandText} strokeWidth={2} />
+          <Icon name="assistant" size={22} color={theme.colors.textSecondary} strokeWidth={2} />
         </View>
         <Text variant="h2">Ask about your money</Text>
         <Text variant="body" tone="secondary" style={{ lineHeight: 23 }}>

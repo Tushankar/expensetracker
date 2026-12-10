@@ -15,7 +15,7 @@ import {
   Text,
   type SegmentOption,
 } from '@/components/ui';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import { RUPEE, paiseToRupeeInput, rupeesToPaise } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -167,7 +167,7 @@ export function FiltersSheet({ visible, value, onClose, onApply }: FiltersSheetP
         <OptionRow
           label="Any account"
           selected={!draft.accountId}
-          leading={<IconTile name="wallet" color={theme.colors.textTertiary} size="sm" />}
+          leading={<IconTile name="wallet" size="sm" />}
           onPress={() => setDraft((current) => ({ ...current, accountId: undefined }))}
         />
         {accounts.map((account) => (
@@ -175,7 +175,7 @@ export function FiltersSheet({ visible, value, onClose, onApply }: FiltersSheetP
             key={account.id}
             label={account.name}
             selected={draft.accountId === account.id}
-            leading={<IconTile name={toIconName(account.icon)} color={account.color} size="sm" />}
+            leading={<IconTile name={toIconName(account.icon)} size="sm" />}
             onPress={() =>
               setDraft((current) => ({
                 ...current,
@@ -216,7 +216,7 @@ export function FiltersSheet({ visible, value, onClose, onApply }: FiltersSheetP
         <OptionRow
           label="Any category"
           selected={!draft.categoryId}
-          leading={<IconTile name="list" color={theme.colors.textTertiary} size="sm" />}
+          leading={<IconTile name="list" size="sm" />}
           onPress={() => setDraft((current) => ({ ...current, categoryId: undefined }))}
         />
         {selectedCategory ? (
@@ -227,7 +227,6 @@ export function FiltersSheet({ visible, value, onClose, onApply }: FiltersSheetP
             leading={
               <IconTile
                 name={toIconName(selectedCategory.icon)}
-                color={categoryColor(selectedCategory.color)}
                 size="sm"
               />
             }
@@ -379,7 +378,6 @@ function CategoryQuickList({
             leading={
               <IconTile
                 name={toIconName(category.icon)}
-                color={categoryColor(category.color)}
                 size="sm"
               />
             }

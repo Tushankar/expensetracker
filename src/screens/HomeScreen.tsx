@@ -33,19 +33,17 @@ import {
   type QuickActionKey,
 } from '@/components/home';
 import { TransactionRow } from '@/components/transactions';
-import {
-  Card,
-  Divider,
-  Rise,
-  Screen,
-  SectionHeader,
-  Skeleton,
-  SkeletonRow,
-} from '@/components/ui';
+import { Card, Divider, Rise, Screen, SectionHeader, Skeleton, SkeletonRow } from '@/components/ui';
 import { DateRangeSheet } from '@/screens/sheets/DateRangeSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
-import { dailyExpense, dayKeys, runningTotal, shortDayLabel, todayIndex } from '@/utils/dailySeries';
+import {
+  dailyExpense,
+  dayKeys,
+  runningTotal,
+  shortDayLabel,
+  todayIndex,
+} from '@/utils/dailySeries';
 import { categoryColor, useTheme } from '@/theme';
 import type { CategorySlice, PeriodSummary } from '@/types/models';
 import { toBreakdown } from '@/utils/breakdown';
@@ -88,7 +86,9 @@ export function HomeScreen() {
   const openAddSheet = useUiStore((state) => state.openAddSheet);
   const showToast = useUiStore((state) => state.showToast);
 
-  const [selection, setSelection] = useState<PeriodSelection>({ period: 'month' });
+  const [selection, setSelection] = useState<PeriodSelection>({
+    period: 'month',
+  });
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeSession, setRangeSession] = useState(0);
 
@@ -97,16 +97,26 @@ export function HomeScreen() {
 
   const accountsQuery = useAccounts();
   const summaryQuery = useSummary({ from: range.from, to: range.to });
-  const previousQuery = useSummary({ from: range.previousFrom, to: range.previousTo });
+  const previousQuery = useSummary({
+    from: range.previousFrom,
+    to: range.previousTo,
+  });
   const budgetsQuery = useBudgets(range.monthKey);
   const upcomingQuery = useUpcomingRecurring(14, 3);
-  const recentQuery = useTransactionList({ limit: RECENT_COUNT, from: range.from, to: range.to });
+  const recentQuery = useTransactionList({
+    limit: RECENT_COUNT,
+    from: range.from,
+    to: range.to,
+  });
   const categories = useCategoryMap();
   const unreadQuery = useUnreadCount();
   const peopleSummaryQuery = usePeopleSummary();
   const receiptStatus = useReceiptStatus();
   const dailyQuery = useDailySpend({ from: range.from, to: range.to });
-  const previousDailyQuery = useDailySpend({ from: range.previousFrom, to: range.previousTo });
+  const previousDailyQuery = useDailySpend({
+    from: range.previousFrom,
+    to: range.previousTo,
+  });
 
   // Memoised rather than defaulted inline: a fresh `[]` on every render would
   // invalidate every `useMemo` below it, which is most of this screen.
@@ -272,7 +282,11 @@ export function HomeScreen() {
       startLabel: shortDayLabel(keys[0]),
       endLabel: shortDayLabel(keys[keys.length - 1]),
       currentLabel:
-        selection.period === 'month' ? 'This month' : selection.period === 'week' ? 'This week' : 'This period',
+        selection.period === 'month'
+          ? 'This month'
+          : selection.period === 'week'
+            ? 'This week'
+            : 'This period',
       previousLabel: comparison.charAt(0).toUpperCase() + comparison.slice(1),
     };
   }, [dailyQuery.data, previousDailyQuery.data, range, headline.comparison, selection.period]);
@@ -346,7 +360,12 @@ export function HomeScreen() {
           />
 
           <Card padding={0} radius="xl">
-            <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.xs }}>
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.lg,
+                paddingVertical: theme.spacing.xs,
+              }}
+            >
               <QueryState
                 isLoading={recentQuery.isLoading}
                 error={recentQuery.error}
@@ -364,7 +383,10 @@ export function HomeScreen() {
                   icon: 'inbox',
                   title: 'Nothing this period',
                   description: 'Tap the plus button to record a transaction.',
-                  action: { label: 'Add expense', onPress: () => openAddSheet('expense') },
+                  action: {
+                    label: 'Add expense',
+                    onPress: () => openAddSheet('expense'),
+                  },
                 }}
               >
                 {recentQuery.transactions.map((transaction, index) => (

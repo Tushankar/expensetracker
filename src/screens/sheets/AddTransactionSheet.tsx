@@ -1122,7 +1122,6 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
             label="From"
             value={account?.name ?? 'Pick'}
             icon={toIconName(account?.icon)}
-            tint={account?.color}
             onPress={() => setStep('account')}
           />
           <View style={{ justifyContent: 'center' }}>
@@ -1132,7 +1131,6 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
             label="To"
             value={destination?.name ?? 'Pick'}
             icon={toIconName(destination?.icon)}
-            tint={destination?.color}
             onPress={() => setStep('destination')}
           />
         </View>
@@ -1521,7 +1519,6 @@ function CategoryProposal({
   onDismiss,
 }: CategoryProposalProps) {
   const theme = useTheme();
-  const tint = categoryColor(category.color);
 
   return (
     <View
@@ -1559,7 +1556,7 @@ function CategoryProposal({
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <IconTile name={toIconName(category.icon)} color={tint} size="sm" />
+        <IconTile name={toIconName(category.icon)} size="sm" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="labelSm" numberOfLines={1}>
             {category.name}
@@ -1580,12 +1577,11 @@ type SelectorProps = {
   label: string;
   value: string;
   icon: ReturnType<typeof toIconName>;
-  tint?: string;
   onPress: () => void;
 };
 
-/** One tappable slot on the entry form: a tinted glyph, a label and the choice. */
-function Selector({ label, value, icon, tint, onPress }: SelectorProps) {
+/** One tappable slot on the entry form: a glyph, a label and the choice. */
+function Selector({ label, value, icon, onPress }: SelectorProps) {
   const theme = useTheme();
 
   return (
@@ -1609,7 +1605,7 @@ function Selector({ label, value, icon, tint, onPress }: SelectorProps) {
         backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
       })}
     >
-      <IconTile name={icon} color={tint ?? theme.colors.textTertiary} size="sm" />
+      <IconTile name={icon} size="sm" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="caption" tone="tertiary" numberOfLines={1}>
           {label}
