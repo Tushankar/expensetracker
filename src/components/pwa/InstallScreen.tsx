@@ -1,95 +1,55 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { LOGO_GLYPH } from '@/components/brand/LogoMark';
-import { BottomSheet, Button, decorativeSvgProps, Icon, Text } from '@/components/ui';
+import { LOGO_GLYPH, LogoMark } from '@/components/brand/LogoMark';
+import { Button, decorativeSvgProps, Icon, Text } from '@/components/ui';
+import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
 import { WEB_APP_HOST } from '@/config/web';
 import { getInstallContext, promptInstall } from '@/services/pwa';
 import { useInstallStore } from '@/store/installStore';
-import { useUiStore } from '@/store/uiStore';
 import { useTheme, withAlpha } from '@/theme';
 
-/** Long enough for the first screen to settle before anything slides over it. */
-const AUTO_OPEN_DELAY_MS = 2200;
-
 /**
- * "Add Paisa to your Home Screen", for phones using the web app in a browser.
+ * What a phone or tablet gets in a browser tab: how to install Paisa, and
+ * nothing else. Paisa is an app, so signing in and everything after it happen
+ * only in the installed copy, launched from the home screen.
  *
  * - iPhone and iPad: iOS has no install prompt a page can trigger, so this is
  *   honest step-by-step instructions for Safari's share sheet.
  * - Android: when Chrome (or Edge, Samsung Internet) has offered to install,
- *   the button opens that real install dialog. Otherwise, manual steps.
- * - Never shown in an installed (standalone) launch, never in the native apps
- *   (`getInstallContext` returns null for both), and never on the desktop page.
- *
- * Opens by itself once, on a first visit. Closing it counts as dismissing it;
- * Settings → "Add to Home Screen" brings it back.
+ *   the button opens that real install dialog. Otherwise, the menu steps.
  */
-export function InstallGuide() {
+export function InstallScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [context] = useState(getInstallContext);
-  const guideOpen = useInstallStore((s) => s.guideOpen);
-  const dismissed = useInstallStore((s) => s.dismissed);
-  const hydrated = useInstallStore((s) => s.hydrated);
   const installed = useInstallStore((s) => s.installed);
   const canPrompt = useInstallStore((s) => s.canPrompt);
   const restore = useInstallStore((s) => s.restore);
-  const closeGuide = useInstallStore((s) => s.closeGuide);
   const markInstalled = useInstallStore((s) => s.markInstalled);
-  const showToast = useUiStore((s) => s.showToast);
 
   useEffect(() => {
     void restore();
+    if (typeof document !== 'undefined') document.title = 'Install Paisa';
   }, [restore]);
 
-  useEffect(() => {
-    if (!context || !hydrated || dismissed || installed) return;
-    const timer = setTimeout(() => useInstallStore.getState().openGuide(), AUTO_OPEN_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [context, hydrated, dismissed, installed]);
-
-  // The browser reports a finished install (the dialog, or its own menu). The
-  // baseline is taken once storage is restored, so an install remembered from
-  // an earlier visit does not announce itself again.
-  const wasInstalled = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (!hydrated) return;
-    if (wasInstalled.current === false && installed) {
-      showToast({ message: 'Paisa installed', detail: 'Open it from your home screen' });
-    }
-    wasInstalled.current = installed;
-  }, [installed, hydrated, showToast]);
-
-  if (!context) return null;
+  const isIOS = context?.platform !== 'android';
 
   async function install() {
     const outcome = await promptInstall();
     if (outcome === 'accepted') markInstalled();
-    // 'dismissed' leaves the sheet open; 'unavailable' re-renders with the
-    // manual steps, because `canPrompt` is now false.
+    // 'dismissed' keeps the button; 'unavailable' re-renders with the menu
+    // steps, because `canPrompt` is now false.
   }
 
-  const isIOS = context.platform === 'ios';
-  const title = isIOS ? 'Add Paisa to your Home Screen' : 'Install Paisa';
-
   let body: ReactNode;
-  let footer: ReactNode;
-
-  if (installed && !isIOS) {
-    body = (
-      <Notice icon="checkCircle">
-        Paisa is installed. Open it from your home screen or app drawer for the full-screen app.
-      </Notice>
-    );
-    footer = <Button label="Done" variant="secondary" fullWidth onPress={closeGuide} />;
-  } else if (isIOS) {
+  if (isIOS) {
     body = (
       <>
-        {!context.inSafari ? (
-          <Notice icon="info">
-            Open {WEB_APP_HOST} in Safari to add it. Other browsers on iPhone may not offer this.
-          </Notice>
+        {context && !context.inSafari ? (
+          <Notice icon="info">Open {WEB_APP_HOST} in Safari to add it. Other browsers on iPhone may not offer this.</Notice>
         ) : null}
         <Step n={1} art={<ShareArt />} title="Tap the Share icon in Safari">
           The square with an arrow, in the toolbar at the bottom of the screen.
@@ -98,23 +58,23 @@ export function InstallGuide() {
           Scroll down the list of actions if you don’t see it straight away.
         </Step>
         <Step n={3} art={<PillArt label="Add" />} title="Tap Add">
-          Paisa appears on your Home Screen. Open it from there and sign in.
+          Then open Paisa from your Home Screen and sign in there.
         </Step>
       </>
     );
-    footer = <Button label="Got it" variant="secondary" fullWidth onPress={closeGuide} />;
+  } else if (installed) {
+    body = (
+      <Notice icon="checkCircle">
+        Paisa is installed. Open it from your home screen or app drawer and sign in there.
+      </Notice>
+    );
   } else if (canPrompt) {
     body = (
-      <View style={{ gap: theme.spacing.md }}>
-        <Benefit icon="smartphone">Full screen, without the browser around it</Benefit>
-        <Benefit icon="home">On your home screen, one tap away</Benefit>
-        <Benefit icon="refresh">Always the latest version, no updates to download</Benefit>
-      </View>
-    );
-    footer = (
       <View style={{ gap: theme.spacing.sm }}>
         <Button label="Install Paisa" variant="brand" fullWidth leftIcon="plus" onPress={() => void install()} />
-        <Button label="Not now" variant="ghost" fullWidth onPress={closeGuide} />
+        <Text variant="bodySm" tone="tertiary" align="center">
+          Your browser asks you to confirm. Then open Paisa from your home screen.
+        </Text>
       </View>
     );
   } else {
@@ -124,28 +84,63 @@ export function InstallGuide() {
           The ⋮ button in Chrome’s top-right corner.
         </Step>
         <Step n={2} art={<AddSquareArt />} title="Tap Install app or Add to Home screen">
-          The wording depends on your browser.
+          The wording depends on your browser. Not there? Open {WEB_APP_HOST} in Chrome.
         </Step>
         <Step n={3} art={<PillArt label="Install" />} title="Confirm">
-          Paisa appears with your other apps and opens full screen.
+          Then open Paisa from your home screen and sign in there.
         </Step>
       </>
     );
-    footer = <Button label="Got it" variant="secondary" fullWidth onPress={closeGuide} />;
   }
 
   return (
-    <BottomSheet visible={guideOpen} onClose={closeGuide} title={title} footer={footer}>
-      <View style={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
-        <HomeScreenArt />
-        <Text variant="body" tone="secondary">
-          {isIOS
-            ? 'Paisa opens full screen from your Home Screen, like any other app. No App Store needed.'
-            : 'Paisa installs straight from the browser and opens full screen, like any other app.'}
-        </Text>
-        {body}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        width: '100%',
+        maxWidth: 480,
+        alignSelf: 'center',
+        paddingTop: insets.top + theme.spacing.xxl,
+        paddingBottom: Math.max(insets.bottom, theme.spacing.lg) + theme.spacing.lg,
+        paddingHorizontal: theme.spacing.xl,
+        gap: theme.spacing.xl,
+      }}
+    >
+      <View style={{ alignItems: 'center', gap: theme.spacing.lg }}>
+        <LogoMark size={64} />
+        <View style={{ gap: theme.spacing.sm }}>
+          <Text variant="titleDisplay" align="center" accessibilityRole="header">
+            {isIOS ? 'Add Paisa to your Home Screen' : 'Install Paisa'}
+          </Text>
+          <Text variant="bodyLg" tone="secondary" align="center">
+            Paisa is an app, not a website. Install it on this phone, then sign in from your home screen.
+          </Text>
+        </View>
       </View>
-    </BottomSheet>
+
+      <HomeScreenArt />
+
+      <View style={{ gap: theme.spacing.lg }}>{body}</View>
+
+      <View style={{ flexGrow: 1 }} />
+
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        <Text variant="caption" tone="tertiary" align="center">
+          Designed & developed by {DEVELOPER_NAME}
+        </Text>
+        <Pressable
+          onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
+          accessibilityRole="link"
+          accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
+          hitSlop={8}
+        >
+          <Text variant="caption" tone="secondary" align="center">
+            {DEVELOPER_EMAIL}
+          </Text>
+        </Pressable>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -182,18 +177,6 @@ function Step({ n, art, title, children }: { n: number; art: ReactNode; title: s
           {children}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function Benefit({ icon, children }: { icon: 'smartphone' | 'home' | 'refresh'; children: string }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-      <Icon name={icon} size={20} color={theme.colors.brandText} />
-      <Text variant="body" style={{ flex: 1 }}>
-        {children}
-      </Text>
     </View>
   );
 }
@@ -298,7 +281,7 @@ function HomeScreenArt() {
   return (
     <View style={{ alignItems: 'center' }}>
       <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} {...decorativeSvgProps}>
-        {/* The top of a phone, cut off by the sheet. */}
+        {/* The top of a phone. */}
         <Path
           d={`M20 ${H}V22a18 18 0 0 1 18-18h${W - 76}a18 18 0 0 1 18 18v${H - 22}`}
           fill="none"
