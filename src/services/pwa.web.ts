@@ -1,6 +1,11 @@
 /**
  * The web build's half of `pwa.ts`. See there for what each function is for.
  */
+import { useInstallStore } from '@/store/installStore';
+
+import type { InstallContext, InstallOutcome, WebSurface } from './pwa';
+
+export type { InstallContext, InstallOutcome, WebSurface } from './pwa';
 
 export function registerServiceWorker(): void {
   // Never in development: a worker serving cached bundles would hide every
@@ -38,4 +43,133 @@ export function setBrowserThemeColor(color: string): void {
   meta.name = 'theme-color';
   meta.content = color;
   document.head.appendChild(meta);
+}
+
+// ------------------------------------------------------------------ detection
+
+const media = (query: string): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+
+const userAgent = (): string => (typeof navigator === 'undefined' ? '' : navigator.userAgent || '');
+
+export function isStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    media('(display-mode: standalone)') ||
+    media('(display-mode: fullscreen)') ||
+    media('(display-mode: minimal-ui)') ||
+    // iOS Safari's own flag for a home-screen launch.
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function isIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  if (/iPhone|iPad|iPod/i.test(userAgent())) return true;
+  // iPadOS asks for desktop sites by default and then calls itself a Mac. A
+  // Mac has no touch screen; an iPad reports several touch points.
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+function isAndroid(): boolean {
+  return /Android/i.test(userAgent());
+}
+
+/**
+ * Phone or tablet → the app. Desktop or laptop → the QR page.
+ *
+ * Several independent signals, because each one alone gets some device wrong:
+ *
+ *   - Installed (standalone) launches are always the app.
+ *   - iOS / iPadOS and Android, from the user agent, with the iPad-as-Mac case
+ *     caught by its touch points.
+ *   - `navigator.userAgentData.mobile`, where the browser provides it.
+ *   - The *primary* input: a finger (`pointer: coarse`, `hover: none`) means a
+ *     handheld device even with a desktop-style user agent ("request desktop
+ *     site"). A touchscreen laptop still has a mouse as its primary pointer and
+ *     hover, so it stays on the desktop page.
+ *   - The physical screen size, which a desktop user resizing the window does not
+ *     change (so a narrow desktop window does not get the app).
+ */
+export function detectWebSurface(): WebSurface {
+  if (typeof window === 'undefined') return 'app';
+
+  if (__DEV__) {
+    // Development only: ?view=desktop or ?view=app to look at either surface.
+    const forced = new URLSearchParams(window.location.search).get('view');
+    if (forced === 'desktop' || forced === 'app') return forced;
+  }
+
+  if (isStandalone()) return 'app';
+  if (isIOS() || isAndroid()) return 'app';
+
+  const uaDataMobile = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true;
+  const uaMobile = /Mobile|Silk|Kindle|Opera Mini|IEMobile|BlackBerry|webOS/i.test(userAgent());
+  const fingerFirst = media('(pointer: coarse)') && media('(hover: none)');
+  const shortSide = Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0);
+  const handheldScreen = shortSide > 0 && shortSide <= 1024;
+
+  if (uaDataMobile) return 'app';
+  if (uaMobile && (fingerFirst || handheldScreen || navigator.maxTouchPoints > 0)) return 'app';
+  if (fingerFirst && handheldScreen) return 'app';
+  return 'desktop';
+}
+
+export function getInstallContext(): InstallContext | null {
+  if (typeof window === 'undefined' || isStandalone()) return null;
+  if (isIOS()) {
+    const ua = userAgent();
+    // Chrome, Firefox, Edge, Opera and in-app browsers on iOS all say "Safari"
+    // too, so the absence of their own tokens is what identifies Safari.
+    const inSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|YaBrowser|FBAN|FBAV|Instagram|Line\//i.test(ua);
+    return { platform: 'ios', inSafari };
+  }
+  if (isAndroid()) return { platform: 'android', inSafari: false };
+  return null;
+}
+
+// ------------------------------------------------------------------- install
+
+/** Chromium's install prompt event. Not in the DOM typings. */
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let watching = false;
+
+export function watchInstallability(): void {
+  if (watching || typeof window === 'undefined') return;
+  watching = true;
+
+  // Chrome, Edge and Samsung Internet fire this when the app qualifies to be
+  // installed. Holding on to it (and stopping the browser's own mini banner)
+  // is what lets the "Install Paisa" button open the real install dialog later.
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    useInstallStore.getState().setCanPrompt(true);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    useInstallStore.getState().markInstalled();
+  });
+}
+
+export async function promptInstall(): Promise<InstallOutcome> {
+  const event = deferredPrompt;
+  if (!event) return 'unavailable';
+  // A prompt can be shown once. Chrome fires a fresh event if it is allowed to
+  // ask again later.
+  deferredPrompt = null;
+  useInstallStore.getState().setCanPrompt(false);
+  try {
+    await event.prompt();
+    const choice = await event.userChoice;
+    return choice.outcome;
+  } catch {
+    return 'unavailable';
+  }
 }
