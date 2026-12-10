@@ -121,7 +121,7 @@ function invert(effects: { accountId: Types.ObjectId; delta: number }[]) {
  * move their balance. The ids are validated as *owned*, not merely as well-formed —
  * that distinction is the whole point.
  */
-async function resolveReferences(
+export async function resolveReferences(
   userId: string,
   input: {
     type: TransactionType;

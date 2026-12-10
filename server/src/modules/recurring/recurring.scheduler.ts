@@ -1,9 +1,10 @@
 import { Types } from 'mongoose';
 
 import { logger } from '../../config/logger';
+import { ApiError } from '../../lib/ApiError';
 import { formatDay, occurrenceAt, zoneOrDefault, type RecurrenceUnit } from '../../lib/time';
 import { raise } from '../notifications/notification.service';
-import { createTransaction } from '../transactions/transaction.service';
+import { createTransaction, resolveReferences } from '../transactions/transaction.service';
 import { UserModel } from '../users/user.model';
 
 import { RecurringModel } from './recurring.model';
@@ -27,6 +28,8 @@ export type SchedulerResult = {
   created: number;
   announced: number;
   finished: number;
+  /** Rules stopped because an account or category they name is gone. */
+  paused: number;
   errors: number;
 };
 
@@ -65,7 +68,7 @@ export function runDueRecurring(now: Date = new Date()): Promise<SchedulerResult
  * finance app's standing orders is not worth the concurrency bugs.
  */
 async function executePass(now: Date): Promise<SchedulerResult> {
-  const result: SchedulerResult = { created: 0, announced: 0, finished: 0, errors: 0 };
+  const result: SchedulerResult = { created: 0, announced: 0, finished: 0, paused: 0, errors: 0 };
 
   const due = await RecurringModel.find({
     isActive: true,
@@ -79,6 +82,36 @@ async function executePass(now: Date): Promise<SchedulerResult> {
   for (const rule of due) {
     try {
       const zone = await timezoneOf(rule.userId);
+
+      /**
+       * Check the rule can still be written before claiming anything.
+       *
+       * The claim below spends the occurrence before the transaction exists, so a
+       * rule whose category or account has since been deleted or archived would
+       * lose every charge, one period at a time, with nothing to show the user. It
+       * is paused instead and the user told which charge was missed; the alert
+       * opens the rule so a new category or account can be picked. Resuming
+       * skips to the next occurrence, as it does for any pause, so the alert
+       * names the date of the missed one for adding by hand.
+       */
+      if (rule.autoCreate) {
+        const problem = await unusableReason(rule);
+        if (problem) {
+          await RecurringModel.updateOne({ _id: rule._id }, { $set: { isPaused: true } });
+          result.paused += 1;
+          logger.warn({ ruleId: String(rule._id), problem }, 'recurring rule paused');
+          await raise({
+            userId: rule.userId as Types.ObjectId,
+            type: 'recurring_due',
+            title: `${rule.name} is paused`,
+            body: `${formatRupees(rule.amount)} on ${formatDay(rule.nextRunAt, zone)} was not recorded: ${problem}. Pick another and resume it, and add that charge by hand if it went out.`,
+            dedupeKey: `rule:${String(rule._id)}:${rule.nextRunAt.toISOString()}:paused`,
+            data: { recurringId: String(rule._id), dueAt: rule.nextRunAt.toISOString() },
+          });
+          continue;
+        }
+      }
+
       let cursor = rule;
       let writes = 0;
 
@@ -240,6 +273,32 @@ function buildInput(rule: {
         ...base,
         categoryId: String(rule.categoryId),
       });
+}
+
+/**
+ * Why this rule cannot be written right now, or null if it can.
+ *
+ * Runs the same reference checks `createTransaction` does, so the two cannot
+ * disagree. Only a refusal from those checks counts; anything else, like the
+ * database being unreachable, is rethrown and handled as an ordinary failure.
+ */
+async function unusableReason(rule: Parameters<typeof buildInput>[0] & { userId: Types.ObjectId }) {
+  const input = buildInput(rule);
+  if (input.type !== 'transfer' && !rule.categoryId) return 'it has no category';
+  try {
+    await resolveReferences(String(rule.userId), {
+      type: input.type,
+      accountId: input.accountId,
+      destinationAccountId: input.type === 'transfer' ? input.destinationAccountId : undefined,
+      categoryId: input.type === 'transfer' ? undefined : input.categoryId,
+    });
+    return null;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return error.status === 404
+      ? `its ${String(error.message).replace(/ not found$/i, '').toLowerCase()} no longer exists`
+      : error.message;
+  }
 }
 
 const zoneCache = new Map<string, string>();

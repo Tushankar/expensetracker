@@ -40,7 +40,7 @@ async function runTests() {
   }
 
   // Clean up any test artifacts from prior runs
-  await UserModel.deleteMany({ email: { $regex: '^phase_d4_' } });
+  await removeFixtures();
   await NotificationModel.deleteMany({ title: { $regex: 'Phase D4' } });
 
   // -------------------------------------------------------------
@@ -227,6 +227,10 @@ async function runTests() {
     type: 'expense',
     amount: 64900, // ₹649
     accountId: accountA._id,
+    categoryId: catFood._id,
+    // Reminder-only: a live scheduler sharing this database must not write money
+    // into the fixture mid-run, or the balance invariants below would break.
+    autoCreate: false,
     unit: 'month',
     interval: 1,
     startDate: new Date(now.getTime() - 28 * 86400000),
@@ -242,6 +246,10 @@ async function runTests() {
     type: 'expense',
     amount: 99900, // ₹999
     accountId: accountA._id,
+    categoryId: catFood._id,
+    // Reminder-only: a live scheduler sharing this database must not write money
+    // into the fixture mid-run, or the balance invariants below would break.
+    autoCreate: false,
     unit: 'month',
     interval: 1,
     startDate: new Date(now.getTime() - 30 * 86400000),
@@ -257,6 +265,10 @@ async function runTests() {
     type: 'expense',
     amount: 250000,
     accountId: accountA._id,
+    categoryId: catFood._id,
+    // Reminder-only: a live scheduler sharing this database must not write money
+    // into the fixture mid-run, or the balance invariants below would break.
+    autoCreate: false,
     unit: 'month',
     interval: 1,
     startDate: new Date(now.getTime() - 30 * 86400000),
@@ -515,13 +527,39 @@ async function runTests() {
   assert(finalTransactions.length === txCountBefore, '10.3 INVARIANT: No extra transactions or phantom writes occurred');
 
   console.log(`\n=== Phase D.4 Test Summary: ${passed} passed, ${failed} failed ===`);
+  await removeFixtures();
   if (failed > 0) {
     process.exit(1);
   }
   process.exit(0);
 }
 
-runTests().catch((err) => {
+/**
+ * Removes everything this suite created.
+ *
+ * It runs against a shared database with live schedulers on it. Deleting only the
+ * users left their rules, accounts and categories behind, and the scheduler kept
+ * finding those orphaned rules due and failing on them.
+ */
+async function removeFixtures() {
+  const users = await UserModel.find({ email: { $regex: '^phase_d4_' } }).select('_id').lean();
+  const ids = users.map((user) => user._id);
+  const owned = { userId: { $in: ids } };
+  await Promise.all([
+    AccountModel.deleteMany(owned),
+    CategoryModel.deleteMany(owned),
+    BudgetModel.deleteMany(owned),
+    RecurringModel.deleteMany(owned),
+    PersonModel.deleteMany(owned),
+    MoneyOwedModel.deleteMany(owned),
+    TransactionModel.deleteMany(owned),
+    NotificationModel.deleteMany(owned),
+  ]);
+  await UserModel.deleteMany({ _id: { $in: ids } });
+}
+
+runTests().catch(async (err) => {
   console.error('Fatal test error:', err);
+  await removeFixtures().catch(() => undefined);
   process.exit(1);
 });
