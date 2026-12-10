@@ -9,10 +9,24 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0E1013",
     "ios": {
+      "bundleIdentifier": "online.tushankar.paisa",
       "icon": "./assets/expo.icon",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
+      "package": "online.tushankar.paisa",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#34A97D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
