@@ -148,8 +148,17 @@ export function DonutChart({
    */
   const handlePress = (event: GestureResponderEvent) => {
     if (!onSelect) return;
-    const x = event.nativeEvent.locationX - size / 2;
-    const y = event.nativeEvent.locationY - size / 2;
+    // Native gives the point inside the view as locationX/Y; the web build hands
+    // over the DOM event, where the same point is offsetX/Y.
+    const point = event.nativeEvent as { locationX?: number; locationY?: number } & {
+      offsetX?: number;
+      offsetY?: number;
+    };
+    const localX = point.locationX ?? point.offsetX;
+    const localY = point.locationY ?? point.offsetY;
+    if (localX === undefined || localY === undefined) return;
+    const x = localX - size / 2;
+    const y = localY - size / 2;
     const distance = Math.hypot(x, y);
     if (distance < radius - thickness / 2 - 6) {
       onSelect(null);
