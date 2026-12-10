@@ -184,19 +184,24 @@ function Backdrop({ width, height }: { width: number; height: number }) {
           />
         ) : null,
       )}
-      {/* Budget ring: 68% spent. */}
-      <Circle cx={ringX} cy={ringY} r={r} stroke={C.hairline} strokeWidth={10} fill="none" />
-      <Circle
-        cx={ringX}
-        cy={ringY}
-        r={r}
-        stroke={C.accent}
-        strokeOpacity={0.22}
-        strokeWidth={10}
-        fill="none"
-        strokeDasharray={`${circumference * 0.68} ${circumference}`}
-        transform={`rotate(-90 ${ringX} ${ringY})`}
-      />
+      {/* Budget ring: 68% spent. Wide layouts only: in a narrow window the
+          centred headline runs underneath it. */}
+      {width >= 960 ? (
+        <>
+          <Circle cx={ringX} cy={ringY} r={r} stroke={C.hairline} strokeWidth={10} fill="none" />
+          <Circle
+            cx={ringX}
+            cy={ringY}
+            r={r}
+            stroke={C.accent}
+            strokeOpacity={0.22}
+            strokeWidth={10}
+            fill="none"
+            strokeDasharray={`${circumference * 0.68} ${circumference}`}
+            transform={`rotate(-90 ${ringX} ${ringY})`}
+          />
+        </>
+      ) : null}
       {/* Daily bars, bottom right. */}
       {[0.35, 0.6, 0.42, 0.8, 0.5, 0.66, 0.3].map((h, i) => (
         <Line

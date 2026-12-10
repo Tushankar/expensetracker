@@ -4,12 +4,46 @@ The same codebase that builds the Android and iOS apps also builds a web app. On
 iPhone it can be added to the home screen and opens full-screen like an app, with no
 Expo Go, App Store or Apple Developer account needed.
 
+Paisa on the web is for phones. A desktop or laptop browser gets a landing page with
+a QR code instead of the app.
+
 | | |
 |---|---|
 | Planned URL | `https://app.tushankar.online` |
 | API | `https://expense.tushankar.online/api/v1` (same as the native apps) |
 | Build output | `dist/` (static files: upload them to any static host) |
 | Routing | Single-page app (`app.json` → `web.output: "single"`). The host must send `index.html` for unknown paths. |
+
+## Who sees what
+
+| Visitor | Gets |
+|---|---|
+| Desktop or laptop browser (Chrome, Edge, Safari, Firefox), any window size | The QR landing page only, on every URL. Never the app. |
+| iPhone or iPad in Safari | The app. A guide "Add Paisa to your Home Screen" opens once, about 2 seconds after the first visit, with the three Safari steps. iOS has no install button a website can trigger, so the guide says what to tap and does not pretend otherwise. |
+| iPhone in Chrome, Firefox, or another in-app browser | The app. The guide says to open the address in Safari first. |
+| Android phone or tablet in Chrome, Edge, or Samsung Internet | The app. When the browser offers installation, the guide has an **Install Paisa** button that opens the browser's real install dialog. Otherwise it shows the menu steps. After a successful install it says so and does not come back. |
+| Installed app (launched from the home screen) | The app, with no install guide and no install row in Settings. |
+| The Android and iOS native apps | Unchanged. None of this code is in their bundles. |
+
+Closing the guide ("Got it", ✕, or a swipe down) counts as dismissing it, and it stays
+closed. **Settings → App → Add to Home Screen** (or **Install Paisa** on Android) opens
+it again. That row only appears in a phone browser tab.
+
+How a device is classified (`detectWebSurface` in `src/services/pwa.web.ts`), in order:
+
+1. Running as an installed app (`display-mode: standalone`, or `navigator.standalone` on iOS) → app.
+2. iOS or Android. iPadOS reports itself as a Mac, so "Mac with touch points" counts as iOS → app.
+3. Client hints say mobile (`navigator.userAgentData.mobile`) → app.
+4. A mobile user agent together with a touch screen or a handheld-sized screen → app.
+5. A finger-first pointer (`pointer: coarse` and `hover: none`) on a screen no wider
+   than 1024px on its short side, which covers tablets with unusual user agents → app.
+6. Anything else → the desktop page.
+
+The window size alone never decides, so a narrow desktop window still gets the QR page.
+
+The QR code is generated in the page from the app's URL (`src/config/web.ts`). It is
+`https://app.tushankar.online` unless `EXPO_PUBLIC_WEB_URL` is set when building,
+which is useful for a staging address.
 
 ## Running it locally (Windows)
 
@@ -21,6 +55,11 @@ npx expo start --web        # or: npm run web
 
 It opens at `http://localhost:8081` and talks to the production API, so sign in with
 your real account. Press `w` in the terminal if the browser does not open.
+
+On a computer this shows the QR landing page, as production would. To work on the
+app itself from the desktop, open `http://localhost:8081/?view=app`
+(`?view=desktop` forces the landing page). The override exists only in development
+builds. You can also use the browser's device toolbar with a phone profile.
 
 To test on your iPhone before deploying, start it with `npx expo start --web --lan`,
 then open `http://<your-PC's-LAN-IP>:8081` in Safari. Two limits apply on plain
@@ -34,6 +73,15 @@ cd expensetracker
 npm run build:web           # = npx expo export --platform web --clear
 npm run serve:web           # serves dist/ at http://localhost:8082 with SPA fallback
 ```
+
+`serve:web` is a small Node script (`scripts/serve-web.mjs`) with no dependencies and
+no download, for local checks only. It is not a production server.
+
+If the export ever stops with "Segmentation fault" while it rebuilds its cache, run it
+again. This happened twice in about six runs during this work and never after a retry.
+It may be OneDrive syncing the project folder while Metro writes its cache, but that
+is not confirmed. Pausing OneDrive sync during builds, or keeping the project outside
+OneDrive, would rule it out.
 
 `dist/` then contains:
 
@@ -69,6 +117,12 @@ behave as before.
 | `src/services/exportFile.web.ts` | CSV export: iOS share sheet (Save to Files, Mail…) via the Web Share API, or a normal download on desktop. |
 | `src/utils/useWebKeyboardInset.ts` | Lifts the bottom sheet and the assistant's composer above the iPhone keyboard (Safari does not resize the page for it). Returns 0 on native. |
 | `src/components/ui/BottomSheet.tsx` | Keyboard lift, plus the sheet keeps the 560px content-column width on wide desktop screens. |
+| `src/components/pwa/WebGate.web.tsx` (`WebGate.tsx` on native) | Chooses between the desktop page and the app plus install guide, once per page load. On native it only renders the app. |
+| `src/components/pwa/DesktopLanding.tsx`, `QrCode.tsx` | The desktop QR page. The QR is drawn as SVG from `qrcode-generator` (MIT, no dependencies), with error correction level H so the centred Paisa mark does not affect scanning. |
+| `src/components/pwa/InstallGuide.tsx`, `src/store/installStore.ts` | The iPhone and Android install guide, with its own illustrations, plus whether it was dismissed or the app installed (kept in `localStorage`). |
+| `src/services/pwa.web.ts` | Also does device detection, catches Chrome's `beforeinstallprompt` and `appinstalled` events, and triggers the install dialog. |
+| `src/config/web.ts` | The web app's URL, used for the QR code and deep links. |
+| `src/screens/SettingsScreen.tsx` | "Add to Home Screen" / "Install Paisa" row that reopens the guide, shown only in a phone browser tab. |
 
 Already in place before this work and reused as-is: react-native-web, the 560px
 centred content column (`Screen`, tab bar), web focus and hover styles (`src/web.css`),
@@ -140,8 +194,11 @@ against production.
 
 ## Installing on the iPhone
 
+The app explains this by itself on the first visit (see "Who sees what"). Manually:
+
 1. Open `https://app.tushankar.online` in **Safari** (other browsers on iOS 16.3 and
-   older cannot install web apps).
+   older cannot install web apps). On a computer, scan the QR code on the landing page
+   with the iPhone camera.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 3. Launch Paisa from the home-screen icon. It opens full-screen without Safari's
    address bar.
@@ -168,3 +225,37 @@ inside Safari does not sign in the installed app, and vice versa.
   once the connection is back. There is no offline data entry.
 - **Receipts**: the camera button opens the iPhone camera, and the attach button opens
   the photo library or Files.
+
+## What was tested, and how
+
+Run locally in Playwright, against a local copy of the API with a throwaway in-memory
+database. The production database was not touched.
+
+- **Desktop Chrome, desktop Edge, and Safari on a Mac without touch**: the QR page is
+  shown even on a deep link such as `/activity`, and in a 700px-wide window. The QR
+  was read back from a screenshot with a QR decoder and gives exactly
+  `https://app.tushankar.online`. No console errors.
+- **iPhone Safari** (WebKit with an iPhone user agent and touch): the app is shown. The
+  guide opens with the three steps and no install button. "Got it" closes it, it stays
+  closed after a reload, and the Settings row reopens it. Chrome on iPhone is told to
+  use Safari.
+- **Android Chrome** (with a simulated `beforeinstallprompt`): the app is shown, with
+  an **Install Paisa** button. The browser's own banner is suppressed, and the button
+  calls the browser's install prompt exactly once. After `appinstalled`, the guide
+  closes, "Paisa installed" is shown, and it does not return after a reload. Without
+  the event, the guide shows the manual menu steps instead.
+- **Installed iPhone app and installed Android app** (simulated standalone mode): the
+  app is shown with no guide and no install row in Settings.
+- **iPad** (reported as a Mac with touch) and an **Android tablet**: the app is shown.
+- The existing app flows (sign in, add, edit, delete, receipt upload, reload, deep
+  links, sign out) still pass in Chrome and WebKit.
+- The Android and iOS native bundles still build, and none of the landing page, QR
+  library, or install guide code is in them.
+- The real `dist/` build, against the real production API: a sign-in with an address
+  that does not exist reaches the API (CORS allowed), and the error is shown. A failed
+  sign-in only reads, so no data changed.
+
+Not tested: a real iPhone or Android phone, a real install, or scanning the QR with a
+phone camera. Safari was approximated with Playwright's WebKit on Windows. That build
+does not draw `backdrop-filter`, so sheets appeared see-through in its screenshots;
+real Safari blurs them. Check these on real phones after deploying.

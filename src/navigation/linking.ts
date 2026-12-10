@@ -1,6 +1,8 @@
 import { getPathFromState, type LinkingOptions } from '@react-navigation/native';
 import * as Linking from 'expo-linking';
 
+import { WEB_APP_URL } from '@/config/web';
+
 import type { RootStackParamList } from './types';
 
 /**
@@ -15,7 +17,7 @@ import type { RootStackParamList } from './types';
  * a link to a signed-in screen shows sign-in instead and never reveals anything.
  */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: [Linking.createURL('/'), 'paisa://', 'https://app.tushankar.online'],
+  prefixes: [Linking.createURL('/'), 'paisa://', WEB_APP_URL],
   config: {
     // A link straight to a pushed screen (/transactions/abc, /settings) still
     // gets the tabs underneath it, so its back button and "go back after

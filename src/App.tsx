@@ -18,12 +18,18 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createQueryClient, useTimezoneSync } from '@/api';
+import { WebGate } from '@/components/pwa/WebGate';
 import { AmbientBackground, Toast } from '@/components/ui';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { documentTitle, linking } from '@/navigation/linking';
 import { toNavigationTheme } from '@/navigation/navigationTheme';
 import { AddTransactionSheet } from '@/screens/sheets/AddTransactionSheet';
-import { hideWebSplash, registerServiceWorker, setBrowserThemeColor } from '@/services/pwa';
+import {
+  hideWebSplash,
+  registerServiceWorker,
+  setBrowserThemeColor,
+  watchInstallability,
+} from '@/services/pwa';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { ThemeProvider, useTheme, withAlpha } from '@/theme';
@@ -37,8 +43,11 @@ SplashScreen.setOptions({ duration: 300, fade: true });
 // away every cached query and refetch the whole app.
 const queryClient = createQueryClient();
 
-// Web production builds only; a no-op everywhere else. See `services/pwa`.
+// Web only; no-ops everywhere else. See `services/pwa`. The install listener is
+// attached this early because Chrome can offer the install prompt before React
+// has rendered anything.
 registerServiceWorker();
+watchInstallability();
 
 if (__DEV__) {
   const originalError = console.error;
@@ -89,7 +98,10 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <ThemeProvider>
-            <AppShell />
+            {/* Web: desktop gets the QR page instead of the app. Native: a pass-through. */}
+            <WebGate>
+              <AppShell />
+            </WebGate>
           </ThemeProvider>
         </SafeAreaProvider>
       </QueryClientProvider>

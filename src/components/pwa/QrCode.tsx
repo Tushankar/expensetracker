@@ -1,4 +1,4 @@
-import qrcode from 'qrcode-generator';
+import qrcodeGenerator from 'qrcode-generator';
 import { memo, useMemo } from 'react';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
@@ -28,7 +28,7 @@ const QUIET_ZONE = 4;
  */
 export const QrCode = memo(function QrCode({ value, size, color, background, logo, accessibilityLabel }: QrCodeProps) {
   const { path, count } = useMemo(() => {
-    const qr = qrcode(0, 'H');
+    const qr = qrcodeGenerator(0, 'H');
     qr.addData(value);
     qr.make();
     const n = qr.getModuleCount();
@@ -62,7 +62,7 @@ export const QrCode = memo(function QrCode({ value, size, color, background, log
       accessibilityLabel={accessibilityLabel}
     >
       <Rect width={total} height={total} fill={background} />
-      <Path d={path} fill={color} shapeRendering="crispEdges" />
+      <Path d={path} fill={color} />
       {logo ? (
         <G>
           <Rect

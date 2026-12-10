@@ -41,6 +41,8 @@ import { useUiStore } from '@/store/uiStore';
 import { useAccentStore } from '@/store/themeStore';
 import { accentList, colorsByMode, spacing, useTheme } from '@/theme';
 import { shareTextFile } from '@/services/exportFile';
+import { getInstallContext } from '@/services/pwa';
+import { useInstallStore } from '@/store/installStore';
 import { showAlert } from '@/utils/alert';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 import { exportWindow } from '@/utils/period';
@@ -104,6 +106,8 @@ export function SettingsScreen() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  // Web, in a phone browser tab only: null on native and in an installed PWA.
+  const [installContext] = useState(getInstallContext);
   const [pendingToggle, setPendingToggle] = useState<string>();
 
   const exportTransactions = useExportTransactions();
@@ -507,6 +511,22 @@ export function SettingsScreen() {
         <Group title="App">
           <Card padding={0} radius="xl">
             <View style={{ paddingHorizontal: theme.spacing.lg }}>
+              {installContext ? (
+                <>
+                  <ListRow
+                    title={installContext.platform === 'ios' ? 'Add to Home Screen' : 'Install Paisa'}
+                    subtitle="Open Paisa full screen, like an app"
+                    leading={<IconTile name="smartphone" />}
+                    showChevron
+                    onPress={() => {
+                      tapFeedback();
+                      useInstallStore.getState().openGuide();
+                    }}
+                    accessibilityHint="Shows how to add Paisa to this phone's home screen"
+                  />
+                  <Divider inset={DIVIDER_INSET} />
+                </>
+              ) : null}
               <ListRow
                 title="Sign out"
                 subtitle="Ends this session on this device"
