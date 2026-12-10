@@ -2,7 +2,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   View,
   type ScrollViewInstance,
@@ -151,7 +150,7 @@ export function AiChatScreen() {
       <KeyboardAvoidingView
         // In a browser the composer is lifted by hand; see useWebKeyboardInset.
         style={{ flex: 1, paddingBottom: webKeyboardInset }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         {/* ---------------------------------------------------------- header */}
         <View

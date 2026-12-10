@@ -23,7 +23,10 @@ export function useWebKeyboardInset(): number {
     const update = () => {
       const covered = window.innerHeight - viewport.height - viewport.offsetTop;
       // Below this it is browser chrome settling, not a keyboard.
-      setInset(covered > 80 ? Math.round(covered) : 0);
+      const next = covered > 80 ? Math.round(covered) : 0;
+      setInset(next);
+      // After the screen has re-rendered with the extra bottom padding.
+      if (next > 0) setTimeout(() => revealFocusedField(next), 60);
     };
 
     update();
@@ -36,4 +39,35 @@ export function useWebKeyboardInset(): number {
   }, []);
 
   return inset;
+}
+
+/**
+ * Scrolls the field being typed in above the keyboard.
+ *
+ * The browser cannot do this itself: the keyboard covers the page without
+ * shrinking it, so to `scrollIntoView` a field behind the keyboard already
+ * looks visible. This measures against the part of the screen the keyboard
+ * leaves free and scrolls the field's own scroll container (a ScrollView) by
+ * the difference. That container needs room to scroll, which the screens get
+ * by adding the inset as bottom padding.
+ */
+function revealFocusedField(keyboard: number) {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+
+  const visibleBottom = window.innerHeight - keyboard;
+  const margin = 24;
+  const rect = field.getBoundingClientRect();
+  const overlap = rect.bottom + margin - visibleBottom;
+  if (overlap <= 0) return;
+
+  let box = field.parentElement;
+  while (box) {
+    const { overflowY } = getComputedStyle(box);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight) {
+      box.scrollBy({ top: overlap, behavior: 'smooth' });
+      return;
+    }
+    box = box.parentElement;
+  }
 }

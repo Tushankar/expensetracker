@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -23,6 +22,7 @@ import {
   type SegmentOption,
 } from '@/components/ui';
 import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
+import { useWebKeyboardInset } from '@/utils/useWebKeyboardInset';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/theme';
 import { errorFeedback, successFeedback } from '@/utils/haptics';
@@ -59,6 +59,7 @@ export function AuthScreen() {
   const [formError, setFormError] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const webKeyboardInset = useWebKeyboardInset();
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
 
@@ -125,13 +126,16 @@ export function AuthScreen() {
     <AmbientField>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Both platforms: Android draws edge-to-edge, so its window no longer
+        // shrinks for the keyboard and the screen has to make room itself.
+        behavior="padding"
       >
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
             paddingTop: insets.top + theme.spacing.xxl,
-            paddingBottom: Math.max(insets.bottom, theme.spacing.xxl),
+            // Web: room to scroll the lower fields above the on-screen keyboard.
+            paddingBottom: Math.max(insets.bottom, theme.spacing.xxl) + webKeyboardInset,
             paddingHorizontal: theme.layout.screenGutter,
             maxWidth: theme.layout.maxContentWidth,
             width: '100%',
