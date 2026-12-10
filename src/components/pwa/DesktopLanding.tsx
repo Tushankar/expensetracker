@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { LOGO_GLYPH } from '@/components/brand/LogoMark';
@@ -40,7 +40,8 @@ const ANDROID_STEPS = ['Tap Install Paisa', 'Confirm Install', 'Open it from you
  * render, so it always opens whatever the build is configured to serve.
  *
  * Wide windows: two halves side by side. Narrow windows: the green half on
- * top, the QR half below, and the page scrolls.
+ * top, the QR half below. Either way the page scrolls when the window is too
+ * short for it (the app shell itself never scrolls, so this has to).
  */
 export function DesktopLanding() {
   const theme = useTheme();
@@ -62,12 +63,15 @@ export function DesktopLanding() {
 
   const half = [
     styles.half,
-    wide ? { minHeight: height, flexBasis: 0 } : null,
+    wide ? { flexBasis: 0, flexGrow: 1 } : null,
     { paddingHorizontal: pad, paddingVertical: wide ? 48 : 40 },
   ];
 
   return (
-    <View style={[styles.page, { minHeight: height, flexDirection: wide ? 'row' : 'column' }]}>
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={{ flexGrow: 1, minHeight: height, flexDirection: wide ? 'row' : 'column' }}
+    >
       {/* Green half: brand, the message, the note. */}
       <View style={[half, { backgroundColor: C.green, gap: wide ? 48 : 40 }]}>
         <View style={styles.brand}>
@@ -143,7 +147,7 @@ export function DesktopLanding() {
           </Pressable>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -173,7 +177,7 @@ function Steps({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.paper },
-  half: { flexGrow: 1, flexShrink: 1, justifyContent: 'space-between' },
+  half: { flexShrink: 0, justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   wordmark: { color: C.ink, fontSize: 23, letterSpacing: -0.5 },
   message: { gap: 28, maxWidth: 540 },
