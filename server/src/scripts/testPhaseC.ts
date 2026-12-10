@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import mongoose from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 
 import { env } from '../config/env';
 import { AccountModel } from '../modules/accounts/account.model';
 import { CategoryModel } from '../modules/categories/category.model';
 import { UserModel } from '../modules/users/user.model';
+import { MoneyOwedModel } from '../modules/moneyOwed/moneyOwed.model';
 import { createPerson } from '../modules/people/people.service';
 import {
   createMoneyOwed,
@@ -123,6 +124,20 @@ async function runTests() {
     const previousRange = { from: augFrom, to: augTo };
     const label = 'September 2026';
 
+    // Analytics buckets an obligation by its createdAt, and the API has no way to
+    // backdate one, so an obligation made today would fall outside the September
+    // window above. Pin each one inside it so the suite does not depend on the
+    // day it is run.
+    const obligationDate = new Date(Date.UTC(2026, 8, 8, 10, 0, 0));
+    async function owe(input: Parameters<typeof createMoneyOwed>[1]) {
+      const created = await createMoneyOwed(userId, input);
+      await MoneyOwedModel.collection.updateOne(
+        { _id: new Types.ObjectId(created.id) },
+        { $set: { createdAt: obligationDate } },
+      );
+      return created;
+    }
+
     // ---------------------------------------------------------------- SECTION 27: 8 E2E SCENARIOS
 
     console.log('\n--- Section 27: 8 Core E2E Scenarios ---');
@@ -150,7 +165,7 @@ async function runTests() {
     // E2E 2: Lend Rahul ₹5,000 -> Spending does NOT increase; Money owed increases ₹5,000
     let rahulLoanId: string;
     await check('E2E 2: Lend Rahul ₹5,000 -> Spending does NOT increase, Money owed increases ₹5,000', async () => {
-      const loan = await createMoneyOwed(userId, {
+      const loan = await owe({
         personId: rahul.id,
         direction: 'owed_to_me',
         type: 'loan',
@@ -183,7 +198,7 @@ async function runTests() {
 
     // E2E 4: Borrow ₹5,000 from Amit -> Income unchanged; You owe Amit ₹5,000
     await check('E2E 4: Borrow ₹5,000 from Amit -> Income unchanged, You owe Amit ₹5,000', async () => {
-      await createMoneyOwed(userId, {
+      await owe({
         personId: amit.id,
         direction: 'i_owe',
         type: 'borrowed',
@@ -215,7 +230,7 @@ async function runTests() {
       });
 
       // 2. User records obligations for Rahul's and Priya's shares
-      await createMoneyOwed(userId, {
+      await owe({
         personId: rahul.id,
         direction: 'owed_to_me',
         type: 'split',
@@ -224,7 +239,7 @@ async function runTests() {
         accountId: hdfcId,
       });
 
-      await createMoneyOwed(userId, {
+      await owe({
         personId: priya.id,
         direction: 'owed_to_me',
         type: 'split',

@@ -98,8 +98,15 @@ export function TransactionsScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filtersSession, setFiltersSession] = useState(0);
 
-  const [nlProposal, setNlProposal] = useState<SearchProposalResult | null>(null);
-  const parseSearch = useParseSearchQuery();
+  // Kept with the query it answers, so a proposal disappears the moment the search
+  // text moves on rather than waiting for an effect to clear it.
+  const [proposalState, setProposalState] = useState<{
+    query: string;
+    result: SearchProposalResult;
+  } | null>(null);
+  const nlProposal =
+    proposalState && proposalState.query === debounced ? proposalState.result : null;
+  const { mutate: parseSearch } = useParseSearchQuery();
 
   /**
    * A filter handed over by another screen — a category tapped on a chart.
@@ -137,23 +144,21 @@ export function TransactionsScreen() {
 
   // Natural language query interpretation
   useEffect(() => {
-    if (debounced.length > 3) {
-      parseSearch.mutate(debounced, {
-        onSuccess(data) {
-          if (data && (data.requiresConfirmation || data.confidence === 'high')) {
-            setNlProposal(data);
-          } else {
-            setNlProposal(null);
-          }
-        },
-        onError() {
-          setNlProposal(null);
-        },
-      });
-    } else {
-      setNlProposal(null);
-    }
-  }, [debounced]);
+    if (debounced.length <= 3) return;
+    const query = debounced;
+    parseSearch(query, {
+      onSuccess(data) {
+        if (data && (data.requiresConfirmation || data.confidence === 'high')) {
+          setProposalState({ query, result: data });
+        } else {
+          setProposalState(null);
+        }
+      },
+      onError() {
+        setProposalState(null);
+      },
+    });
+  }, [debounced, parseSearch]);
 
   function applyProposal() {
     if (!nlProposal) return;
@@ -164,7 +169,7 @@ export function TransactionsScreen() {
     if (nlProposal.filters.type) {
       setKind(nlProposal.filters.type);
     }
-    setNlProposal(null);
+    setProposalState(null);
   }
 
   const range = useMemo(() => periodRange(selection), [selection]);
@@ -543,7 +548,7 @@ export function TransactionsScreen() {
           }}
         >
           <Text variant="caption" tone="secondary">
-            You searched "{debounced}". Paisa understood:
+            You searched &ldquo;{debounced}&rdquo;. Paisa understood:
           </Text>
           <Text variant="labelSm" style={{ marginTop: 2, marginBottom: theme.spacing.sm }}>
             {nlProposal.displaySummary}
@@ -554,7 +559,7 @@ export function TransactionsScreen() {
               label="Dismiss"
               size="sm"
               variant="secondary"
-              onPress={() => setNlProposal(null)}
+              onPress={() => setProposalState(null)}
             />
           </View>
         </Card>
