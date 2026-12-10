@@ -109,6 +109,18 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
 
   const describedBy = error ?? helperText;
 
+  // A line height taller than the font sits the text low in a single-line field
+  // on iOS, and off-centre on Android, because the line box is aligned rather
+  // than the glyphs. It only matters between lines, so multiline keeps it.
+  const { lineHeight: _lineHeight, ...singleLineType } = isAmount
+    ? theme.type.amountLg
+    : theme.type.bodyLg;
+  const typeStyle = rest.multiline
+    ? isAmount
+      ? theme.type.amountLg
+      : theme.type.bodyLg
+    : singleLineType;
+
   return (
     <View style={containerStyle}>
       {label ? (
@@ -178,8 +190,11 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
           maxFontSizeMultiplier={isAmount ? 1.25 : 1.5}
           style={[
             styles.input,
-            isAmount ? theme.type.amountLg : theme.type.bodyLg,
-            { color: theme.colors.textPrimary },
+            typeStyle,
+            {
+              color: theme.colors.textPrimary,
+              textAlignVertical: rest.multiline ? 'top' : 'center',
+            },
           ]}
           {...rest}
         />

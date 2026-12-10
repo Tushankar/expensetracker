@@ -1470,6 +1470,7 @@ function NoteField({ value, onChange }: { value: string; onChange: (next: string
       <TextInput
         value={value}
         onChangeText={onChange}
+        nativeID="transaction-note-input"
         placeholder="Add a note"
         placeholderTextColor={theme.colors.textTertiary}
         accessibilityLabel="Note"
@@ -1484,6 +1485,7 @@ function NoteField({ value, onChange }: { value: string; onChange: (next: string
           color: theme.colors.textPrimary,
           fontFamily: theme.fontFamily.regular,
           fontSize: 15,
+          textAlignVertical: 'center',
         }}
       />
     </View>

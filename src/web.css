@@ -46,6 +46,21 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+/* A text field is a bare <input> inside a rounded field, so a ring on the input
+ * itself draws a square box inside the capsule, offset from the text. The shared
+ * Input shows focus on its own rim; the two custom fields below get the ring on
+ * their container instead, which has the right shape. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+:has(> #quick-add-input:focus-visible),
+:has(> #transaction-note-input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 button,
 a,
 [role="button"],

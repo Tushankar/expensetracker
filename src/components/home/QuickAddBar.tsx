@@ -87,6 +87,7 @@ export function QuickAddBar() {
               color: theme.colors.textPrimary,
               fontFamily: theme.fontFamily.regular,
               fontSize: 14,
+              textAlignVertical: 'center',
             }}
           />
 
