@@ -76,16 +76,18 @@ export function SavingsCard({ summary, onPress }: SavingsCardProps) {
           <View
             style={{ width: `${kept * 100}%`, height: '100%', borderRadius: 4, backgroundColor: accent }}
           />
-          <View
-            style={{
-              position: 'absolute',
-              left: `${HEALTHY_RATE}%`,
-              top: 0,
-              bottom: 0,
-              width: 2,
-              backgroundColor: theme.colors.background,
-            }}
-          />
+          {noIncome ? null : (
+            <View
+              style={{
+                position: 'absolute',
+                left: `${HEALTHY_RATE}%`,
+                top: 0,
+                bottom: 0,
+                width: 2,
+                backgroundColor: theme.colors.background,
+              }}
+            />
+          )}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>

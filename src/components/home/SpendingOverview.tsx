@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DonutChart } from '@/components/charts';
@@ -84,6 +85,9 @@ export function SpendingOverview({
 }: SpendingOverviewProps) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
+  // The category being inspected. Tapping a slice or a row picks it; tapping it
+  // again, or the hole, goes back to the total.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   // The width the card's contents actually get, not the window's: gutters and the
   // card's own padding are both taken out before the layout decision is made.
@@ -110,6 +114,9 @@ export function SpendingOverview({
       ? null
       : percentChange(spent, previousSpent);
   const spendingUp = (delta ?? 0) > 0;
+
+  const selected = segments.find((segment) => segment.key === selectedKey) ?? null;
+  const toggle = (key: string) => setSelectedKey((current) => (current === key ? null : key));
 
   const countLabel = `${segments.length} ${segments.length === 1 ? 'category' : 'categories'}`;
 
@@ -161,12 +168,39 @@ export function SpendingOverview({
               segments={segments}
               size={RING_SIZE}
               thickness={RING_THICKNESS}
-              rounded
               gradientId="spendingSplit"
+              selectedKey={selected?.key ?? null}
+              onSelect={setSelectedKey}
               accessibilityLabel={`Spending split: ${segments
                 .map((segment) => `${segment.label} ${segment.percent}%`)
                 .join(', ')}`}
             >
+              {selected ? (
+                <View style={{ alignItems: 'center', gap: 2, maxWidth: HOLE_WIDTH }}>
+                  <Text
+                    variant="caption"
+                    tone="secondary"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.15}
+                  >
+                    {selected.label}
+                  </Text>
+                  <AmountDisplay
+                    value={selected.amount}
+                    size="display"
+                    compact={selected.amount >= COMPACT_FROM}
+                    showPaise={false}
+                    align="center"
+                    accessibilityLabel={`${selected.label} ${formatINR(selected.amount)}`}
+                    fit={HOLE_WIDTH}
+                    style={{ maxWidth: HOLE_WIDTH }}
+                  />
+                  <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.15}>
+                    {`${selected.percent}% of spending`}
+                  </Text>
+                </View>
+              ) : (
+              <>
               <Text variant="overline" tone="tertiary" maxFontSizeMultiplier={1.15}>
                 Total spent
               </Text>
@@ -216,6 +250,8 @@ export function SpendingOverview({
                   </Text>
                 </View>
               ) : null}
+              </>
+              )}
             </DonutChart>
           </View>
 
@@ -238,7 +274,10 @@ export function SpendingOverview({
                 share={segment.share}
                 color={segment.color}
                 first={index === 0}
-                onPress={
+                selected={segment.key === selected?.key}
+                dimmed={selected !== null && segment.key !== selected.key}
+                onPress={() => toggle(segment.key)}
+                onOpen={
                   onCategoryPress ? () => onCategoryPress(segment.key, segment.label) : undefined
                 }
               />

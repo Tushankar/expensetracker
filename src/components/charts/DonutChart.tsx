@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -54,6 +54,13 @@ export type DonutChartProps = {
    * Reduce Motion regardless.
    */
   animate?: boolean;
+  /** The segment being inspected; the rest dim back so it stands out. */
+  selectedKey?: string | null;
+  /**
+   * Makes the ring tappable. Called with the key of the segment under the tap,
+   * or null for a tap in the hole, which clears the selection.
+   */
+  onSelect?: (key: string | null) => void;
 };
 
 /** Visual breathing room between segments, in degrees of arc. */
@@ -83,6 +90,8 @@ export function DonutChart({
   accessibilityLabel,
   gradientId = 'donut',
   animate = true,
+  selectedKey = null,
+  onSelect,
 }: DonutChartProps) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
@@ -132,12 +141,38 @@ export function DonutChart({
       .map((segment) => `${segment.label ?? segment.key} ${Math.round(segment.share * 100)}%`)
       .join(', ');
 
+  /**
+   * Which segment a tap landed on, from its angle around the centre. Measured
+   * clockwise from twelve o'clock, the same origin the arcs are drawn from, so
+   * the hit areas are exactly the arcs. A tap inside the hole returns null.
+   */
+  const handlePress = (event: GestureResponderEvent) => {
+    if (!onSelect) return;
+    const x = event.nativeEvent.locationX - size / 2;
+    const y = event.nativeEvent.locationY - size / 2;
+    const distance = Math.hypot(x, y);
+    if (distance < radius - thickness / 2 - 6) {
+      onSelect(null);
+      return;
+    }
+    const turn = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1;
+    let edge = 0;
+    for (const segment of segments) {
+      edge += Math.max(0, segment.share);
+      if (turn <= edge) {
+        onSelect(segment.key === selectedKey ? null : segment.key);
+        return;
+      }
+    }
+  };
+
   let consumed = 0;
 
   return (
     <View
-      accessible
-      accessibilityRole="image"
+      // Tappable rings hand focus to the press layer, which carries its own label.
+      accessible={!onSelect}
+      accessibilityRole={onSelect ? undefined : 'image'}
       accessibilityLabel={summary}
       style={{ width: size, height: size }}
     >
@@ -233,6 +268,7 @@ export function DonutChart({
                   strokeDasharray={`${dash} ${circumference - dash}`}
                   strokeDashoffset={offset}
                   strokeLinecap={rounded ? 'round' : 'butt'}
+                  strokeOpacity={selectedKey && selectedKey !== segment.key ? 0.28 : 1}
                   fill="none"
                 />
               );
@@ -263,6 +299,16 @@ export function DonutChart({
 
       {children ? (
         <View style={[StyleSheet.absoluteFill, styles.center, styles.noTouch]}>{children}</View>
+      ) : null}
+
+      {onSelect ? (
+        <Pressable
+          onPress={handlePress}
+          accessibilityRole="button"
+          accessibilityLabel="Spending split chart"
+          accessibilityHint="Tap a segment to see that category"
+          style={StyleSheet.absoluteFill}
+        />
       ) : null}
     </View>
   );
