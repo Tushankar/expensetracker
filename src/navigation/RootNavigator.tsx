@@ -89,11 +89,16 @@ function WebTabScene({ children, navigation }: { children: ReactNode; navigation
     };
   }, [navigation]);
 
+  // A tab you left is hidden with `visibility`, not only faded and made
+  // untouchable: iOS still hands a swipe to an invisible scroll view under the
+  // finger, so the visible tab would not scroll until you switched tabs again.
+  // `visibility` keeps it laid out, so each tab still keeps its scroll position,
+  // and the focused tab is lifted above the rest.
   return (
     <View
       aria-hidden={!focused}
-      style={[layoutStyles.fill, focused ? null : layoutStyles.inactive]}
-      {...webMotion(focused ? 'tab' : null)}
+      style={[layoutStyles.fill, focused ? layoutStyles.active : layoutStyles.inactive]}
+      {...(focused ? webMotion('tab') : { dataSet: { paisaTabHidden: '' } })}
     >
       {children}
     </View>
@@ -102,7 +107,8 @@ function WebTabScene({ children, navigation }: { children: ReactNode; navigation
 
 const layoutStyles = StyleSheet.create({
   fill: { flex: 1 },
-  inactive: { opacity: 0, pointerEvents: 'none' },
+  active: { zIndex: 1 },
+  inactive: { opacity: 0, pointerEvents: 'none', zIndex: 0 },
 });
 
 /**

@@ -4,14 +4,7 @@ import {
 } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fragment, useContext, useEffect, useState } from 'react';
-import {
-  Keyboard,
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -34,6 +27,7 @@ import {
 import { useTheme, withAlpha } from '@/theme';
 import { mediumFeedback, tapFeedback } from '@/utils/haptics';
 
+import { tabBarFloatGap } from './tabBarMetrics';
 import type { MainTabParamList } from './types';
 
 const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
@@ -43,7 +37,7 @@ const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
   Budgets: 'gauge',
 };
 
-const FAB_SIZE = 56;
+const FAB_SIZE = 46;
 /** Width of the add button's slot in the pill, the button plus a little air. */
 const FAB_SLOT = FAB_SIZE + 12;
 /** How far the legibility fade reaches above the bar. */
@@ -85,9 +79,8 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
   const routes = state.routes;
   const half = Math.ceil(routes.length / 2);
 
-  // Above the home indicator where there is one, and clear of the screen edge
-  // where there is not.
-  const floatGap = Math.max(insets.bottom, theme.spacing.lg);
+  // Just clear of the home indicator where there is one (see tabBarFloatGap).
+  const floatGap = tabBarFloatGap(insets.bottom);
   const occupied = theme.layout.tabBarHeight + floatGap;
 
   // The content column's width, centred — so on a tablet the bar lines up with
@@ -143,10 +136,7 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
       ]}
     >
       <LinearGradient
-        colors={[
-          withAlpha(theme.colors.background, 0),
-          withAlpha(theme.colors.background, 0.86),
-        ]}
+        colors={[withAlpha(theme.colors.background, 0), withAlpha(theme.colors.background, 0.86)]}
         locations={[0, 0.62]}
         style={[StyleSheet.absoluteFill, styles.noTouch]}
       />
@@ -165,7 +155,7 @@ export function TabBar({ state, descriptors, navigation, onAddPress }: TabBarPro
         <GlassSurface
           tone="chrome"
           shadow="lg"
-          radius={theme.radius.xxl}
+          radius={theme.layout.tabBarHeight / 2}
           style={[StyleSheet.absoluteFill, styles.noTouch]}
         />
 
@@ -257,11 +247,11 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
             exiting={reduceMotion ? undefined : PILL_OUT}
             style={[StyleSheet.absoluteFill, styles.noTouch]}
           >
-            <GlassFill tone="thick" radius={theme.radius.lg} />
+            <GlassFill tone="thick" radius={999} />
           </Animated.View>
         ) : null}
         <Animated.View style={iconStyle}>
-          <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.8} />
+          <Icon name={icon} size={20} color={color} strokeWidth={focused ? 2.1 : 1.8} />
         </Animated.View>
         <Text
           variant="caption"
@@ -302,8 +292,8 @@ function AddButton({ onPress }: { onPress: () => void }) {
           { backgroundColor: theme.colors.brand },
         ]}
       >
-        <Gloss radius={14} strength="bright" />
-        <Icon name="plus" size={24} color={theme.colors.textOnAccent} strokeWidth={2.2} />
+        <Gloss radius={15} strength="bright" />
+        <Icon name="plus" size={22} color={theme.colors.textOnAccent} strokeWidth={2.2} />
       </Animated.View>
     </Pressable>
   );
@@ -336,19 +326,19 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 5,
+    paddingVertical: 4,
     paddingHorizontal: 2,
   },
   tabPill: {
     width: '100%',
     height: '100%',
-    borderRadius: 16,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
     overflow: 'hidden',
   },
-  tabLabel: { textAlign: 'center', fontSize: 11, lineHeight: 14 },
+  tabLabel: { textAlign: 'center', fontSize: 10, lineHeight: 13 },
   fabSlot: {
     width: FAB_SLOT,
     alignItems: 'center',
@@ -357,7 +347,7 @@ const styles = StyleSheet.create({
   fab: {
     width: FAB_SIZE,
     height: FAB_SIZE,
-    borderRadius: 14,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

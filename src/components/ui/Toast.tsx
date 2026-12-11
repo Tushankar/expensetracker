@@ -17,6 +17,7 @@ import { useTheme, withAlpha } from '@/theme';
 import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { tabBarFloatGap } from '@/navigation/tabBarMetrics';
 
 export type ToastTone = 'success' | 'error' | 'neutral';
 
@@ -48,7 +49,13 @@ const TONE_ICON: Record<ToastTone, IconName> = {
  * It sits at the bottom because that is where the hand is, and it never blocks:
  * anything behind it stays tappable.
  */
-export function Toast({ message, detail, tone = 'success', duration = 2600, onDismiss }: ToastProps) {
+export function Toast({
+  message,
+  detail,
+  tone = 'success',
+  duration = 2600,
+  onDismiss,
+}: ToastProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -70,14 +77,19 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
         }),
       ),
     );
-  }, [duration, onDismiss, progress, reduceMotion, theme.duration.base, theme.duration.fast, theme.spring.gentle]);
+  }, [
+    duration,
+    onDismiss,
+    progress,
+    reduceMotion,
+    theme.duration.base,
+    theme.duration.fast,
+    theme.spring.gentle,
+  ]);
 
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value * 1.4),
-    transform: [
-      { translateY: (1 - progress.value) * 24 },
-      { scale: 0.96 + progress.value * 0.04 },
-    ],
+    transform: [{ translateY: (1 - progress.value) * 24 }, { scale: 0.96 + progress.value * 0.04 }],
   }));
 
   const accent =
@@ -90,8 +102,7 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
   // Clears the floating tab bar. A confirmation that lands on the add button
   // blocks the very next entry for as long as it is on screen — and "saved,
   // now the next one" is exactly when someone reaches for it.
-  const clearance =
-    Math.max(insets.bottom, theme.spacing.lg) + theme.layout.tabBarHeight + theme.spacing.lg;
+  const clearance = tabBarFloatGap(insets.bottom) + theme.layout.tabBarHeight + theme.spacing.lg;
 
   return (
     <View style={[styles.wrap, { paddingBottom: clearance }]}>

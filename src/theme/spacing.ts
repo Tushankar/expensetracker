@@ -31,7 +31,7 @@ export const layout = {
    * above and the bottom safe-area inset under that. Screens never read this:
    * they take the bar's measured height from navigation, which includes both.
    */
-  tabBarHeight: 68,
+  tabBarHeight: 58,
   /** Hairline that survives on 2x/3x screens. */
   hairline: 1,
   /** Widest the content column is allowed to grow on tablets / web. */

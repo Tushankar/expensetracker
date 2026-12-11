@@ -224,7 +224,8 @@ export function InsightsScreen() {
                 value={isSegmentPeriod(selection.period) ? selection.period : null}
                 onChange={handlePeriodChange}
                 accessibilityLabel="Period"
-                style={{ flexGrow: 1, flexShrink: 1, maxWidth: 216 }}
+                // Fixed so the title and the profile avatar beside it never get squeezed.
+                style={{ width: 164 }}
               />
             }
           >

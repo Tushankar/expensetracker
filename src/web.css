@@ -116,6 +116,12 @@ textarea:disabled,
  * on every arrival without any JavaScript tracking focus. `backwards` (not
  * `both`) drops the transform once it has played, so nothing inside is left
  * in a transformed containing block. */
+/* A tab scene you have left: out of the way of every touch and scroll. See
+ * WebTabScene — `pointer-events: none` alone is not enough for iOS scrolling. */
+[data-paisa-tab-hidden] {
+  visibility: hidden;
+}
+
 [data-paisa-screen] {
   animation: paisa-screen-in 300ms cubic-bezier(0.2, 0, 0, 1) backwards;
 }
