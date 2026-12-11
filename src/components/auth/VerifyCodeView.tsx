@@ -91,19 +91,16 @@ export function VerifyCodeView({
   const resendIn = Math.max(0, (resendAt - now) / 1000);
   const timedOut = now >= expiresAt;
   const busy = status === 'verifying' || status === 'success';
+  /** Spent, burnt or simply too old: the next step is a new code, not another try. */
+  const expired = status === 'expired' || (timedOut && status !== 'success');
+  const shownNotice: Notice =
+    notice ?? (expired ? { tone: 'negative', text: 'This code has expired. Send a new one.' } : null);
 
   // One tick a second drives both countdowns.
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (timedOut && status !== 'success' && status !== 'expired') {
-      setStatus('expired');
-      setNotice({ tone: 'negative', text: 'This code has expired. Send a new one.' });
-    }
-  }, [timedOut, status]);
 
   useEffect(() => {
     if (variant !== 'screen' || !onBack) return;
@@ -116,7 +113,7 @@ export function VerifyCodeView({
 
   const submit = useCallback(
     async (value: string) => {
-      if (value.length !== length || busy || status === 'expired') return;
+      if (value.length !== length || busy || expired) return;
       setStatus('verifying');
       setNotice(null);
 
@@ -156,7 +153,7 @@ export function VerifyCodeView({
         setNotice({ tone: 'negative', text: errorMessage(error) });
       }
     },
-    [busy, length, onSubmit, status],
+    [busy, expired, length, onSubmit],
   );
 
   async function resend() {
@@ -201,15 +198,15 @@ export function VerifyCodeView({
       onComplete={(value) => void submit(value)}
       error={status === 'error'}
       success={status === 'success'}
-      editable={!busy && status !== 'expired'}
+      editable={!busy && !expired}
       autoFocus
     />
   );
 
   const noticeLine = (
-    <Collapse open={Boolean(notice)}>
+    <Collapse open={Boolean(shownNotice)}>
       <View
-        accessibilityLiveRegion={notice?.tone === 'negative' ? 'assertive' : 'polite'}
+        accessibilityLiveRegion={shownNotice?.tone === 'negative' ? 'assertive' : 'polite'}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -219,23 +216,21 @@ export function VerifyCodeView({
         }}
       >
         <Icon
-          name={notice?.tone === 'brand' ? 'checkCircle' : 'alertCircle'}
+          name={shownNotice?.tone === 'brand' ? 'checkCircle' : 'alertCircle'}
           size={16}
-          color={notice?.tone === 'brand' ? theme.colors.brandText : theme.colors.negative}
+          color={shownNotice?.tone === 'brand' ? theme.colors.brandText : theme.colors.negative}
         />
         <Text
           variant="caption"
           align="center"
-          color={notice?.tone === 'brand' ? theme.colors.brandText : theme.colors.negative}
+          color={shownNotice?.tone === 'brand' ? theme.colors.brandText : theme.colors.negative}
           style={{ flexShrink: 1 }}
         >
-          {notice?.text}
+          {shownNotice?.text}
         </Text>
       </View>
     </Collapse>
   );
-
-  const expired = status === 'expired';
 
   const primary = expired ? (
     <Button

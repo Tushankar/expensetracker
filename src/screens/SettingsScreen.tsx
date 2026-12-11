@@ -34,6 +34,7 @@ import {
 import type { ColorTokens, ThemePreference } from '@/theme';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { ChangePasswordSheet } from '@/screens/sheets/ChangePasswordSheet';
+import { TwoFactorSheet } from '@/screens/sheets/TwoFactorSheet';
 import { CloseAccountSheet } from '@/screens/sheets/CloseAccountSheet';
 import { EditProfileSheet } from '@/screens/sheets/EditProfileSheet';
 import { useAuthStore } from '@/store/authStore';
@@ -103,6 +104,9 @@ export function SettingsScreen() {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  /** Fixed when the sheet opens, so it does not flip mid-flow when the toggle changes. */
+  const [twoFactorMode, setTwoFactorMode] = useState<'enable' | 'disable'>('enable');
   const [closeOpen, setCloseOpen] = useState(false);
   const [pendingToggle, setPendingToggle] = useState<string>();
 
@@ -279,6 +283,24 @@ export function SettingsScreen() {
                 leading={<IconTile name="lock" />}
                 showChevron
                 onPress={() => openSheet(setPasswordOpen)}
+              />
+              <Divider inset={DIVIDER_INSET} />
+              {/* Off by default. The switch only opens the sheet: on needs a
+                  code from the inbox, off needs the password. */}
+              <ToggleRow
+                title="Two-step verification"
+                subtitle={
+                  profile?.twoFactorEnabled
+                    ? 'On. Every sign-in asks for a code sent to your email'
+                    : 'Off. Turn on to get a code by email at every sign-in'
+                }
+                icon="shieldCheck"
+                value={profile?.twoFactorEnabled === true}
+                busy={false}
+                onChange={(next) => {
+                  setTwoFactorMode(next ? 'enable' : 'disable');
+                  openSheet(setTwoFactorOpen);
+                }}
               />
             </View>
           </Card>
@@ -556,6 +578,13 @@ export function SettingsScreen() {
         key={`password-${sheetSession}`}
         visible={passwordOpen}
         onClose={() => setPasswordOpen(false)}
+      />
+
+      <TwoFactorSheet
+        key={`two-factor-${sheetSession}`}
+        visible={twoFactorOpen}
+        mode={twoFactorMode}
+        onClose={() => setTwoFactorOpen(false)}
       />
     </>
   );
