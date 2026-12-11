@@ -203,14 +203,24 @@ export function BarChart({
             // A regular tick this close to the last label would print on top of
             // it ("30" and "31" read as "3031"), so it gives way to the end.
             const crowdsLast = !last && data.length - 1 - index < 3;
+            // The same goes for the selected bar's label, which always shows:
+            // a tick beside it ("10" next to a selected "11") reads as "1011".
+            // Only on a sparse axis; when every label shows, each has room.
+            const crowdsSelected =
+              (labelEvery !== undefined || data.length > 14) &&
+              !isSelected &&
+              selectedIndex !== null &&
+              selectedIndex !== undefined &&
+              Math.abs(index - selectedIndex) < 3;
             const shouldShow =
               isSelected ||
-              last ||
-              (labelEvery
-                ? index % labelEvery === 0 && !crowdsLast
-                : data.length <= 14 ||
-                  index === 0 ||
-                  (data.length <= 31 && (index + 1) % 5 === 0 && !crowdsLast));
+              (!crowdsSelected &&
+                (last ||
+                  (labelEvery
+                    ? index % labelEvery === 0 && !crowdsLast
+                    : data.length <= 14 ||
+                      index === 0 ||
+                      (data.length <= 31 && (index + 1) % 5 === 0 && !crowdsLast))));
 
             return (
               <View
