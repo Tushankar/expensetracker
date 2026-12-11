@@ -21,6 +21,10 @@ export type PublicUser = {
   /** IANA zone. Every server-computed boundary uses it — see `lib/time.ts`. */
   timezone: string;
   notificationPrefs: { budgetAlerts: boolean; recurringAlerts: boolean };
+  /** Every sign-in asks for an emailed code. Off unless the user turned it on. */
+  twoFactorEnabled: boolean;
+  /** The address has been proven with an emailed code. */
+  emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -29,6 +33,8 @@ type UserLike = Pick<UserDocument, 'name' | 'email' | 'currency'> & {
   _id: Types.ObjectId;
   timezone?: string;
   notificationPrefs?: { budgetAlerts?: boolean; recurringAlerts?: boolean } | null;
+  twoFactorEnabled?: boolean | null;
+  emailVerifiedAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 };
@@ -44,6 +50,9 @@ export function toPublicUser(user: UserLike): PublicUser {
       budgetAlerts: user.notificationPrefs?.budgetAlerts ?? true,
       recurringAlerts: user.notificationPrefs?.recurringAlerts ?? true,
     },
+    // Accounts from before this field existed have no value, which means off.
+    twoFactorEnabled: user.twoFactorEnabled === true,
+    emailVerified: Boolean(user.emailVerifiedAt),
     createdAt: (user.createdAt ?? new Date()).toISOString(),
     updatedAt: (user.updatedAt ?? new Date()).toISOString(),
   };

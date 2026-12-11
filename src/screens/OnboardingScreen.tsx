@@ -908,7 +908,7 @@ function RingHero({ active }: { active: boolean }) {
   const segments: DonutSegment[] = SLICES.map((slice) => ({
     key: slice.key,
     share: slice.pct / 100,
-    color: categoryColor(slice.hue, theme.mode),
+    color: categoryColor(slice.hue),
     label: slice.label,
   }));
 
@@ -963,7 +963,7 @@ function RingHero({ active }: { active: boolean }) {
 
   const current = shown >= 0 ? SLICES[shown]! : null;
   const title = current ? current.label.toUpperCase() : 'THIS MONTH';
-  const titleColor = current ? categoryColor(current.hue, theme.mode) : theme.colors.textTertiary;
+  const titleColor = current ? categoryColor(current.hue) : theme.colors.textTertiary;
   const figure = current ? current.amount : count;
   const sub = current ? `${current.pct}% of spending` : 'Spent so far';
 
@@ -1002,7 +1002,7 @@ function RingHero({ active }: { active: boolean }) {
       <Animated.View style={[styles.legend, legendStyle]}>
         {SLICES.map((slice, i) => (
           <View key={slice.key} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: categoryColor(slice.hue, theme.mode) }]} />
+            <View style={[styles.swatch, { backgroundColor: categoryColor(slice.hue) }]} />
             <RNText
               style={{
                 fontFamily: theme.fontFamily.regular,

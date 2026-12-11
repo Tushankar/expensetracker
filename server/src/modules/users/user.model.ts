@@ -61,6 +61,19 @@ const userSchema = new Schema(
      * up-to-15-minute window a stateless JWT would otherwise leave open.
      */
     tokenVersion: { type: Number, required: true, default: 0 },
+    /**
+     * Two-step verification: when on, a correct password is followed by a code
+     * emailed to this address before any session is issued. Off by default. The
+     * user turns it on in Settings, and only after proving the inbox works, so
+     * nobody locks themselves out behind an address that cannot receive mail.
+     */
+    twoFactorEnabled: { type: Boolean, required: true, default: false },
+    /**
+     * When the address was last proven by an emailed code. Set at sign-up for
+     * every account made since codes were introduced; empty for older accounts
+     * until they turn on two-step verification.
+     */
+    emailVerifiedAt: { type: Date },
     /** Set once the default categories and accounts have been created. */
     seededAt: { type: Date },
   },

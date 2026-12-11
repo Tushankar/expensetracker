@@ -18,6 +18,15 @@ export const ErrorCode = {
    * different sentence from "something went wrong", and retrying will not help.
    */
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  /** An emailed code that does not match. The same code can be retried. */
+  INVALID_CODE: 'INVALID_CODE',
+  /**
+   * The verification is over: the code expired, was used, or took too many wrong
+   * guesses. The client offers to send a new code instead of clearing the field.
+   */
+  CODE_EXPIRED: 'CODE_EXPIRED',
+  /** An installed app too old for this request, e.g. one that cannot show a code screen. */
+  UPGRADE_REQUIRED: 'UPGRADE_REQUIRED',
   INTERNAL: 'INTERNAL',
 } as const;
 
@@ -79,6 +88,24 @@ export class ApiError extends Error {
 
   static serviceUnavailable(message: string, meta?: Record<string, unknown>) {
     return new ApiError(503, ErrorCode.SERVICE_UNAVAILABLE, message, { meta });
+  }
+
+  static rateLimited(message: string, retryAfterSeconds?: number) {
+    return new ApiError(429, ErrorCode.RATE_LIMITED, message, {
+      meta: retryAfterSeconds === undefined ? undefined : { retryAfter: retryAfterSeconds },
+    });
+  }
+
+  static invalidCode(message: string, attemptsLeft: number) {
+    return new ApiError(400, ErrorCode.INVALID_CODE, message, { meta: { attemptsLeft } });
+  }
+
+  static codeExpired(message: string) {
+    return new ApiError(410, ErrorCode.CODE_EXPIRED, message);
+  }
+
+  static upgradeRequired(message: string) {
+    return new ApiError(426, ErrorCode.UPGRADE_REQUIRED, message);
   }
 
   static internal(message = 'Something went wrong', cause?: unknown) {
