@@ -31,7 +31,6 @@ import {
   watchInstallability,
 } from '@/services/pwa';
 import { useAuthStore } from '@/store/authStore';
-import { useOnboardingStore } from '@/store/onboardingStore';
 import { useUiStore } from '@/store/uiStore';
 import { ThemeProvider, useTheme, withAlpha } from '@/theme';
 
@@ -76,20 +75,15 @@ export default function App() {
 
   // `restore` is a stable zustand action, so this runs exactly once. It moves the
   // store out of `restoring` when it finishes, which is what releases the splash.
-  const restoreIntro = useOnboardingStore((state) => state.restore);
-  const introHydrated = useOnboardingStore((state) => state.hydrated);
-
   useEffect(() => {
     void restore();
-    void restoreIntro();
-  }, [restore, restoreIntro]);
+  }, [restore]);
 
   // A font that fails to download should degrade to the system face, not block the
   // app behind a splash screen forever. Reading the keychain is held for, though —
   // showing the sign-in screen to someone who is already signed in, then swapping
   // it out a frame later, is worse than a slightly longer splash.
-  const ready =
-    (fontsLoaded || fontError !== null) && authStatus !== 'restoring' && introHydrated;
+  const ready = (fontsLoaded || fontError !== null) && authStatus !== 'restoring';
 
   const onLayout = useCallback(() => {
     if (!ready) return;

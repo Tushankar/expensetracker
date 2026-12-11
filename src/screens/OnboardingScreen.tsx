@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,9 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -37,10 +41,10 @@ import {
   useTween,
   type ShapeName,
 } from '@/components/brand/motion';
+import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
 import { DonutChart, type DonutSegment } from '@/components/charts/DonutChart';
 import { CategoryTile, decorativeSvgProps, type IconName } from '@/components/ui';
 import type { RootStackParamList } from '@/navigation/types';
-import { useOnboardingStore } from '@/store/onboardingStore';
 import { categoryColor, easing, inkOn, useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -73,7 +77,6 @@ export function OnboardingScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const reduce = useReducedMotion();
-  const markSeen = useOnboardingStore((state) => state.markSeen);
   const replay = route.params?.replay === true;
 
   const scroller = useRef<ScrollViewInstance>(null);
@@ -84,10 +87,11 @@ export function OnboardingScreen({ navigation, route }: Props) {
   const compact = window.height < 720;
 
   const finish = useCallback(() => {
-    markSeen();
-    // Signed out, marking it seen is enough: the navigator swaps in sign-in.
+    // From Settings it goes back; signed out it gives way to sign-in, so Back
+    // there does not land on the intro again.
     if (replay && navigation.canGoBack()) navigation.goBack();
-  }, [markSeen, navigation, replay]);
+    else navigation.replace('Auth');
+  }, [navigation, replay]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -227,6 +231,39 @@ export function OnboardingScreen({ navigation, route }: Props) {
 
       <View style={styles.ctaWrap}>
         <ArrowPill label={ctaLabel} onPress={onNext} />
+        {/* Space is kept on every page so the button never shifts. */}
+        <View style={styles.credit}>
+          {index === 0 ? (
+            <Animated.View
+              entering={FadeIn.duration(400).reduceMotion(ReduceMotion.Never)}
+              exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}
+            >
+              <RNText
+                style={[
+                  styles.creditText,
+                  { color: theme.colors.textTertiary, fontFamily: theme.fontFamily.regular },
+                ]}
+              >
+                Designed & developed by {DEVELOPER_NAME}
+              </RNText>
+              <Pressable
+                onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
+                accessibilityRole="link"
+                accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
+                hitSlop={8}
+              >
+                <RNText
+                  style={[
+                    styles.creditText,
+                    { color: theme.colors.textSecondary, fontFamily: theme.fontFamily.medium },
+                  ]}
+                >
+                  {DEVELOPER_EMAIL}
+                </RNText>
+              </Pressable>
+            </Animated.View>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -1002,7 +1039,9 @@ const styles = StyleSheet.create({
   skipText: { fontSize: 15 },
   page: { flex: 1 },
   copy: { paddingHorizontal: 24, paddingTop: 8 },
-  ctaWrap: { paddingHorizontal: 24, paddingTop: 28 },
+  ctaWrap: { paddingHorizontal: 24, paddingTop: 24 },
+  credit: { height: 44, paddingTop: 10, alignItems: 'center' },
+  creditText: { fontSize: 12, lineHeight: 17, textAlign: 'center' },
   cta: {
     height: 64,
     borderRadius: 32,

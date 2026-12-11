@@ -23,7 +23,6 @@ import { SettingsScreen } from '@/screens/SettingsScreen';
 import { TransactionDetailScreen } from '@/screens/TransactionDetailScreen';
 import { TransactionsScreen } from '@/screens/TransactionsScreen';
 import { useAuthStore } from '@/store/authStore';
-import { useOnboardingStore } from '@/store/onboardingStore';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 
@@ -58,7 +57,13 @@ type TabNavigation = {
   addListener: (event: 'focus' | 'blur', callback: () => void) => () => void;
 };
 
-function webTabLayout({ children, navigation }: { children: ReactNode; navigation: TabNavigation }) {
+function webTabLayout({
+  children,
+  navigation,
+}: {
+  children: ReactNode;
+  navigation: TabNavigation;
+}) {
   return <WebTabScene navigation={navigation}>{children}</WebTabScene>;
 }
 
@@ -148,7 +153,6 @@ function MainTabs() {
 export function RootNavigator() {
   const theme = useTheme();
   const status = useAuthStore((state) => state.status);
-  const introSeen = useOnboardingStore((state) => state.seen);
 
   return (
     <Stack.Navigator
@@ -217,11 +221,7 @@ export function RootNavigator() {
             component={DesignSystemScreen}
             options={{ headerShown: true, title: 'Design System' }}
           />
-          <Stack.Screen
-            name="People"
-            component={PeopleScreen}
-            options={{ headerShown: false }}
-          />
+          <Stack.Screen name="People" component={PeopleScreen} options={{ headerShown: false }} />
           <Stack.Screen
             name="PersonDetail"
             component={PersonDetailScreen}
@@ -230,10 +230,10 @@ export function RootNavigator() {
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         </Stack.Group>
       ) : (
-        // First launch: the intro, then sign-in. Finishing it marks it seen,
-        // which drops it from this group and leaves sign-in in its place.
+        // Signed out: the intro every time, then sign-in. The intro replaces
+        // itself with sign-in when it finishes.
         <Stack.Group>
-          {introSeen ? null : <Stack.Screen name="Onboarding" component={OnboardingScreen} />}
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
           <Stack.Screen name="Auth" component={AuthScreen} />
         </Stack.Group>
       )}
