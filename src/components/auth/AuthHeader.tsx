@@ -1,5 +1,12 @@
+import { useState } from 'react';
 import { StyleSheet, Text as RNText, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  FadeOut,
+  FadeOutUp,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { LOGO_GLYPH } from '@/components/brand/LogoMark';
@@ -64,6 +71,21 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
   const lineHeight = fontSize + 2;
   const copy = COPY[mode];
 
+  // The first greeting waits for the slab to arrive; after a switch the new one
+  // starts at once while the old one leaves, so the header never sits empty.
+  const [shownMode, setShownMode] = useState(mode);
+  const [switched, setSwitched] = useState(false);
+  if (mode !== shownMode) {
+    setShownMode(mode);
+    setSwitched(true);
+  }
+  const start = switched ? 90 : 300;
+  // Reduce Motion keeps the fade and drops the lift.
+  const reduce = useReducedMotion();
+  const leave = (reduce ? FadeOut.duration(160) : FadeOutUp.duration(240)).reduceMotion(
+    ReduceMotion.Never,
+  );
+
   return (
     <Animated.View
       style={[styles.slab, { backgroundColor: theme.colors.brand }, heightStyle]}
@@ -106,13 +128,13 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
         </RNText>
       </FadeUp>
 
-      <View style={styles.copy} key={mode}>
+      <Animated.View style={styles.copy} key={mode} exiting={leave}>
         <View accessible accessibilityLabel={`${copy.lines.join(' ')} ${copy.sub}`}>
           {copy.lines.map((line, i) => (
             <RevealLine
               key={line}
               text={line}
-              delay={(mode === 'signIn' ? 300 : 0) + i * 80}
+              delay={start + i * 80}
               lineHeight={lineHeight}
               textStyle={{
                 fontFamily: theme.fontFamily.regular,
@@ -124,7 +146,7 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
             />
           ))}
         </View>
-        <FadeUp delay={mode === 'signIn' ? 520 : 200} style={styles.subWrap}>
+        <FadeUp delay={start + 220} style={styles.subWrap}>
           <RNText
             style={[
               styles.sub,
@@ -138,7 +160,7 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
             {copy.sub}
           </RNText>
         </FadeUp>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }

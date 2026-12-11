@@ -7,6 +7,7 @@ import {
   View,
   type TextInputInstance,
 } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -333,12 +334,17 @@ export function AuthScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Text variant="bodySm" tone="secondary">
-                  {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
-                  <Text variant="labelSm" tone="brand">
-                    {mode === 'signIn' ? 'Create an account' : 'Sign in'}
+                <Animated.View
+                  key={mode}
+                  entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}
+                >
+                  <Text variant="bodySm" tone="secondary">
+                    {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
+                    <Text variant="labelSm" tone="brand">
+                      {mode === 'signIn' ? 'Create an account' : 'Sign in'}
+                    </Text>
                   </Text>
-                </Text>
+                </Animated.View>
               </Pressable>
 
               <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
