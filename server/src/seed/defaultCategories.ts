@@ -206,6 +206,8 @@ export const DEFAULT_CATEGORIES: readonly SeedGroup[] = [
       { name: 'Children', icon: 'users' },
       { name: 'Gifts', icon: 'gift' },
       { name: 'Donations', icon: 'heart' },
+      // Settling up with a person outside of a tracked loan or split.
+      { name: 'Paid back', icon: 'arrowUpRight' },
       { name: 'Other', icon: 'circle' },
     ],
   },
@@ -228,6 +230,8 @@ export const DEFAULT_CATEGORIES: readonly SeedGroup[] = [
       { name: 'Refund', icon: 'repeat' },
       { name: 'Cashback', icon: 'wallet' },
       { name: 'Gift', icon: 'gift' },
+      // Someone paid you: a friend settling a share, a relative sending money.
+      { name: 'Received money', icon: 'arrowDownLeft' },
       { name: 'Other', icon: 'circle' },
     ],
   },

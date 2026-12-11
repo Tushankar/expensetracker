@@ -14,7 +14,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "seed": "tsx src/scripts/seed.ts",
-    "backfill:food": "tsx src/scripts/addFoodCategory.ts",
+    "backfill:categories": "tsx src/scripts/addNewCategories.ts",
     "test:api": "tsx src/scripts/apitest.ts",
     "test:step": "tsx src/scripts/steptest.ts",
     "test:ai": "tsx src/scripts/aitest.ts",
