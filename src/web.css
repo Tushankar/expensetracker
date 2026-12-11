@@ -46,6 +46,19 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+/* Sheets and dialogs. react-native-web renders a Modal straight into <body>, beside
+ * #root, so the root's clip does not hold it and a swipe on a part of the sheet that
+ * does not scroll (header, type switch, keypad, footer, backdrop) went to the page and
+ * moved the whole screen. touch-action: none stops those swipes from panning anything;
+ * a scroll view inside the sheet is its own scroller, where the browser stops looking
+ * at ancestors, so the form, the category row and the pickers still scroll. Taps are
+ * unaffected, and the sheet's drag-to-close runs on pointer events, not on panning.
+ * contain keeps a scroll that reaches the end of a list inside the sheet. */
+[aria-modal='true'] {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
 /* Autofill. Safari and Chrome paint a filled-in field with their own colour (iOS
  * yellow, Chrome blue) and force its text black, from the browser's stylesheet with
  * !important, which a page can't override directly. So the field keeps the app's look:

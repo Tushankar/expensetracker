@@ -95,6 +95,11 @@
          canvas instead of a white flash. App.tsx takes over these colours once
          the theme is known. */
       html {
+        /* The bounce iOS does is the root scroller's, and overscroll-behavior is
+           read from <html> for that, not from <body> (unlike overflow). Without
+           this a swipe on anything that does not scroll itself, such as a sheet's
+           header or keypad, drags the whole app up and down. */
+        overscroll-behavior: none;
         background-color: #0e1013;
         color-scheme: dark light;
         -webkit-text-size-adjust: 100%;
