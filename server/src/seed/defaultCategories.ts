@@ -34,6 +34,9 @@ export const DEFAULT_CATEGORIES: readonly SeedGroup[] = [
     type: 'expense',
     color: 'food',
     items: [
+      // Plain "Food" first, for a spend that is just food: not everyone wants to
+      // decide between lunch, dinner and snacks for a quick entry.
+      { name: 'Food', icon: 'food' },
       { name: 'Restaurants', icon: 'food' },
       { name: 'Lunch', icon: 'food' },
       { name: 'Dinner', icon: 'food' },
