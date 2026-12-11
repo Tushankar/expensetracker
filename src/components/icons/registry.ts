@@ -207,6 +207,11 @@ export const iconRegistry = {
     { t: 'path', d: 'M21 11.1V12a9 9 0 1 1-5.3-8.2' },
     { t: 'path', d: 'M21.5 4.5 12 14l-2.7-2.7' },
   ],
+  /** An envelope. Emailed codes and anything else that arrives by email. */
+  mail: [
+    { t: 'rect', x: 2.75, y: 5, w: 18.5, h: 14, rx: 2.75 },
+    { t: 'path', d: 'M3.6 6.6 12 12.6l8.4-6' },
+  ],
   inbox: [
     { t: 'path', d: 'M21.5 12.5h-5l-1.8 3H9.3l-1.8-3h-5' },
     {

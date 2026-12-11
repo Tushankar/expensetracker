@@ -10,7 +10,17 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { errorMessage, isApiError, useLogin, useRegister } from '@/api';
+import {
+  errorMessage,
+  isApiError,
+  needsVerification,
+  useLogin,
+  useRegister,
+  useResendCode,
+  useVerifyCode,
+  type VerificationChallenge,
+} from '@/api';
+import { VerifyCodeView } from '@/components/auth/VerifyCodeView';
 import { LogoMark } from '@/components/brand/LogoMark';
 import {
   AmbientField,
@@ -61,6 +71,10 @@ export function AuthScreen() {
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** Set when the server emailed a code: sign-up always, sign-in with 2FA on. */
+  const [pending, setPending] = useState<VerificationChallenge | null>(null);
+  const verify = useVerifyCode();
+  const resend = useResendCode();
 
   const webKeyboardInset = useWebKeyboardInset();
   const emailRef = useRef<TextInputInstance>(null);
@@ -101,10 +115,14 @@ export function AuthScreen() {
     }
 
     try {
-      if (mode === 'signIn') {
-        await login.mutateAsync({ email: trimmedEmail, password });
-      } else {
-        await register.mutateAsync({ name: name.trim(), email: trimmedEmail, password });
+      const outcome =
+        mode === 'signIn'
+          ? await login.mutateAsync({ email: trimmedEmail, password })
+          : await register.mutateAsync({ name: name.trim(), email: trimmedEmail, password });
+      if (needsVerification(outcome)) {
+        // A code is on its way. The form keeps its values for "Back".
+        setPending(outcome.verification);
+        return;
       }
       successFeedback();
       // No navigation call: the root navigator swaps on auth status, so there is
@@ -123,6 +141,28 @@ export function AuthScreen() {
 
       setFormError(errorMessage(error));
     }
+  }
+
+  if (pending) {
+    return (
+      <AmbientField>
+        <VerifyCodeView
+          key={pending.purpose + pending.email}
+          variant="screen"
+          challenge={pending}
+          onSubmit={async (code) => {
+            await verify.mutateAsync({ challengeId: pending.challengeId, code });
+            // The root navigator swaps to the app once the session is stored.
+          }}
+          onResend={async () => {
+            const { verification } = await resend.mutateAsync(pending.challengeId);
+            setPending(verification);
+            return verification;
+          }}
+          onBack={() => setPending(null)}
+        />
+      </AmbientField>
+    );
   }
 
   return (
