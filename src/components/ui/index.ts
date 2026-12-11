@@ -40,6 +40,7 @@ export { Icon, type IconName, type IconProps } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { IconTile, withAlpha, type IconTileProps } from './IconTile';
 export { Input, type InputProps } from './Input';
+export { OtpInput, type OtpInputHandle, type OtpInputProps } from './OtpInput';
 export { Keypad, type KeypadProps } from './Keypad';
 export { ListRow, type ListRowProps } from './ListRow';
 export { MerchantAvatar, type MerchantAvatarProps } from './MerchantAvatar';

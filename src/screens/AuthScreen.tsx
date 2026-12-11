@@ -7,7 +7,6 @@ import {
   View,
   type TextInputInstance,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -21,17 +20,16 @@ import {
   type VerificationChallenge,
 } from '@/api';
 import { VerifyCodeView } from '@/components/auth/VerifyCodeView';
-import { LogoMark } from '@/components/brand/LogoMark';
+import { AuthHeader } from '@/components/auth/AuthHeader';
+import { ArrowPill } from '@/components/brand/motion';
 import {
   AmbientField,
-  Button,
   Collapse,
   Icon,
   Input,
   Rise,
   SegmentedControl,
   Text,
-  webMotion,
   type SegmentOption,
 } from '@/components/ui';
 import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
@@ -176,10 +174,8 @@ export function AuthScreen() {
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
-            paddingTop: insets.top + theme.spacing.xxl,
             // Web: room to scroll the lower fields above the on-screen keyboard.
-            paddingBottom: Math.max(insets.bottom, theme.spacing.xxl) + webKeyboardInset,
-            paddingHorizontal: theme.layout.screenGutter,
+            paddingBottom: Math.max(insets.bottom, theme.spacing.xl) + webKeyboardInset,
             maxWidth: theme.layout.maxContentWidth,
             width: '100%',
             alignSelf: 'center',
@@ -187,31 +183,9 @@ export function AuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Rise order={0} style={{ alignItems: 'center' }}>
-            <LogoMark size={56} />
-          </Rise>
+          <AuthHeader mode={mode} topInset={insets.top} />
 
-          <Rise order={1} style={{ alignItems: 'center' }}>
-            <Text variant="displayLg" align="center" style={{ marginTop: theme.spacing.xl }}>
-              Paisa
-            </Text>
-            {/* Keyed on the mode, so switching cross-fades the line instead of
-                swapping its words in place. Both lines are one line on a
-                phone, so nothing below moves. */}
-            <Animated.View
-              key={mode}
-              entering={FadeIn.duration(theme.duration.base)}
-              {...webMotion('appear')}
-              style={{ marginTop: theme.spacing.sm, maxWidth: 340, minHeight: 24 }}
-            >
-              <Text variant="body" tone="secondary" align="center">
-                {mode === 'signIn'
-                  ? 'Welcome back. Pick up where you left off.'
-                  : 'Track every rupee, from Swiggy to SIPs.'}
-              </Text>
-            </Animated.View>
-          </Rise>
-
+          <View style={{ flex: 1, paddingHorizontal: theme.layout.screenGutter }}>
           {expiredReason ? (
             <View
               accessibilityLiveRegion="polite"
@@ -219,7 +193,7 @@ export function AuthScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: theme.spacing.sm,
-                marginTop: theme.spacing.xxl,
+                marginTop: theme.spacing.xl,
                 padding: theme.spacing.md,
                 borderRadius: theme.radius.md,
                 backgroundColor: theme.colors.warningSurface,
@@ -232,7 +206,7 @@ export function AuthScreen() {
             </View>
           ) : null}
 
-          <Rise order={2} style={{ marginTop: theme.spacing.xxxl }}>
+          <Rise order={2} style={{ marginTop: theme.spacing.xl }}>
             <SegmentedControl
               options={MODES}
               value={mode}
@@ -326,14 +300,13 @@ export function AuthScreen() {
             </View>
           </Collapse>
 
-          <Rise order={4} style={{ marginTop: theme.spacing.xxl }}>
-            <Button
+          <Rise order={4} style={{ marginTop: theme.spacing.xl }}>
+            <ArrowPill
               label={mode === 'signIn' ? 'Sign in' : 'Create account'}
               onPress={() => void handleSubmit()}
-              variant="brand"
-              size="lg"
-              fullWidth
               loading={busy}
+              height={60}
+              knobDelay={700}
             />
           </Rise>
 
@@ -373,6 +346,7 @@ export function AuthScreen() {
               </Pressable>
             </View>
           </Rise>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </AmbientField>
