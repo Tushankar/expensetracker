@@ -55,15 +55,19 @@ type SizeSpec = {
   textVariant: TypeVariant;
 };
 
+/**
+ * Every size is a pill — the radius is half the height — matching the text
+ * fields and the arrow buttons, so nothing pressable has square-ish corners.
+ */
 function sizeSpec(size: ButtonSize, theme: Theme): SizeSpec {
   switch (size) {
     case 'sm':
       return {
         height: 36,
-        paddingHorizontal: theme.spacing.md,
+        paddingHorizontal: theme.spacing.lg,
         gap: theme.spacing.xs + 2,
         iconSize: 16,
-        radius: theme.radius.sm,
+        radius: 18,
         textVariant: 'labelSm',
       };
     case 'lg':
@@ -72,9 +76,7 @@ function sizeSpec(size: ButtonSize, theme: Theme): SizeSpec {
         paddingHorizontal: theme.spacing.xxl,
         gap: theme.spacing.sm + 2,
         iconSize: 20,
-        // A capsule. The large button is the one that commits a sheet, and a
-        // fully round end is what separates it from every card above it.
-        radius: theme.radius.lg,
+        radius: 28,
         textVariant: 'h3',
       };
     default:
@@ -83,7 +85,7 @@ function sizeSpec(size: ButtonSize, theme: Theme): SizeSpec {
         paddingHorizontal: theme.spacing.xl,
         gap: theme.spacing.sm,
         iconSize: 18,
-        radius: theme.radius.md,
+        radius: 24,
         textVariant: 'label',
       };
   }
