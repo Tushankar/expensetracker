@@ -111,6 +111,39 @@ const schema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
 
+  /**
+   * SMTP, for the one-time codes that verify a new account's email and, when a
+   * user turns it on, the second step of every sign-in.
+   *
+   * Optional so the API still boots without them, but sign-up cannot finish
+   * without email: `/auth/register` answers 503 until these are set.
+   */
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  /** `true` for implicit TLS (port 465). 587 upgrades with STARTTLS instead. */
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => (value === undefined ? undefined : value === 'true')),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().optional(),
+  /**
+   * The From header. Defaults to `Paisa <SMTP_USER>`: Gmail rewrites any other
+   * address to the signed-in one anyway, so the name is the only part worth
+   * choosing.
+   */
+  MAIL_FROM: z.string().trim().optional(),
+
+  /**
+   * Development only: put the code in the API response as `devCode`, so the
+   * integration suites can finish a verification without reading an inbox.
+   * Refused in production below.
+   */
+  OTP_DEV_ECHO: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -126,8 +159,19 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 
+if (raw.NODE_ENV === 'production' && raw.OTP_DEV_ECHO) {
+  // A code in the response is a code anyone can read. Refuse to start rather
+  // than run a production API whose email check checks nothing.
+  console.error('Invalid environment configuration:\n  OTP_DEV_ECHO: must be false in production');
+  process.exit(1);
+}
+
+const mailConfigured = Boolean(raw.SMTP_HOST && raw.SMTP_USER && raw.SMTP_PASS);
+
 export const env = {
   ...raw,
+  mailConfigured,
+  mailFrom: raw.MAIL_FROM || (raw.SMTP_USER ? `"Paisa" <${raw.SMTP_USER}>` : ''),
   isProduction: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
   /** `*` means "reflect whatever origin asked", which is dev-only behaviour. */

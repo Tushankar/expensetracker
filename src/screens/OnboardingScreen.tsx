@@ -226,18 +226,28 @@ export function OnboardingScreen({ navigation, route }: Props) {
 /* Shared pieces                                                                               */
 /* ------------------------------------------------------------------------------------------ */
 
-/** A shared value that eases to `target` whenever it changes. Instant under Reduce Motion. */
+/**
+ * A shared value that eases to `target` whenever it changes.
+ *
+ * Reduce Motion is handled where the value is used, not here: the app keeps
+ * fades under it and drops only travel (slides, zooms, turns), so the same
+ * tween can still drive an opacity while its distance is multiplied by zero.
+ */
 function useTween(
   target: number,
   duration: number,
   ease: WithTimingConfig['easing'] = easing.standard,
 ) {
-  const reduce = useReducedMotion();
   const value = useSharedValue(target);
   useEffect(() => {
-    value.value = reduce ? target : withTiming(target, { duration, easing: ease });
-  }, [duration, ease, reduce, target, value]);
+    value.value = withTiming(target, { duration, easing: ease });
+  }, [duration, ease, target, value]);
   return value;
+}
+
+/** 1 normally, 0 under Reduce Motion: multiply every distance, scale step and turn by it. */
+function useTravel() {
+  return useReducedMotion() ? 0 : 1;
 }
 
 /**
@@ -247,10 +257,9 @@ function useTween(
  */
 function useArrived(active: boolean) {
   const [arrived, setArrived] = useState(active);
-  useEffect(() => {
-    if (active) setArrived(true);
-  }, [active]);
-  return arrived;
+  // Adjusting state while rendering, React's pattern for state derived from a prop.
+  if (active && !arrived) setArrived(true);
+  return arrived || active;
 }
 
 /** Runs callbacks on a schedule and drops every pending one at once. */
@@ -403,13 +412,18 @@ function RevealLine({
   lineHeight: number;
   textStyle: object;
 }) {
-  const reduce = useReducedMotion();
-  const y = useSharedValue(reduce ? 0 : lineHeight * 1.1);
+  const travel = useTravel();
+  const p = useSharedValue(0);
   useEffect(() => {
     if (!play) return;
-    y.value = reduce ? 0 : withDelay(delay, withTiming(0, { duration: 720, easing: easing.decelerate }));
-  }, [delay, play, reduce, y]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+    p.value = withDelay(delay, withTiming(1, { duration: 720, easing: easing.decelerate }));
+  }, [delay, play, p]);
+  // Under Reduce Motion the line fades in where it stands instead of rising.
+  const style = useAnimatedStyle(() =>
+    travel
+      ? { transform: [{ translateY: (1 - p.value) * lineHeight * 1.1 }] }
+      : { opacity: p.value },
+  );
   return (
     <View style={{ overflow: 'hidden', height: lineHeight + 2 }}>
       <Animated.Text style={[textStyle, style]} accessible={false}>
@@ -430,15 +444,15 @@ function FadeUp({
   children: ReactNode;
   style?: object;
 }) {
-  const reduce = useReducedMotion();
-  const p = useSharedValue(reduce ? 1 : 0);
+  const travel = useTravel();
+  const p = useSharedValue(0);
   useEffect(() => {
     if (!play) return;
-    p.value = reduce ? 1 : withDelay(delay, withTiming(1, { duration: 480, easing: easing.decelerate }));
-  }, [delay, play, p, reduce]);
+    p.value = withDelay(delay, withTiming(1, { duration: 480, easing: easing.decelerate }));
+  }, [delay, play, p]);
   const animated = useAnimatedStyle(() => ({
     opacity: p.value,
-    transform: [{ translateY: (1 - p.value) * 16 }],
+    transform: [{ translateY: (1 - p.value) * 16 * travel }],
   }));
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
@@ -446,18 +460,21 @@ function FadeUp({
 /** The brand pill with a dark knob: the one action on every screen. */
 function CtaPill({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
-  const reduce = useReducedMotion();
-  const knob = useSharedValue(reduce ? 1 : 0);
+  const travel = useTravel();
+  const knob = useSharedValue(0);
   const press = useSharedValue(1);
 
   useEffect(() => {
-    if (!reduce) knob.value = withDelay(900, withTiming(1, { duration: 520, easing: easing.standard }));
-  }, [knob, reduce]);
+    knob.value = withDelay(900, withTiming(1, { duration: 520, easing: easing.standard }));
+  }, [knob]);
 
   const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
   const knobStyle = useAnimatedStyle(() => ({
     opacity: knob.value,
-    transform: [{ translateX: (1 - knob.value) * -24 }, { rotate: `${(1 - knob.value) * -90}deg` }],
+    transform: [
+      { translateX: (1 - knob.value) * -24 * travel },
+      { rotate: `${(1 - knob.value) * -90 * travel}deg` },
+    ],
   }));
 
   return (
@@ -475,7 +492,7 @@ function CtaPill({ label, onPress }: { label: string; onPress: () => void }) {
       <Animated.View style={[styles.cta, { backgroundColor: theme.colors.brand }, pillStyle]}>
         <Animated.Text
           key={label}
-          entering={reduce ? undefined : FadeIn.duration(220)}
+          entering={FadeIn.duration(220)}
           style={[styles.ctaText, { color: theme.colors.textOnAccent, fontFamily: theme.fontFamily.semibold }]}
         >
           {label}
@@ -569,22 +586,21 @@ function TilesHero({ active }: { active: boolean }) {
 }
 
 function Tile({ spec, active, children }: { spec: TileSpec; active: boolean; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const enter = useSharedValue(reduce ? 1 : 0);
+  const travel = useTravel();
+  const enter = useSharedValue(0);
   const turn = useSharedValue(0);
 
   useEffect(() => {
-    if (reduce) return;
     enter.value = withDelay(spec.delay, withTiming(1, { duration: 640, easing: easing.standard }));
-  }, [enter, reduce, spec.delay]);
+  }, [enter, spec.delay]);
 
   useEffect(() => {
-    if (reduce || spec.turnDelay === null || !active) return;
+    if (!travel || spec.turnDelay === null || !active) return;
     turn.value = withDelay(
       spec.turnDelay,
       withRepeat(withTiming(1, { duration: TURN_CYCLE, easing: linear }), -1, false),
     );
-  }, [active, reduce, spec.turnDelay, turn]);
+  }, [active, spec.turnDelay, travel, turn]);
 
   const style = useAnimatedStyle(() => {
     // Four holds and four quarter turns per cycle: each quarter of the cycle
@@ -594,10 +610,13 @@ function Tile({ spec, active, children }: { spec: TileSpec; active: boolean; chi
     const f = phase - k;
     const p = f < 0.8 ? 0 : (f - 0.8) / 0.2;
     const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-    const rotation = (k + eased) * 90 + (1 - enter.value) * -90;
+    const rotation = (k + eased) * 90 + (1 - enter.value) * -90 * travel;
     return {
       opacity: Math.min(1, enter.value * 1.6),
-      transform: [{ scale: 0.45 + 0.55 * enter.value }, { rotate: `${rotation}deg` }],
+      transform: [
+        { scale: 1 - 0.55 * (1 - enter.value) * travel },
+        { rotate: `${rotation}deg` },
+      ],
     };
   });
 
@@ -628,11 +647,10 @@ function LogoTile() {
 }
 
 function DrawnStroke({ d, length, delay, duration }: { d: string; length: number; delay: number; duration: number }) {
-  const reduce = useReducedMotion();
-  const offset = useSharedValue(reduce ? 0 : length);
+  const offset = useSharedValue(length);
   useEffect(() => {
-    if (!reduce) offset.value = withDelay(delay, withTiming(0, { duration, easing: easing.standard }));
-  }, [delay, duration, offset, reduce]);
+    offset.value = withDelay(delay, withTiming(0, { duration, easing: easing.standard }));
+  }, [delay, duration, offset]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
   return <AnimatedPath d={d} strokeDasharray={[length, length]} animatedProps={props} />;
 }
@@ -664,13 +682,16 @@ const SHAPE_TOP = 24;
 
 function CaptureHero({ active }: { active: boolean }) {
   const theme = useTheme();
-  const reduce = useReducedMotion();
+  const travel = useTravel();
   const { later, clear } = useTimers();
-  const [s, setS] = useState<CaptureState>(() =>
-    reduce
-      ? { i: 0, typed: ENTRIES[0]!.amount.length, chip: true, press: false, out: false, saved: -1 }
-      : { i: 0, typed: 0, chip: false, press: false, out: false, saved: -1 },
-  );
+  const [s, setS] = useState<CaptureState>({
+    i: 0,
+    typed: 0,
+    chip: false,
+    press: false,
+    out: false,
+    saved: -1,
+  });
   const next = useRef(0);
 
   // The loop: type the amount a character at a time, show the category, press
@@ -700,55 +721,65 @@ function CaptureHero({ active }: { active: boolean }) {
     [clear, later],
   );
 
+  // Typing is content, not travel, so it runs under Reduce Motion too.
   useEffect(() => {
-    if (reduce || !active) return;
+    if (!active) return;
     run(next.current, next.current === 0 && s.saved < 0 ? 1000 : 300);
     return clear;
     // Starting and stopping only; the loop owns its own state from here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, reduce]);
+  }, [active]);
 
   const entry = ENTRIES[s.i]!;
   const saved = s.saved >= 0 ? ENTRIES[s.saved]! : null;
   const ink = theme.colors.textOnAccent;
   const chipInk = inkOn(ink);
 
-  const sweep = useSharedValue(reduce ? 1 : 0);
-  const labels = useSharedValue(reduce ? 1 : 0);
+  const sweep = useSharedValue(0);
+  const labels = useSharedValue(0);
   useEffect(() => {
-    if (reduce) return;
     sweep.value = withDelay(80, withTiming(1, { duration: 760, easing: easing.decelerate }));
     labels.value = withDelay(700, withTiming(1, { duration: 320, easing: linear }));
-  }, [labels, reduce, sweep]);
+  }, [labels, sweep]);
 
   // scaleX from the left edge, written as a centred scale plus the shift that
   // pins the left edge, so it does not depend on transform-origin support.
-  const shapeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -(1 - sweep.value) * (SHAPE_W / 2) }, { scaleX: Math.max(sweep.value, 0.001) }],
-  }));
+  // Under Reduce Motion the slab fades in at full size instead.
+  const shapeStyle = useAnimatedStyle(() =>
+    travel
+      ? {
+          transform: [
+            { translateX: -(1 - sweep.value) * (SHAPE_W / 2) },
+            { scaleX: Math.max(sweep.value, 0.001) },
+          ],
+        }
+      : { opacity: sweep.value },
+  );
   const labelsStyle = useAnimatedStyle(() => ({ opacity: labels.value }));
 
   const amountOpacity = useTween(s.out ? 0 : 1, 260, easing.accelerate);
   const amountY = useTween(s.out ? -18 : 0, 260, easing.accelerate);
   const amountStyle = useAnimatedStyle(() => ({
     opacity: amountOpacity.value,
-    transform: [{ translateY: amountY.value }],
+    transform: [{ translateY: amountY.value * travel }],
   }));
 
   const chipOn = s.chip && !s.out;
   const chipP = useTween(chipOn ? 1 : 0, 320);
   const chipStyle = useAnimatedStyle(() => ({
     opacity: chipP.value,
-    transform: [{ translateY: (1 - chipP.value) * 8 }],
+    transform: [{ translateY: (1 - chipP.value) * 8 * travel }],
   }));
 
   const checkScale = useTween(s.press ? 0.86 : 1, 140);
-  const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: checkScale.value }] }));
+  const checkStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - (1 - checkScale.value) * travel }],
+  }));
 
   const savedP = useTween(saved ? 1 : 0, 320, easing.decelerate);
   const savedStyle = useAnimatedStyle(() => ({
     opacity: savedP.value,
-    transform: [{ translateY: (1 - savedP.value) * 10 }],
+    transform: [{ translateY: (1 - savedP.value) * 10 * travel }],
   }));
 
   return (
@@ -832,16 +863,14 @@ function CaptureHero({ active }: { active: boolean }) {
 }
 
 function Caret({ color }: { color: string }) {
-  const reduce = useReducedMotion();
   const on = useSharedValue(1);
   useEffect(() => {
-    if (reduce) return;
     on.value = withRepeat(
       withSequence(withDelay(500, withTiming(0, { duration: 0 })), withDelay(500, withTiming(1, { duration: 0 }))),
       -1,
       false,
     );
-  }, [on, reduce]);
+  }, [on]);
   const style = useAnimatedStyle(() => ({ opacity: on.value }));
   return <Animated.View style={[styles.caret, { backgroundColor: color }, style]} />;
 }
@@ -867,7 +896,7 @@ const inr = (n: number) => Math.round(n).toLocaleString('en-IN');
 
 function RingHero({ active }: { active: boolean }) {
   const theme = useTheme();
-  const reduce = useReducedMotion();
+  const travel = useTravel();
   const { later, clear } = useTimers();
 
   /** -1 is the month's total; 0… are slices. */
@@ -884,9 +913,8 @@ function RingHero({ active }: { active: boolean }) {
   }));
 
   // The total counts up while the ring sweeps in.
-  const [count, setCount] = useState(reduce ? TOTAL : 0);
+  const [count, setCount] = useState(0);
   useEffect(() => {
-    if (reduce) return;
     let frame = 0;
     const start = Date.now() + 300;
     const tick = () => {
@@ -896,12 +924,12 @@ function RingHero({ active }: { active: boolean }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [reduce]);
+  }, []);
 
   // Spotlight: every 2.2 s the next slice lifts out and the centre swaps to it.
   // The old label fades out first, then the new one fades up, so two never overlap.
   useEffect(() => {
-    if (reduce || !active) return;
+    if (!active) return;
     const step = (first: boolean) => {
       later(first ? 2400 : 2200, () => {
         const nextSpot = spotRef.current + 1 >= SLICES.length ? -1 : spotRef.current + 1;
@@ -917,20 +945,20 @@ function RingHero({ active }: { active: boolean }) {
     };
     step(true);
     return clear;
-  }, [active, clear, fade, later, reduce]);
+  }, [active, clear, fade, later]);
 
   const labelStyle = useAnimatedStyle(() => ({
     opacity: fade.value,
-    transform: [{ translateY: (1 - fade.value) * 6 }],
+    transform: [{ translateY: (1 - fade.value) * 6 * travel }],
   }));
 
-  const legend = useSharedValue(reduce ? 1 : 0);
+  const legend = useSharedValue(0);
   useEffect(() => {
-    if (!reduce) legend.value = withDelay(1000, withTiming(1, { duration: 420, easing: easing.decelerate }));
-  }, [legend, reduce]);
+    legend.value = withDelay(1000, withTiming(1, { duration: 420, easing: easing.decelerate }));
+  }, [legend]);
   const legendStyle = useAnimatedStyle(() => ({
     opacity: legend.value,
-    transform: [{ translateY: (1 - legend.value) * 16 }],
+    transform: [{ translateY: (1 - legend.value) * 16 * travel }],
   }));
 
   const current = shown >= 0 ? SLICES[shown]! : null;
