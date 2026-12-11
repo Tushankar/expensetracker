@@ -46,6 +46,7 @@ export { ListRow, type ListRowProps } from './ListRow';
 export { MerchantAvatar, type MerchantAvatarProps } from './MerchantAvatar';
 export { LoadingState, Spinner, type LoadingStateProps } from './LoadingState';
 export { MessageState, type MessageStateAction, type MessageStateProps } from './MessageState';
+export { OnAccentContext, useOnAccent } from './onAccent';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { PillButton, type PillButtonProps } from './PillButton';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';

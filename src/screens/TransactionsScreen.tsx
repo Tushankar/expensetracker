@@ -3,6 +3,7 @@ import { useSafeBottomTabBarHeight } from '@/navigation/useSafeTabBarHeight';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   useAccountMap,
@@ -79,6 +80,7 @@ const EMPTY_FILTERS: TransactionFilters = {};
  */
 export function TransactionsScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const tabBarHeight = useSafeBottomTabBarHeight();
 
@@ -663,7 +665,15 @@ export function TransactionsScreen() {
 
   return (
     <>
-      <Screen scroll={false} bottomInset={0} testID="transactions-screen">
+      {/* The gutter and the status-bar room live on the list's content rather
+          than the screen, so the green header can run to the screen's edges. */}
+      <Screen
+        scroll={false}
+        padded={false}
+        topInset={false}
+        bottomInset={0}
+        testID="transactions-screen"
+      >
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
@@ -743,6 +753,8 @@ export function TransactionsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             flexGrow: 1,
+            paddingTop: insets.top,
+            paddingHorizontal: theme.layout.screenGutter,
             paddingBottom: tabBarHeight + theme.spacing.xxxl,
           }}
           // Tuned for rows of a known, uniform-ish height. The defaults render far

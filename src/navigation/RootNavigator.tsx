@@ -154,6 +154,18 @@ export function RootNavigator() {
   const theme = useTheme();
   const status = useAuthStore((state) => state.status);
 
+  // A native header sitting on top of a green page header takes the green too,
+  // so the two read as one header rather than a bar above a slab.
+  const greenHeader = {
+    headerStyle: { backgroundColor: theme.colors.brand },
+    headerTintColor: theme.colors.textOnAccent,
+    headerTitleStyle: {
+      fontFamily: theme.fontFamily.semibold,
+      fontSize: theme.type.h3.fontSize,
+      color: theme.colors.textOnAccent,
+    },
+  };
+
   return (
     <Stack.Navigator
       screenLayout={isWeb ? webStackLayout : undefined}
@@ -187,7 +199,7 @@ export function RootNavigator() {
           <Stack.Screen
             name="Accounts"
             component={AccountsScreen}
-            options={{ headerShown: true, title: 'Accounts' }}
+            options={{ headerShown: true, title: 'Accounts', ...greenHeader }}
           />
           <Stack.Screen
             name="AccountForm"
@@ -197,7 +209,7 @@ export function RootNavigator() {
           <Stack.Screen
             name="Recurring"
             component={RecurringScreen}
-            options={{ headerShown: true, title: 'Recurring' }}
+            options={{ headerShown: true, title: 'Recurring', ...greenHeader }}
           />
           <Stack.Screen
             name="RecurringForm"
@@ -207,7 +219,7 @@ export function RootNavigator() {
           <Stack.Screen
             name="Notifications"
             component={NotificationsScreen}
-            options={{ headerShown: true, title: 'Alerts' }}
+            options={{ headerShown: true, title: 'Alerts', ...greenHeader }}
           />
           <Stack.Screen
             name="Settings"

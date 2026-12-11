@@ -8,10 +8,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
 import { GlassFill } from './GlassSurface';
+import { useOnAccent } from './onAccent';
 import { Text } from './Text';
 
 export type SegmentOption<T extends string> = {
@@ -83,6 +84,10 @@ export function SegmentedControl<T extends string>({
     setTrackWidth(event.nativeEvent.layout.width);
   }
 
+  const onAccent = useOnAccent();
+  const ink = theme.colors.textOnAccent;
+  const onInk = theme.mode === 'dark' ? theme.colors.brandText : theme.colors.brand;
+
   return (
     <View
       onLayout={handleLayout}
@@ -99,7 +104,20 @@ export function SegmentedControl<T extends string>({
         style,
       ]}
     >
-      <GlassFill tone="thin" radius={TRACK_HEIGHT / 2} sheen={false} />
+      {onAccent ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: withAlpha(ink, 0.16),
+          }}
+        />
+      ) : (
+        <GlassFill tone="thin" radius={TRACK_HEIGHT / 2} sheen={false} />
+      )}
 
       {segmentWidth > 0 && hasSelection ? (
         <Animated.View
@@ -120,7 +138,13 @@ export function SegmentedControl<T extends string>({
             },
           ]}
         >
-          <GlassFill tone="thick" radius={THUMB_HEIGHT / 2} />
+          {onAccent ? (
+            <View
+              style={{ flex: 1, borderRadius: THUMB_HEIGHT / 2, backgroundColor: ink }}
+            />
+          ) : (
+            <GlassFill tone="thick" radius={THUMB_HEIGHT / 2} />
+          )}
         </Animated.View>
       ) : null}
 
@@ -142,6 +166,8 @@ export function SegmentedControl<T extends string>({
             <Text
               variant="labelSm"
               tone={selected ? 'primary' : 'secondary'}
+              // On the green header the thumb is solid ink, so its label turns green.
+              color={selected && onAccent ? onInk : undefined}
               numberOfLines={1}
               maxFontSizeMultiplier={1.3}
             >

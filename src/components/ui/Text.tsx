@@ -1,6 +1,8 @@
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
-import { useTheme, type TypeVariant } from '@/theme';
+import { useTheme, withAlpha, type TypeVariant } from '@/theme';
+
+import { useOnAccent } from './onAccent';
 
 export type TextTone =
   | 'primary'
@@ -58,7 +60,24 @@ export function Text({
 }: TextProps) {
   const theme = useTheme();
 
-  const toneColor: Record<TextTone, string> = {
+  const onAccent = useOnAccent();
+  const ink = theme.colors.textOnAccent;
+
+  // On the green header every tone is drawn in the ink that sits on the accent,
+  // stepped back for the quieter ones, since grey and green vanish on green.
+  const toneColor: Record<TextTone, string> = onAccent
+    ? {
+        primary: ink,
+        secondary: withAlpha(ink, 0.78),
+        tertiary: withAlpha(ink, 0.64),
+        onAccent: ink,
+        brand: ink,
+        positive: ink,
+        negative: ink,
+        warning: ink,
+        info: ink,
+      }
+    : {
     primary: theme.colors.textPrimary,
     secondary: theme.colors.textSecondary,
     tertiary: theme.colors.textTertiary,

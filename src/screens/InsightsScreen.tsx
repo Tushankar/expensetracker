@@ -213,31 +213,18 @@ export function InsightsScreen() {
             analytics query directly; a range picked from the sheet leaves it
             with nothing selected rather than pretending to be one of the three. */}
         <Rise order={0}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.md,
-              paddingTop: theme.spacing.md,
-            }}
+          <PageHeader
+            title="Insights"
+            action={
+                <SegmentedControl
+                  options={PERIOD_OPTIONS}
+                  value={isSegmentPeriod(selection.period) ? selection.period : null}
+                  onChange={handlePeriodChange}
+                  accessibilityLabel="Period"
+                  style={{ flexGrow: 1, flexShrink: 1, maxWidth: 216 }}
+                />
+            }
           >
-            <Text
-              variant="titleDisplay"
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-            >
-              Insights
-            </Text>
-            <View style={{ flex: 1 }} />
-            <SegmentedControl
-              options={PERIOD_OPTIONS}
-              value={isSegmentPeriod(selection.period) ? selection.period : null}
-              onChange={handlePeriodChange}
-              accessibilityLabel="Period"
-              style={{ flexGrow: 1, flexShrink: 1, maxWidth: 216 }}
-            />
-          </View>
 
           {/* Step back and forward through the same kind of window, or open the
               range sheet for anything else. */}
@@ -247,7 +234,6 @@ export function InsightsScreen() {
               alignItems: 'center',
               gap: theme.spacing.xs,
               marginTop: theme.spacing.md,
-              marginBottom: theme.spacing.lg,
             }}
           >
             {selection.period !== 'custom' ? (
@@ -313,6 +299,7 @@ export function InsightsScreen() {
               }}
             />
           </View>
+          </PageHeader>
         </Rise>
 
         <QueryState

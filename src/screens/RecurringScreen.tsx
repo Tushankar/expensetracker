@@ -103,6 +103,7 @@ export function RecurringScreen() {
       }
     >
       <PageHeader
+        bleedTop={0}
         title="Recurring"
         subtitle="What repeats, without you"
         action={

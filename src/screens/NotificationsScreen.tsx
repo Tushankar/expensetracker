@@ -157,6 +157,7 @@ export function NotificationsScreen() {
       }
     >
       <PageHeader
+        bleedTop={0}
         title="Alerts"
         subtitle={unread > 0 ? `${unread} unread` : 'All caught up'}
         action={

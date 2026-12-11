@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme';
+import { BrandShape } from '@/components/brand/motion';
+import { tapFeedback } from '@/utils/haptics';
+import { useTheme, withAlpha } from '@/theme';
 
-import { IconButton } from './IconButton';
+import { Icon } from './Icon';
+import { OnAccentContext } from './onAccent';
 import { Text } from './Text';
 
 export type PageHeaderProps = {
@@ -17,57 +21,113 @@ export type PageHeaderProps = {
   onBack?: () => void;
   /** Trailing control, usually an `IconButton`. */
   action?: ReactNode;
+  /**
+   * How far the green runs up behind what sits above the header: the status bar
+   * on a screen that pads for it (the default), nothing under a native header
+   * on a screen that does not.
+   */
+  bleedTop?: number;
+  /** More header below the title row, such as a period picker. Also on green. */
+  children?: ReactNode;
   style?: ViewStyle;
 };
 
 /**
  * Large in-screen title for tab roots and for pushed screens that own their
- * header. Tabs render their own rather than using the navigator's, so the title
- * can scroll with the content instead of sitting in a fixed bar.
+ * header, set on a slab of brand green with rounded lower corners — the same
+ * header as Home and sign-in. Tabs render their own rather than using the
+ * navigator's, so the title can scroll with the content.
  *
- * Set in the display weight: the screen's name is a headline, and it is the
- * same voice as the large money figures below it.
+ * The slab bleeds out to the screen's edges and up behind the status bar, but
+ * the title, subtitle and controls stay exactly where they were: the green is
+ * drawn around them, not in their place.
  */
-export function PageHeader({ title, subtitle, onBack, action, style }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  onBack,
+  action,
+  bleedTop,
+  children,
+  style,
+}: PageHeaderProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const top = bleedTop ?? insets.top;
+  const gutter = theme.layout.screenGutter;
+  const ink = theme.colors.textOnAccent;
+  const tone = withAlpha(ink, 0.16);
 
   return (
     <View
       accessibilityRole="header"
       style={[
+        styles.slab,
         {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          paddingTop: theme.spacing.sm,
-          paddingBottom: theme.spacing.lg,
+          backgroundColor: theme.colors.brand,
+          marginTop: -top,
+          marginHorizontal: -gutter,
+          marginBottom: theme.spacing.lg,
+          paddingTop: top + theme.spacing.sm,
+          paddingBottom: theme.spacing.xl,
+          paddingHorizontal: gutter,
         },
         style,
       ]}
     >
-      {onBack ? (
-        <IconButton
-          name="arrowLeft"
-          accessibilityLabel="Go back"
-          variant="surface"
-          onPress={onBack}
-          // Pulled left so the glyph lines up with the gutter rather than the
-          // button's box, which would push the title off the screen's grid.
-          style={{ marginLeft: -theme.spacing.xs }}
-        />
-      ) : null}
-
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text variant="titleDisplay" numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="bodySm" tone="secondary" numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : null}
+      <View style={styles.shape} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <BrandShape name="pie" size={132} color={tone} />
       </View>
-      {action}
+
+      <OnAccentContext.Provider value>
+        <View style={[styles.row, { gap: theme.spacing.md }]}>
+          {onBack ? (
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                onBack();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={4}
+              // Pulled left so the glyph lines up with the gutter rather than the
+              // button's box, which would push the title off the screen's grid.
+              style={({ pressed }) => [
+                styles.back,
+                { backgroundColor: tone, marginLeft: -theme.spacing.xs },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="arrowLeft" size={20} color={ink} />
+            </Pressable>
+          ) : null}
+
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text variant="titleDisplay" color={ink} numberOfLines={1}>
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text variant="bodySm" color={withAlpha(ink, 0.78)} numberOfLines={2}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          {action}
+        </View>
+        {children}
+      </OnAccentContext.Provider>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  slab: {
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: 'hidden',
+  },
+  shape: { position: 'absolute', right: -40, bottom: -62, transform: [{ rotate: '90deg' }] },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+});
