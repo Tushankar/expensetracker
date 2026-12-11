@@ -20,7 +20,9 @@
     "test:step5": "tsx src/scripts/step5test.ts",
     "test:step6": "tsx src/scripts/step6test.ts",
     "test:phaseb5": "tsx src/scripts/testPhaseB5.ts",
-    "test:phasec": "tsx src/scripts/testPhaseC.ts"
+    "test:phasec": "tsx src/scripts/testPhaseC.ts",
+    "test:otp": "tsx src/scripts/otptest.ts",
+    "test:mail": "tsx src/scripts/mailtest.ts"
   },
   "dependencies": {
     "@types/luxon": "^3.7.5",
