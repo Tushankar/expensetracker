@@ -8,7 +8,12 @@ type Envelope<T> = {
   success: boolean;
   data?: T;
   meta?: Record<string, unknown>;
-  error?: { code: string; message: string; issues?: FieldIssue[] };
+  error?: {
+    code: string;
+    message: string;
+    issues?: FieldIssue[];
+    meta?: Record<string, unknown>;
+  };
 };
 
 export type RequestOptions = {
@@ -83,6 +88,7 @@ async function rawFetch<T>(url: string, init: RequestInit, signal?: AbortSignal)
       envelope.error?.code ?? 'UNKNOWN',
       envelope.error?.message ?? 'Something went wrong',
       envelope.error?.issues ?? [],
+      envelope.error?.meta,
     );
   }
 

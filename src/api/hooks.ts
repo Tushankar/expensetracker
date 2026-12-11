@@ -30,6 +30,7 @@ import { queryKeys } from './queryClient';
 import { fileFromUri, uploadToCloudinary } from './uploads';
 import type {
   Account,
+  AuthOutcome,
   AuthSession,
   Category,
   CreateAccountInput,
@@ -44,6 +45,7 @@ import type {
   UpdateTransactionInput,
   UpdateNotificationPreferences,
 } from './types';
+import { needsVerification } from './types';
 
 /**
  * A write to the ledger moves three things at once: the transaction list, the
@@ -83,32 +85,61 @@ export function useSession() {
   });
 }
 
-export function useLogin() {
+/**
+ * Stores a new session. Clears the cache first: whatever is in it belongs to
+ * whoever was signed in before, and on a shared device that is someone else's
+ * money.
+ */
+function useStartSession() {
   const signIn = useAuthStore((state) => state.signIn);
   const client = useQueryClient();
+  return async (session: AuthSession) => {
+    client.clear();
+    await signIn(session);
+  };
+}
+
+/**
+ * Password sign-in. Resolves with a session (already stored) or, when the
+ * account has two-step verification on, a challenge for the code screen.
+ */
+export function useLogin() {
+  const start = useStartSession();
 
   return useMutation({
     mutationFn: (input: { email: string; password: string }) => authApi.login(input),
-    async onSuccess(session: AuthSession) {
-      // Clear first. Whatever is cached belongs to whoever was signed in before,
-      // and on a shared device that is someone else's money.
-      client.clear();
-      await signIn(session);
+    async onSuccess(outcome: AuthOutcome) {
+      if (!needsVerification(outcome)) await start(outcome);
     },
   });
 }
 
+/** Sign-up, step one: resolves with the challenge for the emailed code. */
 export function useRegister() {
-  const signIn = useAuthStore((state) => state.signIn);
-  const client = useQueryClient();
+  const start = useStartSession();
 
   return useMutation({
     mutationFn: (input: { name: string; email: string; password: string; currency?: string }) =>
       authApi.register(input),
-    async onSuccess(session: AuthSession) {
-      client.clear();
-      await signIn(session);
+    async onSuccess(outcome: AuthOutcome) {
+      if (!needsVerification(outcome)) await start(outcome);
     },
+  });
+}
+
+/** The code screen: a right code signs in (or finishes creating the account). */
+export function useVerifyCode() {
+  const start = useStartSession();
+
+  return useMutation({
+    mutationFn: (input: { challengeId: string; code: string }) => authApi.verify(input),
+    onSuccess: start,
+  });
+}
+
+export function useResendCode() {
+  return useMutation({
+    mutationFn: (challengeId: string) => authApi.resend(challengeId),
   });
 }
 
@@ -145,6 +176,39 @@ export function useUpdateProfile() {
     async onSuccess({ user }) {
       await updateUser(user);
       await client.invalidateQueries({ queryKey: queryKeys.session });
+    },
+  });
+}
+
+// ------------------------------------------------------ two-step verification
+
+export function useStartTwoFactor() {
+  return useMutation({ mutationFn: () => userApi.startTwoFactor() });
+}
+
+export function useEnableTwoFactor() {
+  const updateUser = useAuthStore((state) => state.updateUser);
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { challengeId: string; code: string }) =>
+      userApi.enableTwoFactor(input.challengeId, input.code),
+    async onSuccess({ user }) {
+      await updateUser(user);
+      client.setQueryData(queryKeys.session, user);
+    },
+  });
+}
+
+export function useDisableTwoFactor() {
+  const updateUser = useAuthStore((state) => state.updateUser);
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (password: string) => userApi.disableTwoFactor(password),
+    async onSuccess({ user }) {
+      await updateUser(user);
+      client.setQueryData(queryKeys.session, user);
     },
   });
 }

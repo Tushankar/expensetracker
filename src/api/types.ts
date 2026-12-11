@@ -33,6 +33,14 @@ export type User = {
    */
   timezone: string;
   notificationPrefs: { budgetAlerts: boolean; recurringAlerts: boolean };
+  /**
+   * Two-step verification: every sign-in asks for a code emailed to this
+   * address. Off unless the user turns it on in Settings. Optional because a
+   * user cached by an older build does not have it.
+   */
+  twoFactorEnabled?: boolean;
+  /** The address has been proven with an emailed code. */
+  emailVerified?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -44,6 +52,33 @@ export type AuthSession = {
   /** Seconds the access token is good for. */
   expiresIn: number;
 };
+
+export type VerificationPurpose = 'signup' | 'login' | 'enable_2fa';
+
+/** An emailed code is waiting to be entered. */
+export type VerificationChallenge = {
+  /** Opaque. Sent back with the code. */
+  challengeId: string;
+  purpose: VerificationPurpose;
+  /** Where the code went. */
+  email: string;
+  codeLength: number;
+  /** Seconds until the code stops working. */
+  expiresIn: number;
+  /** Seconds until another code may be sent. */
+  resendIn: number;
+  /** Development servers only. */
+  devCode?: string;
+};
+
+export type VerificationRequired = { verification: VerificationChallenge };
+
+/** Sign-in and sign-up either finish at once or stop for an emailed code. */
+export type AuthOutcome = AuthSession | VerificationRequired;
+
+export function needsVerification(outcome: AuthOutcome): outcome is VerificationRequired {
+  return 'verification' in outcome;
+}
 
 export type Account = {
   id: string;

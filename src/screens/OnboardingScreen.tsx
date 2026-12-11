@@ -13,7 +13,6 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import Animated, {
-  FadeIn,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -22,18 +21,27 @@ import Animated, {
   withRepeat,
   withSequence,
   withTiming,
-  type EasingFunction,
-  type WithTimingConfig,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { LOGO_GLYPH } from '@/components/brand/LogoMark';
+import {
+  ArrowPill,
+  BrandShape,
+  FadeUp,
+  linear,
+  RevealLine,
+  TurningTile,
+  useTravel,
+  useTween,
+  type ShapeName,
+} from '@/components/brand/motion';
 import { DonutChart, type DonutSegment } from '@/components/charts/DonutChart';
 import { CategoryTile, decorativeSvgProps, type IconName } from '@/components/ui';
 import type { RootStackParamList } from '@/navigation/types';
 import { useOnboardingStore } from '@/store/onboardingStore';
-import { categoryColor, easing, inkOn, useTheme, type Theme } from '@/theme';
+import { categoryColor, easing, inkOn, useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
@@ -47,11 +55,6 @@ const BOARD_W = 390;
 const BOARD_H = 440;
 
 const PAGES = 3;
-const linear: EasingFunction = (t) => {
-  'worklet';
-  return t;
-};
-
 /**
  * The intro: three screens, each one idea, each with a single bold shape that
  * moves to make its point.
@@ -216,7 +219,7 @@ export function OnboardingScreen({ navigation, route }: Props) {
       </View>
 
       <View style={styles.ctaWrap}>
-        <CtaPill label={ctaLabel} onPress={onNext} />
+        <ArrowPill label={ctaLabel} onPress={onNext} />
       </View>
     </View>
   );
@@ -225,30 +228,6 @@ export function OnboardingScreen({ navigation, route }: Props) {
 /* ------------------------------------------------------------------------------------------ */
 /* Shared pieces                                                                               */
 /* ------------------------------------------------------------------------------------------ */
-
-/**
- * A shared value that eases to `target` whenever it changes.
- *
- * Reduce Motion is handled where the value is used, not here: the app keeps
- * fades under it and drops only travel (slides, zooms, turns), so the same
- * tween can still drive an opacity while its distance is multiplied by zero.
- */
-function useTween(
-  target: number,
-  duration: number,
-  ease: WithTimingConfig['easing'] = easing.standard,
-) {
-  const value = useSharedValue(target);
-  useEffect(() => {
-    value.value = withTiming(target, { duration, easing: ease });
-  }, [duration, ease, target, value]);
-  return value;
-}
-
-/** 1 normally, 0 under Reduce Motion: multiply every distance, scale step and turn by it. */
-function useTravel() {
-  return useReducedMotion() ? 0 : 1;
-}
 
 /**
  * True from the first time `active` goes true, for good. Entrances play once,
@@ -398,229 +377,45 @@ function Stage({ align, children }: { align: 'left' | 'center'; children: ReactN
   );
 }
 
-/** One headline line rising out of its own clip, the way a printed line is set. */
-function RevealLine({
-  text,
-  delay,
-  play,
-  lineHeight,
-  textStyle,
-}: {
-  text: string;
-  delay: number;
-  play: boolean;
-  lineHeight: number;
-  textStyle: object;
-}) {
-  const travel = useTravel();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (!play) return;
-    p.value = withDelay(delay, withTiming(1, { duration: 720, easing: easing.decelerate }));
-  }, [delay, play, p]);
-  // Under Reduce Motion the line fades in where it stands instead of rising.
-  const style = useAnimatedStyle(() =>
-    travel
-      ? { transform: [{ translateY: (1 - p.value) * lineHeight * 1.1 }] }
-      : { opacity: p.value },
-  );
-  return (
-    <View style={{ overflow: 'hidden', height: lineHeight + 2 }}>
-      <Animated.Text style={[textStyle, style]} accessible={false}>
-        {text}
-      </Animated.Text>
-    </View>
-  );
-}
-
-function FadeUp({
-  play,
-  delay,
-  children,
-  style,
-}: {
-  play: boolean;
-  delay: number;
-  children: ReactNode;
-  style?: object;
-}) {
-  const travel = useTravel();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (!play) return;
-    p.value = withDelay(delay, withTiming(1, { duration: 480, easing: easing.decelerate }));
-  }, [delay, play, p]);
-  const animated = useAnimatedStyle(() => ({
-    opacity: p.value,
-    transform: [{ translateY: (1 - p.value) * 16 * travel }],
-  }));
-  return <Animated.View style={[style, animated]}>{children}</Animated.View>;
-}
-
-/** The brand pill with a dark knob: the one action on every screen. */
-function CtaPill({ label, onPress }: { label: string; onPress: () => void }) {
-  const theme = useTheme();
-  const travel = useTravel();
-  const knob = useSharedValue(0);
-  const press = useSharedValue(1);
-
-  useEffect(() => {
-    knob.value = withDelay(900, withTiming(1, { duration: 520, easing: easing.standard }));
-  }, [knob]);
-
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
-  const knobStyle = useAnimatedStyle(() => ({
-    opacity: knob.value,
-    transform: [
-      { translateX: (1 - knob.value) * -24 * travel },
-      { rotate: `${(1 - knob.value) * -90 * travel}deg` },
-    ],
-  }));
-
-  return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => {
-        press.value = withTiming(0.97, { duration: theme.duration.instant });
-      }}
-      onPressOut={() => {
-        press.value = withTiming(1, { duration: theme.duration.fast });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Animated.View style={[styles.cta, { backgroundColor: theme.colors.brand }, pillStyle]}>
-        <Animated.Text
-          key={label}
-          entering={FadeIn.duration(220)}
-          style={[styles.ctaText, { color: theme.colors.textOnAccent, fontFamily: theme.fontFamily.semibold }]}
-        >
-          {label}
-        </Animated.Text>
-        <Animated.View style={[styles.knob, { backgroundColor: theme.colors.textOnAccent }, knobStyle]}>
-          <Svg width={20} height={20} viewBox="0 0 20 20" {...decorativeSvgProps}>
-            <Path
-              d="M4 10h11M10.5 5.5 15 10l-4.5 4.5"
-              fill="none"
-              stroke={theme.colors.brandText}
-              strokeWidth={2}
-              strokeLinecap="square"
-            />
-          </Svg>
-        </Animated.View>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 /* ------------------------------------------------------------------------------------------ */
 /* 1 · Tiles                                                                                   */
 /* ------------------------------------------------------------------------------------------ */
 
 const TILE = 104;
 const TILE_GAP = 12;
-/** One full cycle of quarter turns: four turns, each after a 3.2 s hold. */
-const TURN_CYCLE = 16000;
-
-type TileSpec = { key: string; delay: number; turnDelay: number | null; draw: (theme: Theme) => ReactNode };
+type TileSpec = { key: string; delay: number; turnDelay: number | null; shape?: ShapeName; color?: string };
 
 const TILES: readonly TileSpec[] = [
-  {
-    key: 'quarter',
-    delay: 100,
-    turnDelay: 1200,
-    draw: () => <Path d="M0 100V0a100 100 0 0 1 100 100z" fill="#FFC42E" />,
-  },
-  { key: 'logo', delay: 180, turnDelay: null, draw: () => null },
-  {
-    key: 'arch',
-    delay: 260,
-    turnDelay: 2000,
-    draw: () => <Path d="M0 0H100V50A50 50 0 0 1 0 50Z" fill="#3B82F6" />,
-  },
-  {
-    key: 'pie',
-    delay: 180,
-    turnDelay: 2800,
-    draw: () => <Path d="M50 50V0A50 50 0 1 1 0 50Z" fill="#EC4899" />,
-  },
-  {
-    key: 'bars',
-    delay: 260,
-    turnDelay: 3600,
-    draw: () => (
-      <G fill="#14C8A0">
-        <Rect x={0} y={60} width={28} height={40} rx={4} />
-        <Rect x={36} y={30} width={28} height={70} rx={4} />
-        <Rect x={72} y={0} width={28} height={100} rx={4} />
-      </G>
-    ),
-  },
-  {
-    key: 'dee',
-    delay: 340,
-    turnDelay: 4400,
-    draw: () => <Path d="M0 0H50A50 50 0 0 1 50 100H0Z" fill="#FF8A3D" />,
-  },
+  { key: 'quarter', delay: 100, turnDelay: 1200, shape: 'quarter', color: '#FFC42E' },
+  { key: 'logo', delay: 180, turnDelay: null },
+  { key: 'arch', delay: 260, turnDelay: 2000, shape: 'arch', color: '#3B82F6' },
+  { key: 'pie', delay: 180, turnDelay: 2800, shape: 'pie', color: '#EC4899' },
+  { key: 'bars', delay: 260, turnDelay: 3600, shape: 'bars', color: '#14C8A0' },
+  { key: 'dee', delay: 340, turnDelay: 4400, shape: 'dee', color: '#FF8A3D' },
 ];
 
 function TilesHero({ active }: { active: boolean }) {
-  const theme = useTheme();
   return (
     <View style={styles.center}>
       <View style={styles.grid}>
         {TILES.map((tile) => (
-          <Tile key={tile.key} spec={tile} active={active}>
-            {tile.key === 'logo' ? (
-              <LogoTile />
+          <TurningTile
+            key={tile.key}
+            delay={tile.delay}
+            turnDelay={tile.turnDelay}
+            active={active}
+            size={TILE}
+          >
+            {tile.shape && tile.color ? (
+              <BrandShape name={tile.shape} size={TILE} color={tile.color} />
             ) : (
-              <Svg width={TILE} height={TILE} viewBox="0 0 100 100" {...decorativeSvgProps}>
-                {tile.draw(theme)}
-              </Svg>
+              <LogoTile />
             )}
-          </Tile>
+          </TurningTile>
         ))}
       </View>
     </View>
   );
-}
-
-function Tile({ spec, active, children }: { spec: TileSpec; active: boolean; children: ReactNode }) {
-  const travel = useTravel();
-  const enter = useSharedValue(0);
-  const turn = useSharedValue(0);
-
-  useEffect(() => {
-    enter.value = withDelay(spec.delay, withTiming(1, { duration: 640, easing: easing.standard }));
-  }, [enter, spec.delay]);
-
-  useEffect(() => {
-    if (!travel || spec.turnDelay === null || !active) return;
-    turn.value = withDelay(
-      spec.turnDelay,
-      withRepeat(withTiming(1, { duration: TURN_CYCLE, easing: linear }), -1, false),
-    );
-  }, [active, spec.turnDelay, travel, turn]);
-
-  const style = useAnimatedStyle(() => {
-    // Four holds and four quarter turns per cycle: each quarter of the cycle
-    // rests for 80% and turns (ease in-out) for the last 20%.
-    const phase = turn.value * 4;
-    const k = Math.floor(phase);
-    const f = phase - k;
-    const p = f < 0.8 ? 0 : (f - 0.8) / 0.2;
-    const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-    const rotation = (k + eased) * 90 + (1 - enter.value) * -90 * travel;
-    return {
-      opacity: Math.min(1, enter.value * 1.6),
-      transform: [
-        { scale: 1 - 0.55 * (1 - enter.value) * travel },
-        { rotate: `${rotation}deg` },
-      ],
-    };
-  });
-
-  return <Animated.View style={[styles.tile, style]}>{children}</Animated.View>;
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);

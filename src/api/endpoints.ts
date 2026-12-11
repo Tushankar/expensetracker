@@ -22,7 +22,9 @@ import type {
   TransactionExport,
   UploadTicket,
   UploadedImage,
+  AuthOutcome,
   AuthSession,
+  VerificationRequired,
   BudgetProgress,
   BudgetSummary,
   Category,
@@ -53,16 +55,37 @@ import type {
 // ------------------------------------------------------------------------ auth
 
 export const authApi = {
+  /**
+   * Emails a code; the account is created by `verify`. `supportsOtp` tells the
+   * server this build has the code screen. Builds without it are asked to update.
+   */
   register(input: { name: string; email: string; password: string; currency?: string }) {
-    return requestData<AuthSession>('/auth/register', {
+    return requestData<AuthOutcome>('/auth/register', {
       method: 'POST',
-      body: input,
+      body: { ...input, supportsOtp: true },
       auth: false,
     });
   },
 
+  /** A session, or, with two-step verification on, a code to enter first. */
   login(input: { email: string; password: string }) {
-    return requestData<AuthSession>('/auth/login', { method: 'POST', body: input, auth: false });
+    return requestData<AuthOutcome>('/auth/login', {
+      method: 'POST',
+      body: { ...input, supportsOtp: true },
+      auth: false,
+    });
+  },
+
+  verify(input: { challengeId: string; code: string }) {
+    return requestData<AuthSession>('/auth/verify', { method: 'POST', body: input, auth: false });
+  },
+
+  resend(challengeId: string) {
+    return requestData<VerificationRequired>('/auth/resend', {
+      method: 'POST',
+      body: { challengeId },
+      auth: false,
+    });
   },
 
   logout(refreshToken: string) {
@@ -94,6 +117,25 @@ export const userApi = {
     return requestData<{ deleted: boolean }>('/users/me/password', {
       method: 'POST',
       body: { currentPassword, newPassword },
+    });
+  },
+
+  /** Emails a code to the account's address, to confirm it before turning 2FA on. */
+  startTwoFactor() {
+    return requestData<VerificationRequired>('/users/me/two-factor/start', { method: 'POST' });
+  },
+
+  enableTwoFactor(challengeId: string, code: string) {
+    return requestData<{ user: User }>('/users/me/two-factor/enable', {
+      method: 'POST',
+      body: { challengeId, code },
+    });
+  },
+
+  disableTwoFactor(password: string) {
+    return requestData<{ user: User }>('/users/me/two-factor/disable', {
+      method: 'POST',
+      body: { password },
     });
   },
 };

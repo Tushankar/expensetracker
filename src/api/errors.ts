@@ -10,13 +10,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly issues: FieldIssue[];
+  /** Machine-readable extras, e.g. `retryAfter` on a 429 or `attemptsLeft` on a wrong code. */
+  readonly meta: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string, issues: FieldIssue[] = []) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    issues: FieldIssue[] = [],
+    meta: Record<string, unknown> = {},
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.issues = issues;
+    this.meta = meta;
   }
 
   /** The message to put under a specific form field, if the server named one. */
