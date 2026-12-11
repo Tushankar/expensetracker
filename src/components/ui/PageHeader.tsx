@@ -1,7 +1,11 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { RootStackParamList } from '@/navigation/types';
+import { useAuthStore } from '@/store/authStore';
 import { tapFeedback } from '@/utils/haptics';
 import { useTheme, withAlpha } from '@/theme';
 
@@ -26,6 +30,11 @@ export type PageHeaderProps = {
    * on a screen that does not.
    */
   bleedTop?: number;
+  /**
+   * The signed-in person's initials at the far right, opening Settings. On by
+   * default so every green header carries it; Home draws its own.
+   */
+  profile?: boolean;
   /** More header below the title row, such as a period picker. Also on green. */
   children?: ReactNode;
   style?: ViewStyle;
@@ -47,6 +56,7 @@ export function PageHeader({
   onBack,
   action,
   bleedTop,
+  profile = true,
   children,
   style,
 }: PageHeaderProps) {
@@ -108,10 +118,50 @@ export function PageHeader({
             ) : null}
           </View>
           {action}
+          {profile ? <ProfileButton /> : null}
         </View>
         {children}
       </OnAccentContext.Provider>
     </View>
+  );
+}
+
+/** A small round avatar: the way back to your profile from any screen. */
+function ProfileButton() {
+  const theme = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const name = useAuthStore((state) => state.user?.name ?? '');
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'P';
+
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        navigation.navigate('Settings');
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Profile and settings"
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.avatar,
+        { backgroundColor: theme.colors.textOnAccent },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text
+        variant="labelSm"
+        color={theme.mode === 'dark' ? theme.colors.brandText : theme.colors.brand}
+        maxFontSizeMultiplier={1.2}
+      >
+        {initials}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -123,5 +173,12 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center' },
   back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.7 },
 });
