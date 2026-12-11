@@ -267,6 +267,9 @@ export function InsightsScreen() {
                   justifyContent: 'center',
                   gap: 6,
                   minHeight: 36,
+                  // Off while on the current period, but still the label for it: the
+                  // web would otherwise fade it like a dead button.
+                  opacity: 1,
                 }}
               >
                 <Text variant="labelSm" tone="secondary" numberOfLines={1}>

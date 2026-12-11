@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text as RNText, useWindowDimensions, View } from 'react-native';
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -60,14 +61,27 @@ export function CodeHeader({
   const flap = useSharedValue(0);
   const badge = useSharedValue(0);
   useEffect(() => {
-    env.value = withDelay(220, withTiming(1, { duration: 640, easing: easing.standard }));
-    flap.value = withDelay(620, withTiming(1, { duration: 560, easing: easing.standard }));
+    env.value = withDelay(
+      220,
+      withTiming(1, { duration: 640, easing: easing.standard, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
+    flap.value = withDelay(
+      620,
+      withTiming(1, { duration: 560, easing: easing.standard, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
     badge.value = withDelay(
       1250,
       withSequence(
-        withTiming(1.18, { duration: 260, easing: easing.decelerate }),
-        withTiming(1, { duration: 160, easing: easing.standard }),
+        withTiming(1.18, {
+          duration: 260,
+          easing: easing.decelerate,
+          reduceMotion: ReduceMotion.Never,
+        }),
+        withTiming(1, { duration: 160, easing: easing.standard, reduceMotion: ReduceMotion.Never }),
       ),
+      ReduceMotion.Never,
     );
   }, [badge, env, flap]);
 

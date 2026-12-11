@@ -525,7 +525,11 @@ function DrawnStroke({
 }) {
   const offset = useSharedValue(length);
   useEffect(() => {
-    offset.value = withDelay(delay, withTiming(0, { duration, easing: easing.standard }));
+    offset.value = withDelay(
+      delay,
+      withTiming(0, { duration, easing: easing.standard, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
   }, [delay, duration, offset]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
   return <AnimatedPath d={d} strokeDasharray={[length, length]} animatedProps={props} />;
@@ -647,8 +651,16 @@ function CaptureHero({ active }: { active: boolean }) {
   const sweep = useSharedValue(0);
   const labels = useSharedValue(0);
   useEffect(() => {
-    sweep.value = withDelay(80, withTiming(1, { duration: 760, easing: easing.decelerate }));
-    labels.value = withDelay(700, withTiming(1, { duration: 320, easing: linear }));
+    sweep.value = withDelay(
+      80,
+      withTiming(1, { duration: 760, easing: easing.decelerate, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
+    labels.value = withDelay(
+      700,
+      withTiming(1, { duration: 320, easing: linear, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
   }, [labels, sweep]);
 
   // scaleX from the left edge, written as a centred scale plus the shift that
@@ -914,12 +926,17 @@ function RingHero({ active }: { active: boolean }) {
         const nextSpot = spotRef.current + 1 >= SLICES.length ? -1 : spotRef.current + 1;
         spotRef.current = nextSpot;
         setSpot(nextSpot);
-        fade.value = withTiming(0, { duration: 190, easing: easing.standard });
+        fade.value = withTiming(0, {
+          duration: 190,
+          easing: easing.standard,
+          reduceMotion: ReduceMotion.Never,
+        });
         later(190, () => {
           setShown(nextSpot);
           fade.value = withTiming(1, {
             duration: 240,
             easing: easing.decelerate,
+            reduceMotion: ReduceMotion.Never,
           });
         });
         step(false);
@@ -936,7 +953,11 @@ function RingHero({ active }: { active: boolean }) {
 
   const legend = useSharedValue(0);
   useEffect(() => {
-    legend.value = withDelay(1000, withTiming(1, { duration: 420, easing: easing.decelerate }));
+    legend.value = withDelay(
+      1000,
+      withTiming(1, { duration: 420, easing: easing.decelerate, reduceMotion: ReduceMotion.Never }),
+      ReduceMotion.Never,
+    );
   }, [legend]);
   const legendStyle = useAnimatedStyle(() => ({
     opacity: legend.value,

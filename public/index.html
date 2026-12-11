@@ -32,7 +32,9 @@
          insets already pad for. Status-bar text is white. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <!-- 1024px: iOS scales it down to whatever size the home screen uses, which stays
+         sharp. A 180px icon is blown up on larger iPhones and looks soft. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <!-- iOS launch images: what a home-screen launch shows from the moment the
          icon is tapped, before this page has loaded. Each is the splash below,

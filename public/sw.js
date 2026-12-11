@@ -15,7 +15,7 @@
  *
  * Bump VERSION to throw every cache away on the next activation.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `paisa-shell-${VERSION}`;
 const STATIC_CACHE = `paisa-static-${VERSION}`;
 const STATIC_LIMIT = 80;
@@ -44,7 +44,9 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('paisa-') && key !== SHELL_CACHE && key !== STATIC_CACHE)
+            .filter(
+              (key) => key.startsWith('paisa-') && key !== SHELL_CACHE && key !== STATIC_CACHE,
+            )
             .map((key) => caches.delete(key)),
         ),
       )

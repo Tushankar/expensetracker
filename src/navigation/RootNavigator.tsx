@@ -224,7 +224,7 @@ export function RootNavigator() {
           <Stack.Screen
             name="Settings"
             component={SettingsScreen}
-            options={{ headerShown: true, title: 'Settings' }}
+            options={{ headerShown: true, title: 'Settings', ...greenHeader }}
           />
           {/* Its own header, so the composer can sit against the keyboard. */}
           <Stack.Screen name="AiChat" component={AiChatScreen} />

@@ -1,9 +1,10 @@
-import { View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, withAlpha } from '@/theme';
 
 import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { useOnAccent } from './onAccent';
 import { Text } from './Text';
 
 export type BadgeTone = 'neutral' | 'brand' | 'positive' | 'negative' | 'warning' | 'info';
@@ -24,6 +25,7 @@ export type BadgeProps = {
  */
 export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
   const { colors, radius, spacing } = useTheme();
+  const onAccent = useOnAccent();
 
   const map: Record<BadgeTone, { bg: string; fg: string }> = {
     neutral: { bg: colors.surfaceMuted, fg: colors.textSecondary },
@@ -33,6 +35,8 @@ export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
     warning: { bg: colors.warningSurface, fg: colors.warning },
     info: { bg: colors.infoSurface, fg: colors.info },
   };
+
+  const fg = onAccent ? colors.textOnAccent : map[tone].fg;
 
   return (
     <View
@@ -50,13 +54,23 @@ export function Badge({ label, icon, tone = 'neutral', style }: BadgeProps) {
         style,
       ]}
     >
-      <GlassFill
-        tone="ultraThin"
-        radius="pill"
-        tint={tone === 'neutral' ? undefined : map[tone].bg}
-      />
-      {icon ? <Icon name={icon} size={12} color={map[tone].fg} strokeWidth={2.2} /> : null}
-      <Text variant="caption" color={map[tone].fg} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+      {/* On the green header: tone-on-tone with ink text, as tints vanish there. */}
+      {onAccent ? (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: withAlpha(colors.textOnAccent, 0.16) },
+          ]}
+        />
+      ) : (
+        <GlassFill
+          tone="ultraThin"
+          radius="pill"
+          tint={tone === 'neutral' ? undefined : map[tone].bg}
+        />
+      )}
+      {icon ? <Icon name={icon} size={12} color={fg} strokeWidth={2.2} /> : null}
+      <Text variant="caption" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.4}>
         {label}
       </Text>
     </View>

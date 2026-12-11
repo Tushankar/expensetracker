@@ -1,6 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,11 +18,11 @@ import {
   Badge,
   Card,
   Divider,
-  GlassFill,
   GlassSurface,
   Icon,
   IconTile,
   ListRow,
+  OnAccentContext,
   Screen,
   SegmentedControl,
   Text,
@@ -196,75 +195,72 @@ export function SettingsScreen() {
         contentContainerStyle={{ paddingTop: theme.spacing.lg }}
         testID="settings-screen"
       >
-        <LinearGradient
-          colors={[theme.colors.heroSurface, theme.colors.heroSurfaceEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={[
-            theme.shadows.md,
-            {
-              borderRadius: theme.radius.xl,
-              overflow: 'hidden',
-              padding: theme.spacing.xl,
-            },
-          ]}
+        {/* The profile, on the green header: it continues the green navigation
+            bar above it down to rounded lower corners, like Home. */}
+        <View
+          style={{
+            marginTop: -theme.spacing.lg,
+            marginHorizontal: -theme.layout.screenGutter,
+            paddingHorizontal: theme.layout.screenGutter,
+            paddingTop: theme.spacing.md,
+            paddingBottom: theme.spacing.xl,
+            backgroundColor: theme.colors.brand,
+            borderBottomLeftRadius: 32,
+            borderBottomRightRadius: 32,
+            overflow: 'hidden',
+          }}
         >
-          {/* The lead card: one flat step up from a card, with a hairline rim. */}
-          <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 28,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.colors.heroTile,
-                borderWidth: 1.5,
-                borderColor: withAlpha(theme.colors.brandText, 0.4),
-              }}
-            >
-              <Text variant="h3" color={theme.colors.brandText}>
-                {initials || 'P'}
-              </Text>
+          <OnAccentContext.Provider value>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.lg }}>
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.colors.textOnAccent,
+                }}
+              >
+                <Text
+                  variant="h3"
+                  color={theme.mode === 'dark' ? theme.colors.brandText : theme.colors.brand}
+                >
+                  {initials || 'P'}
+                </Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text variant="h3" numberOfLines={1}>
+                  {profile?.name ?? 'Your profile'}
+                </Text>
+                <Text variant="caption" tone="secondary" numberOfLines={1}>
+                  {profile?.email ?? ''}
+                </Text>
+              </View>
+              <Badge label={profile?.currency ?? 'INR'} tone="brand" />
             </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text variant="h3" color={theme.colors.heroText} numberOfLines={1}>
-                {profile?.name ?? 'Your profile'}
-              </Text>
-              <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
-                {profile?.email ?? ''}
-              </Text>
-            </View>
-            <Badge label={profile?.currency ?? 'INR'} tone="brand" />
-          </View>
 
-          {/* Shown because every budget month and recurring date is computed in
+            {/* Shown because every budget month and recurring date is computed in
               it. If this is wrong, a late-night expense lands in the wrong month
               and nothing else on screen explains why. */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              marginTop: theme.spacing.lg,
-              paddingTop: theme.spacing.md,
-              borderTopWidth: theme.layout.hairline,
-              borderTopColor: theme.colors.heroTileBorder,
-            }}
-          >
-            <Icon name="clock" size={14} color={theme.colors.heroTextMuted} />
-            <Text
-              variant="caption"
-              color={theme.colors.heroTextMuted}
-              numberOfLines={1}
-              style={{ flex: 1 }}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                marginTop: theme.spacing.lg,
+                paddingTop: theme.spacing.md,
+                borderTopWidth: theme.layout.hairline,
+                borderTopColor: withAlpha(theme.colors.textOnAccent, 0.16),
+              }}
             >
-              {profile?.timezone ?? 'Asia/Kolkata'}
-            </Text>
-          </View>
-        </LinearGradient>
+              <Icon name="clock" size={14} color={withAlpha(theme.colors.textOnAccent, 0.64)} />
+              <Text variant="caption" tone="tertiary" numberOfLines={1} style={{ flex: 1 }}>
+                {profile?.timezone ?? 'Asia/Kolkata'}
+              </Text>
+            </View>
+          </OnAccentContext.Provider>
+        </View>
 
         <Group title="Account">
           <Card padding={0} radius="xl">
@@ -415,10 +411,7 @@ export function SettingsScreen() {
           </Card>
         </Group>
 
-        <Group
-          title="Lock screen"
-          caption="How much of a figure shows in a notification preview"
-        >
+        <Group title="Lock screen" caption="How much of a figure shows in a notification preview">
           <Card padding="lg" radius="xl">
             <SegmentedControl
               options={PREVIEW_MODES}
@@ -555,7 +548,9 @@ export function SettingsScreen() {
           </Card>
         </Group>
 
-        <View style={{ alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.huge }}>
+        <View
+          style={{ alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.huge }}
+        >
           <LogoMark size={28} />
           <Text variant="caption" tone="tertiary" align="center">
             {`Paisa, version ${version}`}
@@ -629,9 +624,7 @@ function ToggleRow({ title, subtitle, icon, value, busy, onChange }: ToggleRowPr
         opacity: busy ? 0.6 : 1,
       }}
     >
-      <IconTile
-        name={icon}
-      />
+      <IconTile name={icon} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="label" numberOfLines={1}>
           {title}

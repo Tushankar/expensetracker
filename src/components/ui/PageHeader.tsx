@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandShape } from '@/components/brand/motion';
 import { tapFeedback } from '@/utils/haptics';
 import { useTheme, withAlpha } from '@/theme';
 
@@ -75,14 +74,6 @@ export function PageHeader({
         style,
       ]}
     >
-      <View
-        style={styles.shape}
-        pointerEvents="none"
-        importantForAccessibility="no-hide-descendants"
-      >
-        <BrandShape name="pie" size={132} color={tone} />
-      </View>
-
       <OnAccentContext.Provider value>
         <View style={[styles.row, { gap: theme.spacing.md }]}>
           {onBack ? (
@@ -130,7 +121,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 32,
     overflow: 'hidden',
   },
-  shape: { position: 'absolute', right: -40, bottom: -62, transform: [{ rotate: '90deg' }] },
   row: { flexDirection: 'row', alignItems: 'center' },
   back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },

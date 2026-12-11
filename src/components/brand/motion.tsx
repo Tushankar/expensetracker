@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Animated, {
   FadeIn,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -34,6 +35,13 @@ import { easing, useTheme } from '@/theme';
  * distance, scale step and rotation is multiplied by it.
  */
 
+/**
+ * Reanimated skips any animation under the system's Reduce Motion unless told
+ * otherwise. These helpers already drop the travel there (see `useTravel`), so
+ * what is left is a fade, and a fade is what Reduce Motion should keep.
+ */
+const KEEP = ReduceMotion.Never;
+
 export const linear: EasingFunction = (t) => {
   'worklet';
   return t;
@@ -52,7 +60,7 @@ export function useTween(
 ) {
   const value = useSharedValue(target);
   useEffect(() => {
-    value.value = withTiming(target, { duration, easing: ease });
+    value.value = withTiming(target, { duration, easing: ease, reduceMotion: KEEP });
   }, [duration, ease, target, value]);
   return value;
 }
@@ -75,7 +83,11 @@ export function RevealLine({
   const p = useSharedValue(0);
   useEffect(() => {
     if (!play) return;
-    p.value = withDelay(delay, withTiming(1, { duration: 720, easing: easing.decelerate }));
+    p.value = withDelay(
+      delay,
+      withTiming(1, { duration: 720, easing: easing.decelerate, reduceMotion: KEEP }),
+      KEEP,
+    );
   }, [delay, play, p]);
   // Under Reduce Motion the line fades in where it stands instead of rising.
   const style = useAnimatedStyle(() =>
@@ -109,7 +121,11 @@ export function FadeUp({
   const p = useSharedValue(0);
   useEffect(() => {
     if (!play) return;
-    p.value = withDelay(delay, withTiming(1, { duration: 480, easing: easing.decelerate }));
+    p.value = withDelay(
+      delay,
+      withTiming(1, { duration: 480, easing: easing.decelerate, reduceMotion: KEEP }),
+      KEEP,
+    );
   }, [delay, play, p]);
   const animated = useAnimatedStyle(() => ({
     opacity: p.value,
@@ -155,7 +171,11 @@ export function ArrowPill({
   const inactive = loading || disabled;
 
   useEffect(() => {
-    knob.value = withDelay(knobDelay, withTiming(1, { duration: 520, easing: easing.standard }));
+    knob.value = withDelay(
+      knobDelay,
+      withTiming(1, { duration: 520, easing: easing.standard, reduceMotion: KEEP }),
+      KEEP,
+    );
   }, [knob, knobDelay]);
 
   const pillStyle = useAnimatedStyle(() => ({
@@ -198,7 +218,7 @@ export function ArrowPill({
       >
         <Animated.Text
           key={label}
-          entering={FadeIn.duration(220)}
+          entering={FadeIn.duration(220).reduceMotion(KEEP)}
           style={[
             styles.label,
             {
@@ -302,7 +322,11 @@ export function TurningTile({
   const turn = useSharedValue(0);
 
   useEffect(() => {
-    enter.value = withDelay(delay, withTiming(1, { duration: 640, easing: easing.standard }));
+    enter.value = withDelay(
+      delay,
+      withTiming(1, { duration: 640, easing: easing.standard, reduceMotion: KEEP }),
+      KEEP,
+    );
   }, [enter, delay]);
 
   useEffect(() => {
