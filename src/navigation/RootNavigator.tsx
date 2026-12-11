@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { webMotion } from '@/components/ui/webMotion';
@@ -51,9 +51,43 @@ function webStackLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function webTabLayout({ children }: { children: ReactNode }) {
+type TabNavigation = {
+  isFocused: () => boolean;
+  addListener: (event: 'focus' | 'blur', callback: () => void) => () => void;
+};
+
+function webTabLayout({ children, navigation }: { children: ReactNode; navigation: TabNavigation }) {
+  return <WebTabScene navigation={navigation}>{children}</WebTabScene>;
+}
+
+/**
+ * A tab's content on the web: a fade-through rather than a crossfade.
+ *
+ * Without react-native-screens on the web, the tab navigator keeps every
+ * visited tab rendered, stacked underneath the current one. These screens are
+ * see-through by design (they share one ambient background), so any fade-in
+ * would show the previous tab ghosting under the next. The tab you leave goes
+ * invisible at once, and the one you arrive at gets the entrance again. That
+ * is a re-tag, not display:none, so each tab keeps its scroll position.
+ */
+function WebTabScene({ children, navigation }: { children: ReactNode; navigation: TabNavigation }) {
+  const [focused, setFocused] = useState(() => navigation.isFocused());
+
+  useEffect(() => {
+    const offFocus = navigation.addListener('focus', () => setFocused(true));
+    const offBlur = navigation.addListener('blur', () => setFocused(false));
+    return () => {
+      offFocus();
+      offBlur();
+    };
+  }, [navigation]);
+
   return (
-    <View style={layoutStyles.fill} {...webMotion('tab')}>
+    <View
+      aria-hidden={!focused}
+      style={[layoutStyles.fill, focused ? null : layoutStyles.inactive]}
+      {...webMotion(focused ? 'tab' : null)}
+    >
       {children}
     </View>
   );
@@ -61,6 +95,7 @@ function webTabLayout({ children }: { children: ReactNode }) {
 
 const layoutStyles = StyleSheet.create({
   fill: { flex: 1 },
+  inactive: { opacity: 0, pointerEvents: 'none' },
 });
 
 /**

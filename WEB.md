@@ -110,6 +110,7 @@ behave as before.
 | File | Why |
 |---|---|
 | `public/index.html` | HTML template: viewport with `viewport-fit=cover` (notch and Dynamic Island safe areas), iOS home-screen meta tags, manifest link, theme colours, no white flash, splash. |
+| `public/splash/*`, `scripts/startup-images.mjs` | iOS launch images for every iPhone and iPad size, light and dark, rendered from the HTML splash. |
 | `public/manifest.json`, `public/icons/*` | Installable PWA: name, standalone display, colours, 192/512 icons (also maskable), 180px Apple touch icon. All rendered from the existing app icon. |
 | `public/sw.js`, `public/offline.html` | Offline fallback page. Caches only the content-hashed build files. Never caches API responses. |
 | `src/services/pwa.ts` / `pwa.web.ts` | Registers the service worker (production web only), hides the splash, keeps the browser chrome colour in step with the theme. No-ops on iOS/Android. |
@@ -131,6 +132,27 @@ Already in place before this work and reused as-is: react-native-web, the 560px
 centred content column (`Screen`, tab bar), web focus and hover styles (`src/web.css`),
 the `localStorage` fallback for the session tokens, and the SVG web resolver in
 `metro.config.js`.
+
+## Launch and motion on the web
+
+- **Launch.** iOS shows a launch image (`public/splash/`, linked in `index.html`)
+  from the moment the home-screen icon is tapped. The HTML splash takes over at
+  the same position, holds the mark for at least 700ms from the tap, then plays
+  out (mark dips and lifts away, the app scales in beneath it). A hairline loading
+  bar appears only if a launch takes more than about a second. The splash follows
+  the in-app Appearance setting, not only the system one.
+  After changing the splash, regenerate the launch images with
+  `npx -y -p playwright@1.63.0 node scripts/startup-images.mjs`. iOS reads them
+  when Paisa is added to the Home Screen, so remove and re-add the icon to see
+  new ones.
+- **Screens and tabs.** The native stack does not animate in a browser, so each
+  screen is wrapped in a view tagged for a CSS entrance (`screenLayout` in
+  `src/navigation/RootNavigator.tsx`, keyframes in `src/web.css`). Tabs fade
+  through, with the previous tab hidden at once instead of ghosting underneath.
+- **Content.** `Rise` blocks stagger in on the web with CSS (`[data-paisa-rise]`),
+  once, after the launch splash has cleared. `webMotion()` in
+  `src/components/ui/webMotion.ts` tags any view for these entrances.
+- **Reduce Motion** in iOS or Android settings turns all of it off.
 
 ## Deploying to app.tushankar.online
 
@@ -215,7 +237,12 @@ The install screen explains this by itself (see "Who sees what"). Manually:
   login. Sign out from Settings on shared devices.
 - **iOS may clear the storage** of a home-screen app that is not opened for several
   weeks. You then sign in again. Nothing on the server is lost.
-- **No haptics, no push notifications.** The in-app Alerts list still works.
+- **Haptics** work, through each browser's own route (`src/utils/haptics.web.ts`).
+  Android browsers use the Vibration API. On iPhone (iOS 18 or later), Safari's
+  only haptic is the tick of a switch control, so every press plays that one tick:
+  there are no light/medium/heavy levels, and a haptic that follows a network
+  request (such as "saved") is silent, because iOS only allows it during a tap.
+- **No push notifications.** The in-app Alerts list still works.
 - **Status bar text is white** (`black-translucent`, so the app runs edge-to-edge
   under the notch). With Paisa's light appearance the clock is harder to read. To
   change it, set `apple-mobile-web-app-status-bar-style` to `default` in

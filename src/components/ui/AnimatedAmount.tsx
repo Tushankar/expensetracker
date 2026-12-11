@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, TextInput, type TextInputProps, type TextStyle } from 'react-native';
 import Animated, {
   useAnimatedProps,
@@ -61,6 +61,7 @@ export function AnimatedAmount({
   const reduceMotion = useReducedMotion();
 
   const animated = useSharedValue(value);
+  const webValue = useWebCount(value, reduceMotion || Platform.OS !== 'web');
 
   useEffect(() => {
     animated.value = reduceMotion
@@ -105,19 +106,20 @@ export function AnimatedAmount({
    * Driving the figure through the native `text` prop is what keeps the count off
    * the JS thread, and React Native Web's `TextInput` has no such prop to drive —
    * it renders an `<input>` whose value stays at the empty string it was given,
-   * so the balance comes out as a blank gap the height of one line. A number that
-   * does not animate is a small loss; a number that does not appear is not.
+   * so the balance comes out as a blank gap the height of one line. The count is
+   * driven from `requestAnimationFrame` instead (see `useWebCount`): on the web
+   * there is no separate UI thread to keep it off anyway.
    */
   if (Platform.OS === 'web') {
     return (
       <Text
         variant={variant}
         color={color}
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={accessibilityLabel ?? formatINR(value, { symbol })}
         maxFontSizeMultiplier={1.2}
         style={style}
       >
-        {placeholder ?? formatINR(value, { symbol })}
+        {placeholder ?? formatINR(webValue, { symbol })}
       </Text>
     );
   }
@@ -155,4 +157,43 @@ export function AnimatedAmount({
       ]}
     />
   );
+}
+
+const WEB_COUNT_MS = 520;
+
+/**
+ * The web build's count: the displayed paise, stepping toward `value` each
+ * frame with the same ease-out as native. Snaps when `instant`, which is also
+ * how native callers opt out (they never read it).
+ */
+function useWebCount(value: number, instant: boolean): number {
+  const [shown, setShown] = useState(value);
+  const shownRef = useRef(value);
+
+  useEffect(() => {
+    if (instant || typeof requestAnimationFrame === 'undefined') {
+      // Rendered straight from `value` below; only the starting point for a
+      // later count needs keeping.
+      shownRef.current = value;
+      return;
+    }
+
+    const from = shownRef.current;
+    if (from === value) return;
+    const start = performance.now();
+    let frame = 0;
+
+    const step = (time: number) => {
+      const t = Math.min(1, (time - start) / WEB_COUNT_MS);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(from + (value - from) * eased);
+      shownRef.current = next;
+      setShown(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [instant, value]);
+
+  return instant ? value : shown;
 }

@@ -17,6 +17,8 @@ import Animated, {
   useDerivedValue,
   useReducedMotion,
   withSpring,
+  ZoomIn,
+  ZoomOut,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -213,9 +215,15 @@ type TabButtonProps = {
   onPress: () => void;
 };
 
+// Scale only, no fade: on iOS 26 the pill is native Liquid Glass, which renders
+// flat while its opacity is below one. Module scope so every tab shares them.
+const PILL_IN = ZoomIn.duration(240);
+const PILL_OUT = ZoomOut.duration(160);
+
 function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
+  const press = usePressAnimation(theme.pressScale.icon);
 
   // A small lift on selection — enough to register, not enough to notice twice.
   const lift = useDerivedValue(() =>
@@ -233,13 +241,25 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
   return (
     <Pressable
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
       style={styles.tab}
     >
-      <View style={styles.tabPill}>
-        {focused ? <GlassFill tone="thick" radius={theme.radius.lg} /> : null}
+      <Animated.View style={[styles.tabPill, press.animatedStyle]}>
+        {/* The selection grows out of the tab you pressed and shrinks away from
+            the one you left, so the eye follows "here" across the bar. */}
+        {focused ? (
+          <Animated.View
+            entering={reduceMotion ? undefined : PILL_IN}
+            exiting={reduceMotion ? undefined : PILL_OUT}
+            style={[StyleSheet.absoluteFill, styles.noTouch]}
+          >
+            <GlassFill tone="thick" radius={theme.radius.lg} />
+          </Animated.View>
+        ) : null}
         <Animated.View style={iconStyle}>
           <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.1 : 1.8} />
         </Animated.View>
@@ -252,7 +272,7 @@ function TabButton({ icon, label, focused, onPress }: TabButtonProps) {
         >
           {label}
         </Text>
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }
