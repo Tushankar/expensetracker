@@ -6,5 +6,5 @@
  * with anything that has to clear the bar, such as toasts.
  */
 export function tabBarFloatGap(insetBottom: number): number {
-  return insetBottom > 0 ? Math.max(insetBottom - 14, 12) : 12;
+  return insetBottom > 0 ? Math.max(insetBottom - 20, 10) : 10;
 }
