@@ -288,66 +288,93 @@ export const lightAmber = { base: '#C26A1B', surface: 'rgba(194, 106, 27, 0.12)'
 export const lightBlue = { base: '#2D62C8', surface: 'rgba(45, 98, 200, 0.12)' } as const;
 
 /**
- * Chart and category hues, shared by every accent so a chart reads the same way
- * whichever brand colour is active.
+ * Category hues, shared by every accent so a chart reads the same way whichever
+ * brand colour is active.
  *
- * One lightness, twelve hues: pastels that sit on the dark glass without
- * glowing, spaced around the wheel so neighbouring slices of a ring stay apart.
- * Food takes the champagne gold, the category people log most.
+ * Vivid and fully saturated: each category owns one colour, and that colour is
+ * its icon tile, its slice of the ring and its legend swatch. On the graphite
+ * canvas a saturated fill reads as a confident, printed colour. The old pastels
+ * at one lightness turned to mud the moment a chart dimmed them.
+ *
+ * Spaced around the wheel so neighbouring slices stay apart. Food takes the
+ * yellow, the category people log most. Meaning still goes through `brand`,
+ * `positive` and `negative`: these only tell categories apart.
+ *
+ * Some keys are deliberate aliases. Home *is* the bills group, Financial *is*
+ * investments, Personal leads with education, and Alcohol shares rent's orange.
+ * Giving each its own near-duplicate colour would make a chart harder to read.
  */
 export const categoryHues = {
-  food: signature.gold,
-  rent: '#FFB38A',
-  transport: '#92B4FF',
-  shopping: '#F2A7B8',
-  bills: '#FF8F8F',
-  health: '#9FD3FF',
-  entertainment: '#E0A6F2',
-  education: '#8FD3F7',
-  investment: signature.violet,
-  income: signature.mint,
-  transfer: '#A3A1B5',
-  other: '#8F8DA3',
-
-  /**
-   * The remaining groups in the default category tree.
-   *
-   * Two are their own hues — lime for groceries, aqua for travel — chosen to sit
-   * in the gaps this wheel already leaves. The rest are deliberate aliases: Home
-   * *is* the bills group, Financial *is* investments, and Personal leads with
-   * education, so giving each its own near-duplicate colour would make a chart
-   * harder to read rather than more informative.
-   *
-   * Alcohol shares rent's apricot, which also happens to be the colour of the thing.
-   */
-  grocery: '#BEDC8C',
-  travel: '#7EDDD3',
-  home: '#FF8F8F',
-  alcohol: '#FFB38A',
-  financial: signature.violet,
-  personal: '#8FD3F7',
+  food: '#FFC42E',
+  rent: '#FF8A3D',
+  transport: '#3B82F6',
+  shopping: '#EC4899',
+  bills: '#FF5A5F',
+  health: '#14C8A0',
+  entertainment: '#A855F7',
+  education: '#6366F1',
+  investment: '#34A97D',
+  income: '#7CD3A2',
+  transfer: '#8A94A6',
+  other: '#6B7489',
+  grocery: '#A3D93B',
+  travel: '#06B6D4',
+  home: '#FF5A5F',
+  alcohol: '#FF8A3D',
+  financial: '#34A97D',
+  personal: '#6366F1',
 } as const;
 
-/** Deepened category hues for AA contrast on light Liquid Glass surfaces. */
+/**
+ * Where each hue runs to along its slice of a ring: a step round the wheel and a
+ * little deeper, so neighbouring slices flow into one another the way a colour
+ * wheel does. Charts only. Surfaces and tiles stay flat.
+ */
+export const categoryHueEnds: Record<keyof typeof categoryHues, string> = {
+  food: '#FF9A1F',
+  rent: '#FF5A3C',
+  transport: '#4F46E5',
+  shopping: '#C13BD3',
+  bills: '#E2366B',
+  health: '#0EA5A5',
+  entertainment: '#7C3AED',
+  education: '#4338CA',
+  investment: '#1F8F6A',
+  income: '#34A97D',
+  transfer: '#6B7489',
+  other: '#535C70',
+  grocery: '#5CBF4A',
+  travel: '#0E8FC7',
+  home: '#E2366B',
+  alcohol: '#FF5A3C',
+  financial: '#1F8F6A',
+  personal: '#4338CA',
+};
+
+/**
+ * Deepened category hues for light surfaces, where the vivid fills would fail AA
+ * as text and hairline marks. Same families as the dark table, one step darker.
+ * Icon tiles keep the vivid fill in both modes: they carry their own ink.
+ */
 export const lightCategoryHues: Record<keyof typeof categoryHues, string> = {
-  food: '#9E6E10',
-  rent: '#B85627',
-  transport: '#2F5EC9',
-  shopping: '#B83D5B',
-  bills: '#C43838',
-  health: '#1F6BA8',
-  entertainment: '#8B3AA8',
-  education: '#176E99',
-  investment: '#5A4EC2',
+  food: '#B7791F',
+  rent: '#C2410C',
+  transport: '#1D4ED8',
+  shopping: '#BE185D',
+  bills: '#C8283A',
+  health: '#0F7F6B',
+  entertainment: '#7E22CE',
+  education: '#4338CA',
+  investment: '#1E7A58',
   income: '#1C8552',
   transfer: '#565A69',
-  other: '#5D6270',
-  grocery: '#4A7A1D',
-  travel: '#137A70',
-  home: '#C43838',
-  alcohol: '#B85627',
-  financial: '#5A4EC2',
-  personal: '#176E99',
+  other: '#545B6E',
+  grocery: '#4D7C0F',
+  travel: '#0E7490',
+  home: '#C8283A',
+  alcohol: '#C2410C',
+  financial: '#1E7A58',
+  personal: '#4338CA',
 };
 
 export type CategoryHue = keyof typeof categoryHues;
