@@ -59,6 +59,12 @@ export function CategoryRingCard({
   const sideBySide = innerWidth >= SIDE_BY_SIDE_MIN;
   const ring = innerWidth >= 330 ? RING : RING_COMPACT;
   const hole = ring - THICKNESS * 2 - 16;
+  // The compact ring's hole (~78dp across) holds two lines, not three: a label,
+  // figure and share stacked 76dp tall reach the curve at top and bottom and
+  // print over the ring. The highlighted legend row carries the share there.
+  const roomForShare = ring >= RING;
+  // The label sits near the top of the hole, where the circle is narrower.
+  const labelWidth = roomForShare ? hole : hole - 12;
 
   const direction = change?.direction ?? 'flat';
   const percent = change?.percent ?? null;
@@ -164,7 +170,7 @@ export function CategoryRingCard({
               tone={selected ? 'secondary' : 'tertiary'}
               numberOfLines={1}
               maxFontSizeMultiplier={1.1}
-              style={{ maxWidth: hole }}
+              style={{ maxWidth: labelWidth }}
             >
               {selected ? selected.label : 'Total'}
             </Text>
@@ -179,7 +185,7 @@ export function CategoryRingCard({
               fit={hole}
               style={{ maxWidth: hole }}
             />
-            {selected ? (
+            {selected && roomForShare ? (
               <Text variant="caption" tone="tertiary" maxFontSizeMultiplier={1.1}>
                 {`${Math.round(selected.share * 100)}%`}
               </Text>
