@@ -78,16 +78,16 @@ export function Text({
         info: ink,
       }
     : {
-    primary: theme.colors.textPrimary,
-    secondary: theme.colors.textSecondary,
-    tertiary: theme.colors.textTertiary,
-    onAccent: theme.colors.textOnAccent,
-    brand: theme.colors.brandText,
-    positive: theme.colors.positive,
-    negative: theme.colors.negative,
-    warning: theme.colors.warning,
-    info: theme.colors.info,
-  };
+        primary: theme.colors.textPrimary,
+        secondary: theme.colors.textSecondary,
+        tertiary: theme.colors.textTertiary,
+        onAccent: theme.colors.textOnAccent,
+        brand: theme.colors.brandText,
+        positive: theme.colors.positive,
+        negative: theme.colors.negative,
+        warning: theme.colors.warning,
+        info: theme.colors.info,
+      };
 
   return (
     <RNText

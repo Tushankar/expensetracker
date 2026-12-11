@@ -364,10 +364,7 @@ export function TransactionsScreen() {
     setSelection({ period: 'month' });
   }, []);
 
-  const sections = useMemo(
-    () => buildTransactionSections(list.transactions),
-    [list.transactions],
-  );
+  const sections = useMemo(() => buildTransactionSections(list.transactions), [list.transactions]);
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = list;
 
@@ -632,7 +629,11 @@ export function TransactionsScreen() {
         // what the list below is showing — it cannot disappear with the card it
         // normally rides on.
         <View
-          style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: theme.spacing.xs }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            marginBottom: theme.spacing.xs,
+          }}
         >
           <PillButton
             label={range.label}

@@ -1,13 +1,5 @@
-export {
-  AmbientBackground,
-  AmbientField,
-  type AmbientBackgroundProps,
-} from './AmbientBackground';
-export {
-  AmountDisplay,
-  type AmountDisplayProps,
-  type AmountDisplaySize,
-} from './AmountDisplay';
+export { AmbientBackground, AmbientField, type AmbientBackgroundProps } from './AmbientBackground';
+export { AmountDisplay, type AmountDisplayProps, type AmountDisplaySize } from './AmountDisplay';
 export { AnimatedAmount, type AnimatedAmountProps } from './AnimatedAmount';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';

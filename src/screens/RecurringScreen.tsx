@@ -162,7 +162,10 @@ export function RecurringScreen() {
         ) : null}
 
         {live.length > 0 ? (
-          <Section title="Active" style={{ marginTop: monthlyOutgoing > 0 ? theme.spacing.xxl : 0 }}>
+          <Section
+            title="Active"
+            style={{ marginTop: monthlyOutgoing > 0 ? theme.spacing.xxl : 0 }}
+          >
             {live.map((rule, index) => (
               <Fragment key={rule.id}>
                 {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
@@ -172,7 +175,9 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
+                  categoryColor={
+                    rule.categoryId ? categories.get(rule.categoryId)?.color : undefined
+                  }
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -195,7 +200,9 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
+                  categoryColor={
+                    rule.categoryId ? categories.get(rule.categoryId)?.color : undefined
+                  }
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -218,7 +225,9 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
-                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
+                  categoryColor={
+                    rule.categoryId ? categories.get(rule.categoryId)?.color : undefined
+                  }
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}

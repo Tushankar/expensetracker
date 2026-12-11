@@ -139,9 +139,7 @@ export function SegmentedControl<T extends string>({
           ]}
         >
           {onAccent ? (
-            <View
-              style={{ flex: 1, borderRadius: THUMB_HEIGHT / 2, backgroundColor: ink }}
-            />
+            <View style={{ flex: 1, borderRadius: THUMB_HEIGHT / 2, backgroundColor: ink }} />
           ) : (
             <GlassFill tone="thick" radius={THUMB_HEIGHT / 2} />
           )}

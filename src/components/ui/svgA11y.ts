@@ -23,9 +23,7 @@ export function svgIconA11yProps(
 ): Partial<SvgProps> {
   if (Platform.OS === 'web') {
     return (
-      decorative
-        ? { 'aria-hidden': true }
-        : { role: 'img', 'aria-label': accessibilityLabel }
+      decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': accessibilityLabel }
     ) as Partial<SvgProps>;
   }
   return {

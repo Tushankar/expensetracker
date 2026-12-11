@@ -75,7 +75,11 @@ export function PageHeader({
         style,
       ]}
     >
-      <View style={styles.shape} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+      <View
+        style={styles.shape}
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+      >
         <BrandShape name="pie" size={132} color={tone} />
       </View>
 

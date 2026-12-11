@@ -24,6 +24,7 @@ import {
   Icon,
   IconButton,
   MerchantAvatar,
+  PageHeader,
   Rise,
   Screen,
   SectionHeader,
@@ -154,7 +155,9 @@ export function InsightsScreen() {
     setSelection({ period: next });
   }
 
-  const movers = (overview?.categoryChanges ?? []).filter((entry) => entry.change !== 0).slice(0, 4);
+  const movers = (overview?.categoryChanges ?? [])
+    .filter((entry) => entry.change !== 0)
+    .slice(0, 4);
 
   const isEmpty =
     overview?.transactionCount === 0 && !overview?.moneyLent && !overview?.moneyBorrowed;
@@ -216,89 +219,88 @@ export function InsightsScreen() {
           <PageHeader
             title="Insights"
             action={
-                <SegmentedControl
-                  options={PERIOD_OPTIONS}
-                  value={isSegmentPeriod(selection.period) ? selection.period : null}
-                  onChange={handlePeriodChange}
-                  accessibilityLabel="Period"
-                  style={{ flexGrow: 1, flexShrink: 1, maxWidth: 216 }}
-                />
+              <SegmentedControl
+                options={PERIOD_OPTIONS}
+                value={isSegmentPeriod(selection.period) ? selection.period : null}
+                onChange={handlePeriodChange}
+                accessibilityLabel="Period"
+                style={{ flexGrow: 1, flexShrink: 1, maxWidth: 216 }}
+              />
             }
           >
-
-          {/* Step back and forward through the same kind of window, or open the
+            {/* Step back and forward through the same kind of window, or open the
               range sheet for anything else. */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.xs,
-              marginTop: theme.spacing.md,
-            }}
-          >
-            {selection.period !== 'custom' ? (
-              <IconButton
-                name="chevronLeft"
-                size="sm"
-                accessibilityLabel="Previous period"
-                onPress={() => {
-                  tapFeedback();
-                  setPeriodOffset((prev) => prev - 1);
-                }}
-              />
-            ) : null}
-            <Pressable
-              onPress={() => {
-                if (periodOffset === 0) return;
-                tapFeedback();
-                setPeriodOffset(0);
-              }}
-              disabled={periodOffset === 0}
-              accessibilityRole="button"
-              accessibilityLabel={
-                periodOffset !== 0 ? `${range.label}. Back to the current period` : range.label
-              }
+            <View
               style={{
-                flex: 1,
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                minHeight: 36,
+                gap: theme.spacing.xs,
+                marginTop: theme.spacing.md,
               }}
             >
-              <Text variant="labelSm" tone="secondary" numberOfLines={1}>
-                {range.label}
-              </Text>
-              {periodOffset !== 0 ? (
-                <Text variant="caption" tone="brand" numberOfLines={1}>
-                  · Back to now
-                </Text>
+              {selection.period !== 'custom' ? (
+                <IconButton
+                  name="chevronLeft"
+                  size="sm"
+                  accessibilityLabel="Previous period"
+                  onPress={() => {
+                    tapFeedback();
+                    setPeriodOffset((prev) => prev - 1);
+                  }}
+                />
               ) : null}
-            </Pressable>
-            {selection.period !== 'custom' ? (
+              <Pressable
+                onPress={() => {
+                  if (periodOffset === 0) return;
+                  tapFeedback();
+                  setPeriodOffset(0);
+                }}
+                disabled={periodOffset === 0}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  periodOffset !== 0 ? `${range.label}. Back to the current period` : range.label
+                }
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  minHeight: 36,
+                }}
+              >
+                <Text variant="labelSm" tone="secondary" numberOfLines={1}>
+                  {range.label}
+                </Text>
+                {periodOffset !== 0 ? (
+                  <Text variant="caption" tone="brand" numberOfLines={1}>
+                    · Back to now
+                  </Text>
+                ) : null}
+              </Pressable>
+              {selection.period !== 'custom' ? (
+                <IconButton
+                  name="chevronRight"
+                  size="sm"
+                  accessibilityLabel="Next period"
+                  onPress={() => {
+                    tapFeedback();
+                    setPeriodOffset((prev) => prev + 1);
+                  }}
+                />
+              ) : null}
               <IconButton
-                name="chevronRight"
+                name="calendar"
                 size="sm"
-                accessibilityLabel="Next period"
+                variant="surface"
+                accessibilityLabel="Choose a date range"
+                accessibilityHint="Last month, the last 3 or 6 months, or your own dates"
                 onPress={() => {
                   tapFeedback();
-                  setPeriodOffset((prev) => prev + 1);
+                  openRangeSheet();
                 }}
               />
-            ) : null}
-            <IconButton
-              name="calendar"
-              size="sm"
-              variant="surface"
-              accessibilityLabel="Choose a date range"
-              accessibilityHint="Last month, the last 3 or 6 months, or your own dates"
-              onPress={() => {
-                tapFeedback();
-                openRangeSheet();
-              }}
-            />
-          </View>
+            </View>
           </PageHeader>
         </Rise>
 
@@ -365,184 +367,182 @@ export function InsightsScreen() {
         </View>
 
         {overview && !isEmpty ? (
-              <>
-                {/* Financial Summary: Personal Spending vs Income vs Cash Flow vs Movement */}
-                <View style={{ marginTop: theme.spacing.xxl }}>
-                  <SectionHeader title="Financial summary" />
-                  <FinancialSummaryCard overview={overview} />
+          <>
+            {/* Financial Summary: Personal Spending vs Income vs Cash Flow vs Movement */}
+            <View style={{ marginTop: theme.spacing.xxl }}>
+              <SectionHeader title="Financial summary" />
+              <FinancialSummaryCard overview={overview} />
+            </View>
+
+            {/* AI Observations / What stands out */}
+            {aiQuery.data && aiQuery.data.insights.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader title="What stands out" />
+                <View style={{ gap: theme.spacing.md }}>
+                  {aiQuery.data.insights.map((insight, index) => (
+                    <InsightCard key={`${insight.title}-${index}`} insight={insight} />
+                  ))}
                 </View>
+              </View>
+            ) : null}
 
-                {/* AI Observations / What stands out */}
-                {aiQuery.data && aiQuery.data.insights.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader title="What stands out" />
-                    <View style={{ gap: theme.spacing.md }}>
-                      {aiQuery.data.insights.map((insight, index) => (
-                        <InsightCard key={`${insight.title}-${index}`} insight={insight} />
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
+            {/* 4. Top Merchants */}
+            {overview.topMerchants && overview.topMerchants.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader title="Top merchants" />
+                <TopMerchantsCard
+                  merchants={overview.topMerchants}
+                  totalExpenses={overview.personalExpense ?? overview.totalExpenses}
+                />
+              </View>
+            ) : null}
 
-                {/* 4. Top Merchants */}
-                {overview.topMerchants && overview.topMerchants.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader title="Top merchants" />
-                    <TopMerchantsCard
-                      merchants={overview.topMerchants}
-                      totalExpenses={overview.personalExpense ?? overview.totalExpenses}
-                    />
-                  </View>
-                ) : null}
+            {/* 6. People / Money Owed Analytics */}
+            {overview.peopleSummary ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader
+                  title="People & obligations"
+                  actionLabel="View all"
+                  onActionPress={() => navigation.navigate('People')}
+                />
+                <PeopleAnalyticsCard
+                  peopleSummary={overview.peopleSummary}
+                  onViewAll={() => navigation.navigate('People')}
+                  onPersonPress={(personId) =>
+                    navigation.navigate('PersonDetail', { id: personId })
+                  }
+                />
+              </View>
+            ) : null}
 
-                {/* 6. People / Money Owed Analytics */}
-                {overview.peopleSummary ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader
-                      title="People & obligations"
-                      actionLabel="View all"
-                      onActionPress={() => navigation.navigate('People')}
-                    />
-                    <PeopleAnalyticsCard
-                      peopleSummary={overview.peopleSummary}
-                      onViewAll={() => navigation.navigate('People')}
-                      onPersonPress={(personId) => navigation.navigate('PersonDetail', { id: personId })}
-                    />
-                  </View>
-                ) : null}
+            {/* 7. Account Analytics */}
+            {overview.accountBreakdown && overview.accountBreakdown.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader
+                  title="Money movement by account"
+                  actionLabel="Accounts"
+                  onActionPress={() => navigation.navigate('Accounts')}
+                />
+                <AccountAnalyticsCard accounts={overview.accountBreakdown} />
+              </View>
+            ) : null}
 
-                {/* 7. Account Analytics */}
-                {overview.accountBreakdown && overview.accountBreakdown.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader
-                      title="Money movement by account"
-                      actionLabel="Accounts"
-                      onActionPress={() => navigation.navigate('Accounts')}
-                    />
-                    <AccountAnalyticsCard accounts={overview.accountBreakdown} />
-                  </View>
-                ) : null}
+            {/* 8. Recurring Expense Analytics */}
+            {overview.recurringSummary ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader
+                  title="Recurring expenses"
+                  actionLabel="Manage"
+                  onActionPress={() => navigation.navigate('Recurring')}
+                />
+                <RecurringAnalyticsCard recurringSummary={overview.recurringSummary} />
+              </View>
+            ) : null}
 
-                {/* 8. Recurring Expense Analytics */}
-                {overview.recurringSummary ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader
-                      title="Recurring expenses"
-                      actionLabel="Manage"
-                      onActionPress={() => navigation.navigate('Recurring')}
-                    />
-                    <RecurringAnalyticsCard recurringSummary={overview.recurringSummary} />
-                  </View>
-                ) : null}
+            {/* 9. Calendar Spending View */}
+            {overview.daily && overview.daily.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader title="Calendar spending" />
+                <CalendarSpendingCard
+                  daily={overview.daily}
+                  onDatePress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
+                />
+              </View>
+            ) : null}
 
-                {/* 9. Calendar Spending View */}
-                {overview.daily && overview.daily.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader title="Calendar spending" />
-                    <CalendarSpendingCard
-                      daily={overview.daily}
-                      onDatePress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
-                    />
+            {/* 10. Biggest Changes vs Previous Period */}
+            {movers.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader title="Biggest changes" />
+                <Card padding={0} radius="xl">
+                  <View style={{ paddingHorizontal: theme.spacing.lg }}>
+                    {movers.map((entry, index) => (
+                      <Fragment key={`mover-${entry.categoryId || entry.name || index}-${index}`}>
+                        {index > 0 ? <Divider /> : null}
+                        <View
+                          accessible
+                          accessibilityLabel={`${entry.name}, ${formatINR(entry.current)} now, ${formatINR(entry.previous)} before`}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: theme.spacing.md,
+                            paddingVertical: theme.spacing.md,
+                          }}
+                        >
+                          <Icon
+                            name={entry.change > 0 ? 'trendingUp' : 'trendingDown'}
+                            size={17}
+                            color={entry.change > 0 ? theme.colors.negative : theme.colors.positive}
+                            strokeWidth={2.2}
+                          />
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <Text variant="label" numberOfLines={1}>
+                              {entry.name}
+                            </Text>
+                            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                              {`${formatINR(entry.previous)} → ${formatINR(entry.current)}`}
+                            </Text>
+                          </View>
+                          <Text
+                            variant="labelSm"
+                            color={entry.change > 0 ? theme.colors.negative : theme.colors.positive}
+                            numberOfLines={1}
+                          >
+                            {`${entry.change > 0 ? '+' : '−'}${formatINR(Math.abs(entry.change))}`}
+                          </Text>
+                        </View>
+                      </Fragment>
+                    ))}
                   </View>
-                ) : null}
+                </Card>
+              </View>
+            ) : null}
 
-                {/* 10. Biggest Changes vs Previous Period */}
-                {movers.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader title="Biggest changes" />
-                    <Card padding={0} radius="xl">
-                      <View style={{ paddingHorizontal: theme.spacing.lg }}>
-                        {movers.map((entry, index) => (
-                          <Fragment key={`mover-${entry.categoryId || entry.name || index}-${index}`}>
-                            {index > 0 ? <Divider /> : null}
-                            <View
-                              accessible
-                              accessibilityLabel={`${entry.name}, ${formatINR(entry.current)} now, ${formatINR(entry.previous)} before`}
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: theme.spacing.md,
-                                paddingVertical: theme.spacing.md,
-                              }}
-                            >
-                              <Icon
-                                name={entry.change > 0 ? 'trendingUp' : 'trendingDown'}
-                                size={17}
-                                color={
-                                  entry.change > 0 ? theme.colors.negative : theme.colors.positive
-                                }
-                                strokeWidth={2.2}
-                              />
-                              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                                <Text variant="label" numberOfLines={1}>
-                                  {entry.name}
-                                </Text>
-                                <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                                  {`${formatINR(entry.previous)} → ${formatINR(entry.current)}`}
-                                </Text>
-                              </View>
-                              <Text
-                                variant="labelSm"
-                                color={
-                                  entry.change > 0 ? theme.colors.negative : theme.colors.positive
-                                }
-                                numberOfLines={1}
-                              >
-                                {`${entry.change > 0 ? '+' : '−'}${formatINR(Math.abs(entry.change))}`}
-                              </Text>
-                            </View>
-                          </Fragment>
-                        ))}
-                      </View>
-                    </Card>
+            {/* 11. Largest Single Expenses */}
+            {overview.largestExpenses.length > 0 ? (
+              <View style={{ marginTop: theme.spacing.xxl }}>
+                <SectionHeader title="Largest expenses" />
+                <Card padding={0} radius="xl">
+                  <View style={{ paddingHorizontal: theme.spacing.lg }}>
+                    {overview.largestExpenses.map((entry, index) => (
+                      <Fragment key={`largest-${entry.id || index}-${index}`}>
+                        {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
+                        <View
+                          accessible
+                          accessibilityLabel={`${entry.merchant}, ${formatINR(entry.amount)}, ${formatDayLabel(entry.date)}`}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: theme.spacing.md,
+                            paddingVertical: theme.spacing.md,
+                          }}
+                        >
+                          <MerchantAvatar
+                            name={entry.merchant}
+                            domain={merchantDomain(entry.merchant)}
+                            size={36}
+                          />
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <Text variant="label" numberOfLines={1}>
+                              {entry.merchant}
+                            </Text>
+                            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                              {[entry.categoryName, formatDayLabel(entry.date)]
+                                .filter(Boolean)
+                                .join('  ·  ')}
+                            </Text>
+                          </View>
+                          <Text variant="labelSm" numberOfLines={1}>
+                            {formatINR(entry.amount)}
+                          </Text>
+                        </View>
+                      </Fragment>
+                    ))}
                   </View>
-                ) : null}
-
-                {/* 11. Largest Single Expenses */}
-                {overview.largestExpenses.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.xxl }}>
-                    <SectionHeader title="Largest expenses" />
-                    <Card padding={0} radius="xl">
-                      <View style={{ paddingHorizontal: theme.spacing.lg }}>
-                        {overview.largestExpenses.map((entry, index) => (
-                          <Fragment key={`largest-${entry.id || index}-${index}`}>
-                            {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
-                            <View
-                              accessible
-                              accessibilityLabel={`${entry.merchant}, ${formatINR(entry.amount)}, ${formatDayLabel(entry.date)}`}
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: theme.spacing.md,
-                                paddingVertical: theme.spacing.md,
-                              }}
-                            >
-                              <MerchantAvatar
-                                name={entry.merchant}
-                                domain={merchantDomain(entry.merchant)}
-                                size={36}
-                              />
-                              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                                <Text variant="label" numberOfLines={1}>
-                                  {entry.merchant}
-                                </Text>
-                                <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                                  {[entry.categoryName, formatDayLabel(entry.date)]
-                                    .filter(Boolean)
-                                    .join('  ·  ')}
-                                </Text>
-                              </View>
-                              <Text variant="labelSm" numberOfLines={1}>
-                                {formatINR(entry.amount)}
-                              </Text>
-                            </View>
-                          </Fragment>
-                        ))}
-                      </View>
-                    </Card>
-                  </View>
-                ) : null}
-              </>
+                </Card>
+              </View>
+            ) : null}
+          </>
         ) : null}
       </Screen>
 
