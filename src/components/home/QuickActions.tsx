@@ -28,9 +28,10 @@ const ACTIONS: readonly ActionSpec[] = [
   {
     key: 'add',
     label: 'Add',
-    // A coin with the plus cut out of it.
+    // A rupee coin with a plus badge tucked into a notch at its top right. The ₹ is
+    // the Host Grotesk Bold outline, overlaps merged, so it matches the app's type.
     glyph:
-      'M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21zM10.75 6.5v4.25H6.5v2.5h4.25v4.25h2.5v-4.25h4.25v-2.5h-4.25V6.5z',
+      'M20.79 10.96A10 10 0 1 1 13.04 3.21A6.4 6.4 0 0 0 20.79 10.96zM11.7 18.3 6.92 14.2V12.61H9.75Q10.81 12.61 11.23 12.15Q11.46 11.91 11.56 11.59H6.92V10.33H11.58Q11.47 9.98 11.23 9.73Q10.81 9.29 9.75 9.29H6.92V7.7H15.08V9.18H12.98Q13.31 9.52 13.48 9.99Q13.54 10.15 13.58 10.33H15.08V11.59H13.62Q13.53 12.24 13.22 12.75Q12.78 13.45 11.96 13.83Q11.14 14.2 9.99 14.2H9.63L14.46 18.3ZM14.5 4.75a4.75 4.75 0 1 1 9.5 0a4.75 4.75 0 1 1 -9.5 0zM18.35 2.15h1.8v1.7h1.7v1.8h-1.7v1.7h-1.8v-1.7h-1.7v-1.8h1.7z',
     hint: 'Opens the new transaction sheet',
   },
   {
