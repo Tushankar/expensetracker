@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Icon, PressWash, Text, usePressAnimation, type IconName } from '@/components/ui';
@@ -76,13 +76,22 @@ export function QuickActions({ onAction }: QuickActionsProps) {
           paddingVertical: 14,
           paddingHorizontal: 6,
           borderRadius: 26,
-          backgroundColor: theme.colors.surface,
+          // Opaque base: the card sits over the green header on Home, and the
+          // glass surface alone would let the green show through.
+          backgroundColor: theme.colors.background,
           borderWidth: theme.layout.hairline,
           borderColor: theme.colors.border,
         },
         theme.shadows.sm,
       ]}
     >
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { borderRadius: 26, backgroundColor: theme.colors.surface },
+        ]}
+      />
       {ACTIONS.map((action) => (
         <ActionTile key={action.key} action={action} onPress={() => onAction(action.key)} />
       ))}
