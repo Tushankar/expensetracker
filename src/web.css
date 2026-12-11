@@ -187,9 +187,20 @@ textarea:disabled,
     transition: none;
   }
 
+  /* Movement off, fades kept: Reduce Motion is about travel and zoom, and
+   * iOS itself still cross-fades with it on. Delays (the stagger) still apply. */
   [data-paisa-screen],
   [data-paisa-rise],
   [data-paisa-appear] {
-    animation: none;
+    animation-name: paisa-fade;
+  }
+}
+
+@keyframes paisa-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

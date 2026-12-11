@@ -13,11 +13,11 @@ import {
 } from '@/api';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   BottomSheet,
   Button,
   Divider,
   Icon,
-  IconTile,
   Input,
   Keypad,
   SegmentedControl,
@@ -293,10 +293,7 @@ export function BudgetFormSheet({
             backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
           })}
         >
-          <IconTile
-            name={toIconName(category?.icon)}
-            size="sm"
-          />
+          <CategoryTile icon={toIconName(category?.icon)} hue={category?.color} size="sm" />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="caption" tone="tertiary">
               Category
@@ -321,8 +318,9 @@ export function BudgetFormSheet({
             backgroundColor: theme.colors.surfaceMuted,
           }}
         >
-          <IconTile
-            name={toIconName(budget.categoryIcon ?? 'circle')}
+          <CategoryTile
+            icon={toIconName(budget.categoryIcon ?? 'circle')}
+            hue={budget.categoryColor}
             size="sm"
           />
           <Text variant="labelSm" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
@@ -460,10 +458,7 @@ function CategoryList({
                 backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
               })}
             >
-              <IconTile
-                name={toIconName(category.icon)}
-                size="sm"
-              />
+              <CategoryTile icon={toIconName(category.icon)} hue={category.color} size="sm" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="label" numberOfLines={1}>
                   {category.name}

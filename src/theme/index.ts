@@ -6,6 +6,7 @@ export {
   categoryGradientEnd,
   categoryTile,
   colorsByAccent,
+  distinctSliceColors,
   inkOn,
   colorsByMode,
   merchantTint,

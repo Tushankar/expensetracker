@@ -54,10 +54,14 @@ const DEVICES = [
   [744, 1133, 2], // mini 6th gen
 ];
 
-/** Must match #paisa-splash in public/index.html. */
+/**
+ * Must match #paisa-splash in public/index.html, which is always dark (as the
+ * native splash is). One image per device, with no colour-scheme condition:
+ * iOS does not reliably honour prefers-color-scheme in launch-image media
+ * queries, and when no query matches it shows a blank screen instead.
+ */
 const SCHEMES = {
   dark: '#0e1013',
-  light: '#f2f4f7',
 };
 
 const MARK_SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="76" height="76">
@@ -112,7 +116,7 @@ for (const [scheme, background] of Object.entries(SCHEMES)) {
     await context.close();
 
     links.push(
-      `    <link rel="apple-touch-startup-image" href="/splash/${name}" media="screen and (device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait) and (prefers-color-scheme: ${scheme})" />`,
+      `    <link rel="apple-touch-startup-image" href="/splash/${name}" media="screen and (device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)" />`,
     );
   }
 }

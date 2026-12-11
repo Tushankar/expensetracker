@@ -4,18 +4,18 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { DonutChart } from '@/components/charts';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   AmountDisplay,
   Card,
   EmptyState,
   Icon,
   MerchantAvatar,
   SectionHeader,
-  IconTile,
   Text,
   withAlpha,
 } from '@/components/ui';
 import { merchantDomain } from '@/data/merchants';
-import { layout, rampOf, useTheme } from '@/theme';
+import { distinctSliceColors, layout, useTheme } from '@/theme';
 import type { CategorySlice, Paise } from '@/types/models';
 import { formatINR, percentChange } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -24,7 +24,7 @@ import { tapFeedback } from '@/utils/haptics';
 const HOLE_WIDTH = 116;
 
 const RING_SIZE = 184;
-const RING_THICKNESS = 20;
+const RING_THICKNESS = 24;
 
 /**
  * Inner width at which the ring and the category list can sit side by side.
@@ -95,13 +95,14 @@ export function SpendingOverview({
     Math.min(width, layout.maxContentWidth) - layout.screenGutter * 2 - theme.spacing.xl * 2;
   const sideBySide = innerWidth >= SIDE_BY_SIDE_MIN;
 
-  // One accent, ranked: the biggest category in full Paisa green, each smaller
-  // one a step back, so the ring reads as the app's own colour, not a fruit bowl.
-  const ramp = rampOf(theme.colors.brand, theme.colors.background, breakdown.length);
+  // Every slice in its category's own colour, the same fill as the category's
+  // tile in the list below, so the ring and the rows key to each other without
+  // a legend. Repeats of one group's colour are stepped apart.
+  const sliceColors = distinctSliceColors(breakdown.map((slice) => slice.color));
   const segments = breakdown.map((slice, index) => ({
     key: slice.key,
     share: slice.share,
-    color: ramp[index] ?? slice.color,
+    color: sliceColors[index] ?? slice.color,
     label: slice.label,
     group: slice.group,
     icon: slice.icon,
@@ -477,13 +478,16 @@ function CategoryCard({
           {domain ? (
             <MerchantAvatar name={label} domain={domain} size={36} />
           ) : (
-            <IconTile name={toIconName(icon)} size="sm" />
+            <CategoryTile icon={toIconName(icon)} color={color} size="sm" />
           )}
 
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {/* The key back to this category's slice of the ring. */}
-              <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
+              {/* The key back to this category's slice of the ring. A category
+                  tile already is that key; a brand mark is not, so it gets one. */}
+              {domain ? (
+                <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
+              ) : null}
               <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {label}
               </Text>

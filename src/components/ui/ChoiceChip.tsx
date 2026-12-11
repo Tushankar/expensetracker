@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
+import { CategoryTile } from './CategoryTile';
 import { GlassFill, PressWash } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -15,6 +16,11 @@ export type ChoiceChipProps = {
   onPress: () => void;
   /** A dot in the choice's own colour — a category's hue, say. */
   dotColor?: string;
+  /**
+   * A category's own colour tile in place of the dot, so the chip carries the
+   * same mark as the category's rows and chart slice.
+   */
+  tile?: { icon: IconName; hue: string };
   /** A glyph instead of the dot. For the "see everything" chip at the end of a row. */
   icon?: IconName;
   /** `md` is a 44dp target on its own; `sm` is 36dp, extended by hit slop. */
@@ -46,6 +52,7 @@ export function ChoiceChip({
   selected = false,
   onPress,
   dotColor,
+  tile,
   icon,
   size = 'md',
   role = 'radio',
@@ -85,6 +92,8 @@ export function ChoiceChip({
             alignItems: 'center',
             gap: theme.spacing.sm,
             paddingHorizontal: size === 'md' ? theme.spacing.lg : theme.spacing.md,
+            // A tile sits as far from the chip's edge as from its top and bottom.
+            ...(tile ? { paddingLeft: (height - (size === 'sm' ? 20 : 24)) / 2 } : null),
             borderRadius: theme.radius.pill,
             overflow: 'hidden',
           },
@@ -107,6 +116,8 @@ export function ChoiceChip({
             color={selected ? theme.colors.textPrimary : theme.colors.textSecondary}
             strokeWidth={2}
           />
+        ) : tile ? (
+          <CategoryTile icon={tile.icon} hue={tile.hue} size={size === 'sm' ? 20 : 24} round />
         ) : dotColor ? (
           <View
             accessibilityElementsHidden

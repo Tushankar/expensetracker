@@ -61,6 +61,8 @@ export function hideWebSplash(): void {
       splash.remove();
       root?.classList.remove('paisa-launch');
       splashState = 'gone';
+      if (pendingThemeColor) applyThemeColor(pendingThemeColor);
+      pendingThemeColor = null;
     }, SPLASH_EXIT_MS + 80);
   }, hold);
 }
@@ -80,11 +82,23 @@ export function launchRevealDelay(): number {
   return Math.max(0, revealAt - now());
 }
 
+/** A theme colour asked for while the (always dark) splash is still up. */
+let pendingThemeColor: string | null = null;
+
 export function setBrowserThemeColor(color: string): void {
   if (typeof document === 'undefined') return;
-  // index.html ships one tag per colour scheme for the first paint. Once the
-  // app knows its theme, which may be a manual override of the system scheme,
-  // a single unconditional tag replaces them.
+  // Held until the splash has gone: a light status bar over the dark splash
+  // is exactly the flicker the launch is meant not to have.
+  if (splashState !== 'gone' && document.getElementById('paisa-splash')) {
+    pendingThemeColor = color;
+    return;
+  }
+  applyThemeColor(color);
+}
+
+function applyThemeColor(color: string): void {
+  // index.html ships a dark tag for the launch. Once the app knows its theme,
+  // which may be a manual override of the system scheme, this replaces it.
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove());
   const meta = document.createElement('meta');
   meta.name = 'theme-color';

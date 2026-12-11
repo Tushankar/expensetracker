@@ -68,7 +68,11 @@ export function SegmentedControl<T extends string>({
 
   const offset = useDerivedValue(() => {
     const target = selectedIndex * segmentWidth;
-    return reduceMotion ? withTiming(target, { duration: 0 }) : withSpring(target, theme.spring.press);
+    // Reduce Motion: a short, unsprung slide rather than a jump, so the thumb
+    // still visibly moves to what was tapped.
+    return reduceMotion
+      ? withTiming(target, { duration: theme.duration.fast })
+      : withSpring(target, theme.spring.press);
   });
 
   const thumbStyle = useAnimatedStyle(() => ({

@@ -19,6 +19,8 @@ export type CategoryTileProps = {
   color?: string;
   /** xs 28 · sm 36 · md 44 · lg 52, or an exact box in dp. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | number;
+  /** A disc instead of a rounded square, for tiles inside pill-shaped chips. */
+  round?: boolean;
   style?: ViewStyle;
 };
 
@@ -46,6 +48,7 @@ export const CategoryTile = memo(function CategoryTile({
   hue,
   color,
   size = 'md',
+  round = false,
   style,
 }: CategoryTileProps) {
   const theme = useTheme();
@@ -63,7 +66,7 @@ export const CategoryTile = memo(function CategoryTile({
         {
           width: box,
           height: box,
-          borderRadius: Math.round(box * CORNER),
+          borderRadius: round ? box / 2 : Math.round(box * CORNER),
           backgroundColor: tile.fill,
         },
         style,

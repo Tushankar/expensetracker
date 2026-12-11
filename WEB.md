@@ -139,8 +139,11 @@ the `localStorage` fallback for the session tokens, and the SVG web resolver in
   from the moment the home-screen icon is tapped. The HTML splash takes over at
   the same position, holds the mark for at least 700ms from the tap, then plays
   out (mark dips and lifts away, the app scales in beneath it). A hairline loading
-  bar appears only if a launch takes more than about a second. The splash follows
-  the in-app Appearance setting, not only the system one.
+  bar appears only if a launch takes more than about a second. The launch is
+  always dark (as in the native app), whatever the phone's or the app's theme, so
+  it looks identical every time. The app's own theme is revealed as it fades.
+  Launch images have no light/dark condition on purpose: iOS does not reliably
+  honour one, and when no image matches it shows a blank screen.
   After changing the splash, regenerate the launch images with
   `npx -y -p playwright@1.63.0 node scripts/startup-images.mjs`. iOS reads them
   when Paisa is added to the Home Screen, so remove and re-add the icon to see
@@ -152,7 +155,12 @@ the `localStorage` fallback for the session tokens, and the SVG web resolver in
 - **Content.** `Rise` blocks stagger in on the web with CSS (`[data-paisa-rise]`),
   once, after the launch splash has cleared. `webMotion()` in
   `src/components/ui/webMotion.ts` tags any view for these entrances.
-- **Reduce Motion** in iOS or Android settings turns all of it off.
+- **Reduce Motion** in iOS or Android settings removes sliding, zooming and the
+  error shake, but keeps fades and press feedback, as iOS itself does.
+- **Resuming isn't launching.** Opening Paisa again from the app switcher (or
+  shortly after leaving it) resumes where you were, with no splash, like any
+  app. A deploy reaches an open app only after it is closed from the app switcher
+  and opened again.
 
 ## Deploying to app.tushankar.online
 

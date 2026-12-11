@@ -13,6 +13,7 @@ import { QueryState } from '@/components/data/QueryState';
 import { relativeDay } from '@/components/dashboard';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   Badge,
   Button,
   Card,
@@ -170,6 +171,7 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
+                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -192,6 +194,7 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
+                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -214,6 +217,7 @@ export function RecurringScreen() {
                     rule.categoryId ? (categories.get(rule.categoryId)?.name ?? null) : null
                   }
                   categoryIcon={rule.categoryId ? categories.get(rule.categoryId)?.icon : undefined}
+                  categoryColor={rule.categoryId ? categories.get(rule.categoryId)?.color : undefined}
                   accountName={accounts.get(rule.accountId)?.name}
                   now={now}
                   onPress={open}
@@ -262,6 +266,7 @@ type ItemProps = {
   rule: RecurringRule;
   categoryName: string | null;
   categoryIcon?: string;
+  categoryColor?: string;
   accountName?: string;
   now: Date;
   onPress: (rule: RecurringRule) => void;
@@ -273,6 +278,7 @@ function RecurringItem({
   rule,
   categoryName,
   categoryIcon,
+  categoryColor,
   accountName,
   now,
   onPress,
@@ -317,10 +323,11 @@ function RecurringItem({
           minHeight: 56,
         }}
       >
-        <IconTile
-          name={isTransfer ? 'repeat' : toIconName(categoryIcon)}
-          size="sm"
-        />
+        {isTransfer ? (
+          <IconTile name="repeat" size="sm" />
+        ) : (
+          <CategoryTile icon={toIconName(categoryIcon)} hue={categoryColor} size="sm" />
+        )}
 
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

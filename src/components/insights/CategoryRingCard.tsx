@@ -4,7 +4,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import type { MetricChange } from '@/api/types';
 import { DonutChart } from '@/components/charts';
 import { AmountDisplay, Card, EmptyState, Icon, Text } from '@/components/ui';
-import { layout, rampOf, useTheme, withAlpha } from '@/theme';
+import { distinctSliceColors, layout, useTheme, withAlpha } from '@/theme';
 import type { CategorySlice, Paise } from '@/types/models';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -23,7 +23,7 @@ export type CategoryRingCardProps = {
 
 const RING = 152;
 const RING_COMPACT = 132;
-const THICKNESS = 14;
+const THICKNESS = 22;
 /** Inner width at which the ring and the legend sit side by side. */
 const SIDE_BY_SIDE_MIN = 300;
 /**
@@ -65,10 +65,13 @@ export function CategoryRingCard({
   const up = direction === 'up';
   const deltaColor = up ? theme.colors.negative : theme.colors.positive;
 
-  // One accent, ranked: the biggest category in full Paisa green, each smaller
-  // one a step back, matching the ring on Home.
-  const ramp = rampOf(theme.colors.brand, theme.colors.background, breakdown.length);
-  const slices = breakdown.map((slice, index) => ({ ...slice, color: ramp[index] ?? slice.color }));
+  // Each slice in its category's own colour, matching the ring on Home and the
+  // category tiles everywhere else. Repeats of one group's colour are stepped apart.
+  const sliceColors = distinctSliceColors(breakdown.map((slice) => slice.color));
+  const slices = breakdown.map((slice, index) => ({
+    ...slice,
+    color: sliceColors[index] ?? slice.color,
+  }));
   // Tapping a slice puts that category in the hole; tapping it again, or the
   // hole itself, goes back to the total.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -229,7 +232,7 @@ function LegendRow({
         opacity: dimmed ? 0.45 : 1,
       }}
     >
-      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: slice.color }} />
+      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: slice.color }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="labelSm" numberOfLines={1}>
           {slice.label}

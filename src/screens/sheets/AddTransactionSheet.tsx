@@ -28,6 +28,7 @@ import {
 import { PAYMENT_METHOD_LABEL, isPaymentMethod } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   AmountDisplay,
   Badge,
   BottomSheet,
@@ -50,7 +51,7 @@ import {
 import { ProposalPreview, QuickEntryPanel, ReceiptPanel } from '@/components/entry';
 import { AccountPicker, CategoryPicker, DatePicker, MethodPicker } from '@/screens/sheets/pickers';
 import { useUiStore, type EntrySheetState } from '@/store/uiStore';
-import { categoryColor, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 import {
   RUPEE,
   applyAmountKey,
@@ -1176,7 +1177,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
               <ChoiceChip
                 key={entry.id}
                 label={entry.name}
-                dotColor={categoryColor(entry.color, theme.mode)}
+                tile={{ icon: toIconName(entry.icon), hue: entry.color }}
                 selected={entry.id === categoryId}
                 size={compact ? 'sm' : 'md'}
                 onPress={() => {
@@ -1559,7 +1560,7 @@ function CategoryProposal({
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <IconTile name={toIconName(category.icon)} size="sm" />
+        <CategoryTile icon={toIconName(category.icon)} hue={category.color} size="sm" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="labelSm" numberOfLines={1}>
             {category.name}

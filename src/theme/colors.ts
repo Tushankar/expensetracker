@@ -301,6 +301,28 @@ export function categoryGradientEnd(color: string): string {
   return fromHsl((h + 348) % 360, s, Math.max(0, l - 0.08));
 }
 
+/**
+ * Category colours for a chart's slices, kept apart.
+ *
+ * Hues belong to category *groups*, so Lunch and Dinner are both Food yellow. Two
+ * neighbouring slices of one colour read as one slice. Each repeat of a colour
+ * steps a little round the wheel and a little deeper, so it stays in its
+ * family (still clearly "food") but has its own edge.
+ */
+export function distinctSliceColors(colors: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return colors.map((color) => {
+    const key = color.trim().toUpperCase();
+    const repeat = seen.get(key) ?? 0;
+    seen.set(key, repeat + 1);
+    if (repeat === 0) return color;
+    const hsl = toHsl(color);
+    if (!hsl) return color;
+    const [h, sat, l] = hsl;
+    return fromHsl((h + 360 - 9 * repeat) % 360, sat, Math.max(0.18, l - 0.09 * repeat));
+  });
+}
+
 /** Resolve a quick-action tile's fill and the mark that sits on it. */
 export function actionStyle(hue: ActionHue): { fill: string; glyph: 'dark' | 'light' } {
   return actionHues[hue] ?? { fill: categoryHues.other, glyph: 'light' };

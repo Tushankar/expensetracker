@@ -4,13 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import type { Category } from '@/api/types';
 import {
+  CategoryTile,
   Badge,
   Button,
   Card,
   Divider,
   GlassFill,
   Icon,
-  IconTile,
   Text,
  
   withAlpha,
@@ -232,7 +232,7 @@ export function BudgetStarterView({
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <IconTile name={preset.icon} size="sm" />
+                    <CategoryTile icon={preset.icon} hue={preset.icon} size="sm" />
 
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                       <Text variant="label" numberOfLines={1}>

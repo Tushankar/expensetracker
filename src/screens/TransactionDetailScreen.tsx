@@ -20,6 +20,7 @@ import { QueryState } from '@/components/data/QueryState';
 import { ReceiptCard } from '@/components/entry';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   Badge,
   Button,
   Card,
@@ -265,8 +266,9 @@ export function TransactionDetailScreen() {
                       label="Category"
                       value={`${category.group}, ${category.name}`}
                       leading={
-                        <IconTile
-                          name={toIconName(category.icon)}
+                        <CategoryTile
+                          icon={toIconName(category.icon)}
+                          hue={category.color}
                           size="sm"
                         />
                       }

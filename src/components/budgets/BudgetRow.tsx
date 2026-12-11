@@ -9,7 +9,7 @@ import Animated, {
 
 import type { BudgetProgress, BudgetState } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
-import { GlassFill, Gloss, Icon, IconTile, Text } from '@/components/ui';
+import { CategoryTile, GlassFill, Gloss, Icon, IconTile, Text } from '@/components/ui';
 import { useTheme, type Theme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -78,10 +78,15 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
     <View style={{ gap: theme.spacing.sm, paddingVertical: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
         {compact ? null : (
-          <IconTile
-            name={toIconName(budget.categoryIcon ?? 'gauge')}
-            size="sm"
-          />
+          budget.scope === 'category' ? (
+            <CategoryTile
+              icon={toIconName(budget.categoryIcon)}
+              hue={budget.categoryColor}
+              size="sm"
+            />
+          ) : (
+            <IconTile name="gauge" size="sm" />
+          )
         )}
 
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

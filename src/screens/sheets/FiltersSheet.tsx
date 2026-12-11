@@ -5,6 +5,7 @@ import { useAccounts, useCategories, type PaymentMethod } from '@/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   BottomSheet,
   Button,
   Divider,
@@ -225,8 +226,9 @@ export function FiltersSheet({ visible, value, onClose, onApply }: FiltersSheetP
             sublabel={selectedCategory.group}
             selected
             leading={
-              <IconTile
-                name={toIconName(selectedCategory.icon)}
+              <CategoryTile
+                icon={toIconName(selectedCategory.icon)}
+                hue={selectedCategory.color}
                 size="sm"
               />
             }
@@ -376,10 +378,7 @@ function CategoryQuickList({
             sublabel={category.group}
             selected={false}
             leading={
-              <IconTile
-                name={toIconName(category.icon)}
-                size="sm"
-              />
+              <CategoryTile icon={toIconName(category.icon)} hue={category.color} size="sm" />
             }
             onPress={() => onSelect(category.id)}
           />

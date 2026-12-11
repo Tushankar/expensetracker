@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 import { PAYMENT_METHOD_LABEL, type Account, type Category, type Transaction } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   Icon,
   IconTile,
   MerchantAvatar,
@@ -90,6 +91,7 @@ export const TransactionRow = memo(function TransactionRow({
   // A transaction with no merchant falls back to its category, which is what the
   // fast entry path produces and is still a perfectly readable row.
   const title = transaction.merchant || (isTransfer ? 'Transfer' : (category?.name ?? 'Transaction'));
+  const brandDomain = transaction.merchant ? merchantDomain(transaction.merchant) : undefined;
 
   const amount = isTransfer
     ? formatINR(transaction.amount)
@@ -126,13 +128,21 @@ export const TransactionRow = memo(function TransactionRow({
         paddingVertical: theme.spacing.md,
       }}
     >
-      {detailed && !isTransfer ? (
-        <MerchantAvatar name={title} domain={merchantDomain(title)} size={40} />
-      ) : (
+      {/* A real brand mark when the merchant has one; otherwise the category's
+          own colour tile, which is also its slice of every chart. */}
+      {isTransfer ? (
         <IconTile
-          name={isTransfer ? 'repeat' : toIconName(category?.icon)}
+          name="repeat"
           size={detailed ? 'sm' : 'md'}
           style={detailed ? { width: 40, height: 40 } : undefined}
+        />
+      ) : detailed && brandDomain ? (
+        <MerchantAvatar name={title} domain={brandDomain} size={40} />
+      ) : (
+        <CategoryTile
+          icon={toIconName(category?.icon)}
+          hue={category?.color ?? 'other'}
+          size={detailed ? 40 : 'md'}
         />
       )}
 
@@ -145,7 +155,9 @@ export const TransactionRow = memo(function TransactionRow({
           // to be a chip floating beside the amount, which cost the name column
           // its width and broke the ledger's left edge.
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: accent }} />
+            {brandDomain ? (
+              <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: accent }} />
+            ) : null}
             <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
               {category.name}
               <Text variant="caption" tone="tertiary">{`, ${meta}`}</Text>

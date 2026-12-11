@@ -52,7 +52,12 @@ export function Collapse({ open, children, style, testID }: CollapseProps) {
   useEffect(() => {
     progress.value = withTiming(
       open ? 1 : 0,
-      { duration: reduceMotion ? 0 : open ? OPEN_MS : CLOSE_MS, easing: theme.easing.standard },
+      // Reduce Motion keeps a quicker version: a field appearing is a change of
+      // layout, and snapping it in is the jump this component exists to avoid.
+      {
+        duration: (open ? OPEN_MS : CLOSE_MS) * (reduceMotion ? 0.6 : 1),
+        easing: theme.easing.standard,
+      },
       (finished) => {
         if (finished && !open) runOnJS(setMounted)(false);
       },

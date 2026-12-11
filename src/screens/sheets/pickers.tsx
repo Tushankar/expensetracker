@@ -5,6 +5,7 @@ import type { Account, Category, PaymentMethod } from '@/api/types';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from '@/api/types';
 import { toIconName } from '@/components/icons/registry';
 import {
+  CategoryTile,
   Calendar,
   Divider,
   EmptyState,
@@ -149,10 +150,7 @@ export function CategoryPicker({ categories, selectedId, onSelect }: CategoryPic
                 label={category.name}
                 selected={category.id === selectedId}
                 leading={
-                  <IconTile
-                    name={toIconName(category.icon)}
-                    size="sm"
-                  />
+                  <CategoryTile icon={toIconName(category.icon)} hue={category.color} size="sm" />
                 }
                 onPress={() => onSelect(category)}
               />

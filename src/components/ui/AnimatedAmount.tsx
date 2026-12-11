@@ -61,7 +61,9 @@ export function AnimatedAmount({
   const reduceMotion = useReducedMotion();
 
   const animated = useSharedValue(value);
-  const webValue = useWebCount(value, reduceMotion || Platform.OS !== 'web');
+  // A changing number is not movement, so the web count runs under Reduce
+  // Motion too; it is the confirmation that an entry landed.
+  const webValue = useWebCount(value, Platform.OS !== 'web');
 
   useEffect(() => {
     animated.value = reduceMotion
