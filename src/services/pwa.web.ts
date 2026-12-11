@@ -25,12 +25,59 @@ export function registerServiceWorker(): void {
   else window.addEventListener('load', register, { once: true });
 }
 
+/**
+ * How long the mark stays up, counted from the tap that launched the app.
+ *
+ * A warm launch can be ready in ~200ms, and a logo that flashes for one frame
+ * reads as a glitch rather than a launch. Past this point the splash leaves as
+ * soon as the app can draw; it never adds a wait to a slow start.
+ */
+const SPLASH_MIN_VISIBLE_MS = 700;
+/** Matches the longest animation under `#paisa-splash.is-leaving` in index.html. */
+const SPLASH_EXIT_MS = 520;
+/** When the app beneath is fully revealed, as a `performance.now()` time. */
+let revealAt: number | null = null;
+let splashState: 'up' | 'leaving' | 'gone' = 'up';
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+
 export function hideWebSplash(): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || splashState !== 'up') return;
   const splash = document.getElementById('paisa-splash');
-  if (!splash) return;
-  splash.classList.add('is-hidden');
-  window.setTimeout(() => splash.remove(), 250);
+  if (!splash) {
+    splashState = 'gone';
+    return;
+  }
+  splashState = 'leaving';
+
+  const hold = Math.max(0, SPLASH_MIN_VISIBLE_MS - now());
+  revealAt = now() + hold + SPLASH_EXIT_MS * 0.55;
+
+  window.setTimeout(() => {
+    const root = document.getElementById('root');
+    splash.classList.add('is-leaving');
+    root?.classList.add('paisa-launch');
+    window.setTimeout(() => {
+      splash.remove();
+      root?.classList.remove('paisa-launch');
+      splashState = 'gone';
+    }, SPLASH_EXIT_MS + 80);
+  }, hold);
+}
+
+/**
+ * Milliseconds until the launch splash has cleared enough to see the app, so a
+ * first screen's entrance plays where it can be watched instead of behind the
+ * splash. Zero once the app has been on screen.
+ */
+export function launchRevealDelay(): number {
+  if (splashState === 'gone') return 0;
+  if (revealAt === null) {
+    // Asked during the very first render, before the splash has been told to
+    // go: estimate from the minimum hold.
+    return Math.max(0, SPLASH_MIN_VISIBLE_MS - now()) + SPLASH_EXIT_MS * 0.55;
+  }
+  return Math.max(0, revealAt - now());
 }
 
 export function setBrowserThemeColor(color: string): void {

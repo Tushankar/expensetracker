@@ -60,4 +60,6 @@ export { Toast, type ToastProps, type ToastTone } from './Toast';
 export { usePressAnimation } from './usePressAnimation';
 export { useEntrance } from './useEntrance';
 export { Rise, type RiseProps } from './Rise';
+export { webMotion, type WebMotion } from './webMotion';
+export { Collapse, type CollapseProps } from './Collapse';
 export { decorativeSvgProps, svgIconA11yProps, svgRotateProps } from './svgA11y';

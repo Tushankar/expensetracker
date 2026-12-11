@@ -1,5 +1,9 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { webMotion } from '@/components/ui/webMotion';
 
 import { AccountFormScreen } from '@/screens/AccountFormScreen';
 import { AccountsScreen } from '@/screens/AccountsScreen';
@@ -27,6 +31,38 @@ import type { MainTabParamList, RootStackParamList } from './types';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const isWeb = Platform.OS === 'web';
+
+/**
+ * The web build's screen transitions.
+ *
+ * The native stack animates on iOS and Android, but in a browser it only swaps
+ * one screen for the next. Each screen's content is wrapped in a view tagged
+ * for the CSS entrance in `web.css`; the navigators hide inactive screens with
+ * display:none and the browser replays the animation whenever one is shown
+ * again, so pushing, going back and signing in all animate. Native gets no
+ * wrapper at all.
+ */
+function webStackLayout({ children }: { children: ReactNode }) {
+  return (
+    <View style={layoutStyles.fill} {...webMotion('screen')}>
+      {children}
+    </View>
+  );
+}
+
+function webTabLayout({ children }: { children: ReactNode }) {
+  return (
+    <View style={layoutStyles.fill} {...webMotion('tab')}>
+      {children}
+    </View>
+  );
+}
+
+const layoutStyles = StyleSheet.create({
+  fill: { flex: 1 },
+});
+
 /**
  * Four destinations, chosen by how often they are opened rather than by how much
  * work went into them.
@@ -46,8 +82,10 @@ function MainTabs() {
         headerShown: false,
         // A short crossfade between tabs. The two screens share the same ambient
         // field, so only the content changes — the page never appears to jump.
-        animation: 'fade',
+        // The web build does its own, in CSS (see `webTabLayout`).
+        animation: isWeb ? 'none' : 'fade',
       }}
+      screenLayout={isWeb ? webTabLayout : undefined}
       tabBar={(props) => <TabBar {...props} onAddPress={() => openAddSheet('expense')} />}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
@@ -76,6 +114,7 @@ export function RootNavigator() {
 
   return (
     <Stack.Navigator
+      screenLayout={isWeb ? webStackLayout : undefined}
       screenOptions={{
         headerShown: false,
         // Both transparent so the ambient field reads continuously from the status

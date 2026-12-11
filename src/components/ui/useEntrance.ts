@@ -11,9 +11,16 @@ import {
 /** How far a block rises as it settles, in dp. Enough to register, no more. */
 const RISE = 14;
 const DURATION = 440;
+/** The web entrance's length, as set on `[data-paisa-rise]` in `web.css`. */
+export const ENTRANCE_DURATION = 460;
 /** Stagger between neighbouring blocks, capped so a long screen never waits. */
 const STAGGER = 55;
 const MAX_STEPS = 6;
+
+/** Stagger delay for the block at `order`, in ms. Shared with the web entrance. */
+export function entranceDelay(order: number): number {
+  return Math.min(Math.max(order, 0), MAX_STEPS) * STAGGER;
+}
 
 // Created once at module scope: easing functions are worklets, and building one
 // per mount would hand the UI thread a new closure every time a card appears.
@@ -38,7 +45,8 @@ type Entrance = () => LayoutAnimation;
  *
  * Returns `undefined` under Reduce Motion, which Reanimated reads as "no
  * entrance at all" — and on the web, where Reanimated only runs its predefined
- * entrances and warns about a custom one instead of playing it.
+ * entrances and warns about a custom one instead of playing it. `Rise` covers
+ * the web with a CSS entrance instead.
  */
 export function useEntrance(order = 0): Entrance | undefined {
   const reduceMotion = useReducedMotion();
@@ -46,7 +54,7 @@ export function useEntrance(order = 0): Entrance | undefined {
   return useMemo(() => {
     if (reduceMotion || Platform.OS === 'web') return undefined;
 
-    const delay = Math.min(Math.max(order, 0), MAX_STEPS) * STAGGER;
+    const delay = entranceDelay(order);
 
     const entrance: Entrance = () => {
       'worklet';

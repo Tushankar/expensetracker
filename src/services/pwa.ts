@@ -33,8 +33,13 @@ export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
 /** Registers `/sw.js` (offline page, cached build files). Web production only. */
 export function registerServiceWorker(): void {}
 
-/** Fades out the HTML splash in `public/index.html` once the app can draw. */
+/** Plays out the HTML splash in `public/index.html` once the app can draw. */
 export function hideWebSplash(): void {}
+
+/** Milliseconds until the web launch splash has cleared. Always 0 on native. */
+export function launchRevealDelay(): number {
+  return 0;
+}
 
 /** Keeps the browser / standalone-window chrome the same colour as the app. */
 export function setBrowserThemeColor(_color: string): void {}
