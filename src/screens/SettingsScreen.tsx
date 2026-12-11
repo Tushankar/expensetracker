@@ -508,6 +508,14 @@ export function SettingsScreen() {
           <Card padding={0} radius="xl">
             <View style={{ paddingHorizontal: theme.spacing.lg }}>
               <ListRow
+                title="Welcome tour"
+                subtitle="The three-screen intro to Paisa"
+                leading={<IconTile name="sparkle" />}
+                showChevron
+                onPress={() => navigation.navigate('Onboarding', { replay: true })}
+              />
+              <Divider inset={DIVIDER_INSET} />
+              <ListRow
                 title="Sign out"
                 subtitle="Ends this session on this device"
                 leading={<IconTile name="arrowRight" />}

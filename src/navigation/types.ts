@@ -27,6 +27,12 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   /** The signed-out half of the app. Mounted instead of `Tabs`, never beside it. */
   Auth: undefined;
+  /**
+   * The three-screen intro. Signed out, it comes before `Auth` until it has been
+   * seen once. Signed in, Settings opens it again with `replay`, and finishing
+   * goes back instead.
+   */
+  Onboarding: { replay?: boolean } | undefined;
   Tabs: NavigatorScreenParams<MainTabParamList>;
   TransactionDetail: { id: string };
   /** No id means "create". */

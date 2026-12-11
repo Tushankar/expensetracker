@@ -25,6 +25,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
     initialRouteName: 'Tabs',
     screens: {
       Auth: 'signin',
+      Onboarding: 'welcome',
       Tabs: {
         screens: {
           Home: '',

@@ -14,6 +14,7 @@ import { AiChatScreen } from '@/screens/AiChatScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { InsightsScreen } from '@/screens/InsightsScreen';
 import { NotificationsScreen } from '@/screens/NotificationsScreen';
+import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { PeopleScreen } from '@/screens/PeopleScreen';
 import { PersonDetailScreen } from '@/screens/PersonDetailScreen';
 import { RecurringFormScreen } from '@/screens/RecurringFormScreen';
@@ -22,6 +23,7 @@ import { SettingsScreen } from '@/screens/SettingsScreen';
 import { TransactionDetailScreen } from '@/screens/TransactionDetailScreen';
 import { TransactionsScreen } from '@/screens/TransactionsScreen';
 import { useAuthStore } from '@/store/authStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
 
@@ -146,6 +148,7 @@ function MainTabs() {
 export function RootNavigator() {
   const theme = useTheme();
   const status = useAuthStore((state) => state.status);
+  const introSeen = useOnboardingStore((state) => state.seen);
 
   return (
     <Stack.Navigator
@@ -224,9 +227,15 @@ export function RootNavigator() {
             component={PersonDetailScreen}
             options={{ headerShown: false }}
           />
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         </Stack.Group>
       ) : (
-        <Stack.Screen name="Auth" component={AuthScreen} />
+        // First launch: the intro, then sign-in. Finishing it marks it seen,
+        // which drops it from this group and leaves sign-in in its place.
+        <Stack.Group>
+          {introSeen ? null : <Stack.Screen name="Onboarding" component={OnboardingScreen} />}
+          <Stack.Screen name="Auth" component={AuthScreen} />
+        </Stack.Group>
       )}
     </Stack.Navigator>
   );
