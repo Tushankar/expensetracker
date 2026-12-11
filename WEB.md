@@ -4,8 +4,10 @@ The same codebase that builds the Android and iOS apps also builds a web app. On
 iPhone it can be added to the home screen and opens full-screen like an app, with no
 Expo Go, App Store or Apple Developer account needed.
 
-Paisa on the web is for phones. A desktop or laptop browser gets a landing page with
-a QR code instead of the app.
+Paisa on the web is an app, not a website. It only runs once it has been added to the
+home screen. A desktop or laptop browser gets a landing page with a QR code. A phone
+or tablet browser tab gets a full-screen install screen. Sign-in and everything after
+it appear only in the installed app.
 
 | | |
 |---|---|
@@ -18,28 +20,28 @@ a QR code instead of the app.
 
 | Visitor | Gets |
 |---|---|
-| Desktop or laptop browser (Chrome, Edge, Safari, Firefox), any window size | The QR landing page only, on every URL. Never the app. |
-| iPhone or iPad in Safari | The app. A guide "Add Paisa to your Home Screen" opens once, about 2 seconds after the first visit, with the three Safari steps. iOS has no install button a website can trigger, so the guide says what to tap and does not pretend otherwise. |
-| iPhone in Chrome, Firefox, or another in-app browser | The app. The guide says to open the address in Safari first. |
-| Android phone or tablet in Chrome, Edge, or Samsung Internet | The app. When the browser offers installation, the guide has an **Install Paisa** button that opens the browser's real install dialog. Otherwise it shows the menu steps. After a successful install it says so and does not come back. |
-| Installed app (launched from the home screen) | The app, with no install guide and no install row in Settings. |
+| Desktop or laptop browser (Chrome, Edge, Safari, Firefox), any window size | The QR landing page, on every URL. Never the app. |
+| iPhone or iPad in Safari | The install screen: tap Share (under ••• on iOS 26) → Add to Home Screen → Add, with "leave Open as Web App on". |
+| iPhone in Chrome (iOS 16.4 or later) | The install screen with Chrome's own steps: Share icon at the right of the address bar → Add to Home Screen → Add. |
+| iPhone in Edge, Firefox or another browser (iOS 16.4 or later) | The same steps for that browser, plus a **Copy link** button and "or open it in Safari" in case the browser hides the option. |
+| iPhone in an in-app browser (Instagram, Facebook, LinkedIn, X, Snapchat, TikTok, Google app…) or a non-Safari browser on iOS 16.3 or older | A notice that this browser can't add Paisa, a **Copy link** button, and the steps to open it in Safari. |
+| Android phone or tablet | The install screen. When the browser offers installation there is an **Install Paisa** button that opens the browser's real install dialog; otherwise the ⋮ menu steps. After installing it says "Paisa is installed, open it from your home screen". |
+| Installed app (launched from the home screen) | The app: sign-in, then everything else. |
 | The Android and iOS native apps | Unchanged. None of this code is in their bundles. |
 
-Closing the guide ("Got it", ✕, or a swipe down) counts as dismissing it, and it stays
-closed. **Settings → App → Add to Home Screen** (or **Install Paisa** on Android) opens
-it again. That row only appears in a phone browser tab.
-
-How a device is classified (`detectWebSurface` in `src/services/pwa.web.ts`), in order:
+How a visitor is classified (`detectWebSurface` in `src/services/pwa.web.ts`), in order:
 
 1. Running as an installed app (`display-mode: standalone`, or `navigator.standalone` on iOS) → app.
-2. iOS or Android. iPadOS reports itself as a Mac, so "Mac with touch points" counts as iOS → app.
-3. Client hints say mobile (`navigator.userAgentData.mobile`) → app.
-4. A mobile user agent together with a touch screen or a handheld-sized screen → app.
-5. A finger-first pointer (`pointer: coarse` and `hover: none`) on a screen no wider
-   than 1024px on its short side, which covers tablets with unusual user agents → app.
-6. Anything else → the desktop page.
+2. Not a phone or tablet (`isHandheld`: iOS, iPadOS reporting as a Mac with touch,
+   Android, client hints saying mobile, a mobile user agent with touch or a small
+   screen, or a finger-first pointer on a screen up to 1024px on its short side) → the
+   desktop page.
+3. A phone or tablet → the install screen.
 
 The window size alone never decides, so a narrow desktop window still gets the QR page.
+
+For development, `?view=desktop`, `?view=install` or `?view=app` forces one of the three
+(only in a dev build; production ignores it).
 
 The QR code is generated in the page from the app's URL (`src/config/web.ts`). It is
 `https://app.tushankar.online` unless `EXPO_PUBLIC_WEB_URL` is set when building,
@@ -117,12 +119,13 @@ behave as before.
 | `src/services/exportFile.web.ts` | CSV export: iOS share sheet (Save to Files, Mail…) via the Web Share API, or a normal download on desktop. |
 | `src/utils/useWebKeyboardInset.ts` | Lifts the bottom sheet and the assistant's composer above the iPhone keyboard (Safari does not resize the page for it). Returns 0 on native. |
 | `src/components/ui/BottomSheet.tsx` | Keyboard lift, plus the sheet keeps the 560px content-column width on wide desktop screens. |
-| `src/components/pwa/WebGate.web.tsx` (`WebGate.tsx` on native) | Chooses between the desktop page and the app plus install guide, once per page load. On native it only renders the app. |
-| `src/components/pwa/DesktopLanding.tsx`, `QrCode.tsx` | The desktop QR page. The QR is drawn as SVG from `qrcode-generator` (MIT, no dependencies), with error correction level H so the centred Paisa mark does not affect scanning. |
-| `src/components/pwa/InstallGuide.tsx`, `src/store/installStore.ts` | The iPhone and Android install guide, with its own illustrations, plus whether it was dismissed or the app installed (kept in `localStorage`). |
-| `src/services/pwa.web.ts` | Also does device detection, catches Chrome's `beforeinstallprompt` and `appinstalled` events, and triggers the install dialog. |
+| `src/components/pwa/WebGate.web.tsx` (`WebGate.tsx` on native) | Chooses between the desktop page, the install screen and the app, once per page load. On native it only renders the app. |
+| `src/components/pwa/DesktopLanding.tsx`, `QrCode.tsx` | The desktop QR page (green and white split layout, scrolls in short windows). The QR is drawn as SVG from `qrcode-generator` (MIT, no dependencies), with error correction level H so the centred Paisa mark does not affect scanning. |
+| `src/components/pwa/InstallScreen.tsx`, `src/store/installStore.ts` | The full-screen install screen with per-browser steps, illustrations and the Copy link fallback, plus whether Android reported the app installed (kept in `localStorage`). |
+| `src/services/pwa.web.ts` | Also does device and iOS browser detection (Safari, Chrome, Edge, Firefox, in-app browsers, iOS version), catches Chrome's `beforeinstallprompt` and `appinstalled` events, and triggers the install dialog. |
 | `src/config/web.ts` | The web app's URL, used for the QR code and deep links. |
-| `src/screens/SettingsScreen.tsx` | "Add to Home Screen" / "Install Paisa" row that reopens the guide, shown only in a phone browser tab. |
+| `src/config/credits.ts` | "Designed & developed by" name and email, shown on the sign-in screen, the install screen and the desktop page. |
+| `src/screens/AuthScreen.tsx`, `AiChatScreen.tsx` | The keyboard no longer covers the fields: `KeyboardAvoidingView` uses padding on Android too (edge-to-edge Android does not resize the window), and on the web the focused field is scrolled above the keyboard. |
 
 Already in place before this work and reused as-is: react-native-web, the 560px
 centred content column (`Screen`, tab bar), web focus and hover styles (`src/web.css`),
@@ -194,18 +197,16 @@ against production.
 
 ## Installing on the iPhone
 
-The app explains this by itself on the first visit (see "Who sees what"). Manually:
+The install screen explains this by itself (see "Who sees what"). Manually:
 
-1. Open `https://app.tushankar.online` in **Safari** (other browsers on iOS 16.3 and
-   older cannot install web apps). On a computer, scan the QR code on the landing page
-   with the iPhone camera.
-2. Tap **Share** → **Add to Home Screen** → **Add**.
+1. Open `https://app.tushankar.online` in Safari, or in Chrome, Edge or Firefox on
+   iOS 16.4 or later. On a computer, scan the QR code on the landing page with the
+   iPhone camera.
+2. Safari: tap **Share** (under **•••** on iOS 26) → **Add to Home Screen** → **Add**.
+   Chrome: tap **Share** at the right of the address bar → **Add to Home Screen** → **Add**.
 3. Launch Paisa from the home-screen icon. It opens full-screen without Safari's
    address bar.
-4. Sign in once. The session is kept in the installed app's own storage.
-
-Note: iOS keeps a home-screen app's storage separate from Safari's, so signing in
-inside Safari does not sign in the installed app, and vice versa.
+4. Sign in there. The session is kept in the installed app's own storage.
 
 ## Known differences from the native app
 
@@ -235,22 +236,27 @@ database. The production database was not touched.
   shown even on a deep link such as `/activity`, and in a 700px-wide window. The QR
   was read back from a screenshot with a QR decoder and gives exactly
   `https://app.tushankar.online`. No console errors.
-- **iPhone Safari** (WebKit with an iPhone user agent and touch): the app is shown. The
-  guide opens with the three steps and no install button. "Got it" closes it, it stays
-  closed after a reload, and the Settings row reopens it. Chrome on iPhone is told to
-  use Safari.
-- **Android Chrome** (with a simulated `beforeinstallprompt`): the app is shown, with
-  an **Install Paisa** button. The browser's own banner is suppressed, and the button
-  calls the browser's install prompt exactly once. After `appinstalled`, the guide
-  closes, "Paisa installed" is shown, and it does not return after a reload. Without
-  the event, the guide shows the manual menu steps instead.
+- **Phone browser tabs** (WebKit and Chrome with phone user agents and touch): only the
+  install screen is shown, never the sign-in screen, including on deep links.
+  - iPhone Safari gets the Safari steps and the iOS 26 hints.
+  - iPhone Chrome gets the Chrome steps.
+  - Edge and Firefox get their steps plus Copy link.
+  - Instagram's in-app browser gets the "can't add here" notice. Copy link was checked
+    by reading the clipboard back: it holds `https://app.tushankar.online`.
+  - Chrome on iOS 15 is told to use Safari.
+- **Android Chrome** (with a simulated `beforeinstallprompt`): the **Install Paisa**
+  button calls the browser's install prompt exactly once. After `appinstalled` the
+  screen says Paisa is installed, also after a reload. Without the event, the menu
+  steps are shown.
 - **Installed iPhone app and installed Android app** (simulated standalone mode): the
-  app is shown with no guide and no install row in Settings.
-- **iPad** (reported as a Mac with touch) and an **Android tablet**: the app is shown.
+  app is shown, starting at sign-in.
+- **iPad** (reported as a Mac with touch) and an **Android tablet**: the install screen is shown.
+- **Keyboard**: with a simulated iPhone keyboard, the last sign-up field ends above the
+  keyboard.
 - The existing app flows (sign in, add, edit, delete, receipt upload, reload, deep
-  links, sign out) still pass in Chrome and WebKit.
+  links, sign out), run as the installed app, still pass in Chrome and WebKit.
 - The Android and iOS native bundles still build, and none of the landing page, QR
-  library, or install guide code is in them.
+  library, or install screen code is in them.
 - The real `dist/` build, against the real production API: a sign-in with an address
   that does not exist reaches the API (CORS allowed), and the error is shown. A failed
   sign-in only reads, so no data changed.
