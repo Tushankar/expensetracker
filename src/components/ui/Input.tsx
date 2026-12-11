@@ -146,6 +146,11 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
       : theme.type.bodyLg
     : singleLineType;
 
+  // Single-line fields are pills, like the buttons beside them. A field that
+  // grows to several lines keeps large rounded corners instead: a pill that tall
+  // reads as a lozenge, not a box to write in.
+  const fieldRadius = rest.multiline ? 24 : theme.radius.pill;
+
   return (
     <View style={containerStyle}>
       {label ? (
@@ -161,9 +166,9 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
           !hasError && borderStyle,
           {
             minHeight: isAmount ? 64 : 52,
-            paddingHorizontal: theme.spacing.lg,
+            paddingHorizontal: rest.multiline ? theme.spacing.lg : theme.spacing.xl,
             gap: theme.spacing.md,
-            borderRadius: theme.radius.md,
+            borderRadius: fieldRadius,
             borderWidth: theme.layout.hairline,
             opacity: editable ? 1 : 0.6,
             overflow: 'hidden',
@@ -175,7 +180,7 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
             card instead of looking like something you have failed to tap. */}
         <GlassFill
           tone={editable ? 'thin' : 'ultraThin'}
-          radius="md"
+          radius={fieldRadius}
           // The animated border above is this surface's rim; a second one from the
           // material would double the hairline and stop it animating.
           rim={false}
