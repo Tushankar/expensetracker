@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -11,12 +11,15 @@ import {
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme';
 
+import { Collapse } from './Collapse';
 import { GlassFill } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -54,6 +57,9 @@ export type InputProps = Omit<TextInputProps, 'style'> & {
  * The field is a recessed pane of glass, and the rim is the only thing that moves:
  * the material stays exactly as it is from rest to focus, so the eye is drawn to
  * the one edge that changed rather than to the whole box lighting up.
+ *
+ * A new error gives the field a short, small shake, and the helper / error line
+ * opens and closes in place rather than shoving the form down a line at once.
  */
 export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   {
@@ -77,8 +83,27 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
   const [focused, setFocused] = useState(false);
   const [masked, setMasked] = useState(secure);
   const focus = useSharedValue(0);
+  const shake = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   const hasError = Boolean(error);
+
+  // Each new message, not only the first: a second failed attempt should be
+  // felt as clearly as the first one.
+  useEffect(() => {
+    if (!error || reduceMotion) return;
+    shake.value = withSequence(
+      withTiming(-6, { duration: 45 }),
+      withTiming(6, { duration: 70 }),
+      withTiming(-4, { duration: 65 }),
+      withTiming(3, { duration: 60 }),
+      withTiming(0, { duration: 55 }),
+    );
+  }, [error, reduceMotion, shake]);
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shake.value }],
+  }));
   const isAmount = size === 'amount';
 
   const handleFocus = useCallback<FocusHandler>(
@@ -132,6 +157,7 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
       <Animated.View
         style={[
           styles.field,
+          shakeStyle,
           !hasError && borderStyle,
           {
             minHeight: isAmount ? 64 : 52,
@@ -213,7 +239,7 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
         )}
       </Animated.View>
 
-      {describedBy ? (
+      <Collapse open={Boolean(describedBy)}>
         <Text
           variant="caption"
           tone={hasError ? 'negative' : 'tertiary'}
@@ -222,7 +248,7 @@ export const Input = forwardRef<TextInputInstance, InputProps>(function Input(
         >
           {describedBy}
         </Text>
-      ) : null}
+      </Collapse>
     </View>
   );
 });

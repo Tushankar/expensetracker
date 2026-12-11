@@ -6,6 +6,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -55,21 +56,28 @@ export function Toast({ message, detail, tone = 'success', duration = 2600, onDi
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = reduceMotion
-      ? withTiming(1, { duration: theme.duration.fast })
-      : withSpring(1, theme.spring.gentle);
-
-    progress.value = withDelay(
-      duration,
-      withTiming(0, { duration: theme.duration.base }, (finished) => {
-        if (finished) runOnJS(onDismiss)();
-      }),
+    // One sequence. Two separate assignments would cancel each other: the
+    // second replaced the entrance before it ran, so the toast held at zero
+    // opacity for its whole life and was never seen.
+    progress.value = withSequence(
+      reduceMotion
+        ? withTiming(1, { duration: theme.duration.fast })
+        : withSpring(1, theme.spring.gentle),
+      withDelay(
+        duration,
+        withTiming(0, { duration: theme.duration.base }, (finished) => {
+          if (finished) runOnJS(onDismiss)();
+        }),
+      ),
     );
   }, [duration, onDismiss, progress, reduceMotion, theme.duration.base, theme.duration.fast, theme.spring.gentle]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 24 }],
+    opacity: Math.min(1, progress.value * 1.4),
+    transform: [
+      { translateY: (1 - progress.value) * 24 },
+      { scale: 0.96 + progress.value * 0.04 },
+    ],
   }));
 
   const accent =

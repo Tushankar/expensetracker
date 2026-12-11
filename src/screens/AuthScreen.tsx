@@ -15,10 +15,13 @@ import { LogoMark } from '@/components/brand/LogoMark';
 import {
   AmbientField,
   Button,
+  Collapse,
   Icon,
   Input,
+  Rise,
   SegmentedControl,
   Text,
+  webMotion,
   type SegmentOption,
 } from '@/components/ui';
 import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
@@ -144,26 +147,30 @@ export function AuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View
-            entering={FadeIn.duration(theme.duration.slow)}
-            style={{ alignItems: 'center' }}
-          >
+          <Rise order={0} style={{ alignItems: 'center' }}>
             <LogoMark size={56} />
+          </Rise>
 
+          <Rise order={1} style={{ alignItems: 'center' }}>
             <Text variant="displayLg" align="center" style={{ marginTop: theme.spacing.xl }}>
               Paisa
             </Text>
-            <Text
-              variant="body"
-              tone="secondary"
-              align="center"
-              style={{ marginTop: theme.spacing.sm, maxWidth: 340 }}
+            {/* Keyed on the mode, so switching cross-fades the line instead of
+                swapping its words in place. Both lines are one line on a
+                phone, so nothing below moves. */}
+            <Animated.View
+              key={mode}
+              entering={FadeIn.duration(theme.duration.base)}
+              {...webMotion('appear')}
+              style={{ marginTop: theme.spacing.sm, maxWidth: 340, minHeight: 24 }}
             >
-              {mode === 'signIn'
-                ? 'Welcome back. Pick up where you left off.'
-                : 'Track every rupee, from Swiggy to SIPs.'}
-            </Text>
-          </Animated.View>
+              <Text variant="body" tone="secondary" align="center">
+                {mode === 'signIn'
+                  ? 'Welcome back. Pick up where you left off.'
+                  : 'Track every rupee, from Swiggy to SIPs.'}
+              </Text>
+            </Animated.View>
+          </Rise>
 
           {expiredReason ? (
             <View
@@ -185,136 +192,147 @@ export function AuthScreen() {
             </View>
           ) : null}
 
-          <SegmentedControl
-            options={MODES}
-            value={mode}
-            onChange={switchMode}
-            accessibilityLabel="Sign in or create an account"
-            style={{ marginTop: theme.spacing.xxxl }}
-          />
+          <Rise order={2} style={{ marginTop: theme.spacing.xxxl }}>
+            <SegmentedControl
+              options={MODES}
+              value={mode}
+              onChange={switchMode}
+              accessibilityLabel="Sign in or create an account"
+            />
+          </Rise>
 
-          <View style={{ marginTop: theme.spacing.xl, gap: theme.spacing.lg }}>
-            {mode === 'signUp' ? (
+          <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
+            {/* Opens and closes in place, so the fields below slide down to make
+                room rather than jumping a whole row. */}
+            <Collapse open={mode === 'signUp'}>
+              <View style={{ paddingBottom: theme.spacing.lg }}>
+                <Input
+                  label="Name"
+                  placeholder="Aarav Sharma"
+                  value={name}
+                  onChangeText={setName}
+                  error={fieldErrors.name}
+                  autoCapitalize="words"
+                  autoComplete="name"
+                  textContentType="name"
+                  returnKeyType="next"
+                  onSubmitEditing={() => emailRef.current?.focus()}
+                  editable={!busy}
+                />
+              </View>
+            </Collapse>
+
+            <View style={{ gap: theme.spacing.lg }}>
               <Input
-                label="Name"
-                placeholder="Aarav Sharma"
-                value={name}
-                onChangeText={setName}
-                error={fieldErrors.name}
-                autoCapitalize="words"
-                autoComplete="name"
-                textContentType="name"
+                ref={emailRef}
+                label="Email"
+                placeholder="you@example.com"
+                value={email}
+                onChangeText={setEmail}
+                error={fieldErrors.email}
+                leftIcon="user"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
                 returnKeyType="next"
-                onSubmitEditing={() => emailRef.current?.focus()}
+                onSubmitEditing={() => passwordRef.current?.focus()}
                 editable={!busy}
               />
-            ) : null}
 
-            <Input
-              ref={emailRef}
-              label="Email"
-              placeholder="you@example.com"
-              value={email}
-              onChangeText={setEmail}
-              error={fieldErrors.email}
-              leftIcon="user"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              editable={!busy}
-            />
-
-            <Input
-              ref={passwordRef}
-              label="Password"
-              placeholder={mode === 'signUp' ? 'At least 8 characters' : 'Your password'}
-              value={password}
-              onChangeText={setPassword}
-              error={fieldErrors.password}
-              helperText={
-                mode === 'signUp' && !fieldErrors.password
-                  ? 'Eight characters or more. Length beats symbols.'
-                  : undefined
-              }
-              leftIcon="lock"
-              secure
-              autoCapitalize="none"
-              autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
-              textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
-              returnKeyType="go"
-              onSubmitEditing={() => void handleSubmit()}
-              editable={!busy}
-            />
-          </View>
-
-          {formError ? (
-            <View
-              accessibilityLiveRegion="assertive"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                marginTop: theme.spacing.lg,
-                padding: theme.spacing.md,
-                borderRadius: theme.radius.md,
-                backgroundColor: theme.colors.negativeSurface,
-              }}
-            >
-              <Icon name="alertCircle" size={17} color={theme.colors.negative} />
-              <Text variant="caption" tone="negative" style={{ flex: 1 }}>
-                {formError}
-              </Text>
+              <Input
+                ref={passwordRef}
+                label="Password"
+                placeholder={mode === 'signUp' ? 'At least 8 characters' : 'Your password'}
+                value={password}
+                onChangeText={setPassword}
+                error={fieldErrors.password}
+                helperText={
+                  mode === 'signUp' && !fieldErrors.password
+                    ? 'Eight characters or more. Length beats symbols.'
+                    : undefined
+                }
+                leftIcon="lock"
+                secure
+                autoCapitalize="none"
+                autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+                returnKeyType="go"
+                onSubmitEditing={() => void handleSubmit()}
+                editable={!busy}
+              />
             </View>
-          ) : null}
+          </Rise>
 
-          <Button
-            label={mode === 'signIn' ? 'Sign in' : 'Create account'}
-            onPress={() => void handleSubmit()}
-            variant="brand"
-            size="lg"
-            fullWidth
-            loading={busy}
-            style={{ marginTop: theme.spacing.xxl }}
-          />
+          <Collapse open={Boolean(formError)}>
+            <View style={{ paddingTop: theme.spacing.lg }}>
+              <View
+                accessibilityLiveRegion="assertive"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.sm,
+                  padding: theme.spacing.md,
+                  borderRadius: theme.radius.md,
+                  backgroundColor: theme.colors.negativeSurface,
+                }}
+              >
+                <Icon name="alertCircle" size={17} color={theme.colors.negative} />
+                <Text variant="caption" tone="negative" style={{ flex: 1 }}>
+                  {formError}
+                </Text>
+              </View>
+            </View>
+          </Collapse>
+
+          <Rise order={4} style={{ marginTop: theme.spacing.xxl }}>
+            <Button
+              label={mode === 'signIn' ? 'Sign in' : 'Create account'}
+              onPress={() => void handleSubmit()}
+              variant="brand"
+              size="lg"
+              fullWidth
+              loading={busy}
+            />
+          </Rise>
 
           <View style={{ flex: 1, minHeight: theme.spacing.xxl }} />
 
-          <Pressable
-            onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}
-            accessibilityRole="button"
-            accessibilityLabel={
-              mode === 'signIn' ? 'Create an account instead' : 'Sign in instead'
-            }
-            hitSlop={12}
-            style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text variant="bodySm" tone="secondary">
-              {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
-              <Text variant="labelSm" tone="brand">
-                {mode === 'signIn' ? 'Create an account' : 'Sign in'}
-              </Text>
-            </Text>
-          </Pressable>
-
-          <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
-            <Text variant="caption" tone="tertiary" align="center">
-              Designed & developed by {DEVELOPER_NAME}
-            </Text>
+          <Rise order={5}>
             <Pressable
-              onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
-              accessibilityRole="link"
-              accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
-              hitSlop={8}
+              onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}
+              accessibilityRole="button"
+              accessibilityLabel={
+                mode === 'signIn' ? 'Create an account instead' : 'Sign in instead'
+              }
+              hitSlop={12}
+              style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}
             >
-              <Text variant="caption" tone="secondary" align="center">
-                {DEVELOPER_EMAIL}
+              <Text variant="bodySm" tone="secondary">
+                {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
+                <Text variant="labelSm" tone="brand">
+                  {mode === 'signIn' ? 'Create an account' : 'Sign in'}
+                </Text>
               </Text>
             </Pressable>
-          </View>
+
+            <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
+              <Text variant="caption" tone="tertiary" align="center">
+                Designed & developed by {DEVELOPER_NAME}
+              </Text>
+              <Pressable
+                onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
+                accessibilityRole="link"
+                accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
+                hitSlop={8}
+              >
+                <Text variant="caption" tone="secondary" align="center">
+                  {DEVELOPER_EMAIL}
+                </Text>
+              </Pressable>
+            </View>
+          </Rise>
         </ScrollView>
       </KeyboardAvoidingView>
     </AmbientField>
