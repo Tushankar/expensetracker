@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { tapFeedback } from '@/utils/haptics';
-import { useTheme, type GlassTone } from '@/theme';
+import { useTheme, withAlpha, type GlassTone } from '@/theme';
 
 import { GlassFill, PressWash } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { useOnAccent } from './onAccent';
 import { usePressAnimation } from './usePressAnimation';
 
 export type IconButtonProps = {
@@ -48,8 +49,11 @@ export function IconButton({
   const material: GlassTone =
     variant === 'surface' ? 'thick' : variant === 'tonal' ? 'thin' : 'ultraThin';
 
-  const glyphColor =
-    color ?? (variant === 'tonal' ? theme.colors.textSecondary : theme.colors.textPrimary);
+  // On the green header every variant becomes a tone-on-tone circle in ink.
+  const onAccent = useOnAccent();
+  const glyphColor = onAccent
+    ? theme.colors.textOnAccent
+    : (color ?? (variant === 'tonal' ? theme.colors.textSecondary : theme.colors.textPrimary));
 
   function handlePress() {
     if (disabled) return;
@@ -84,7 +88,16 @@ export function IconButton({
           },
         ]}
       >
-        <GlassFill tone={material} radius={box / 2} sheen={variant !== 'plain'} />
+        {onAccent ? (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: withAlpha(theme.colors.textOnAccent, 0.16) },
+            ]}
+          />
+        ) : (
+          <GlassFill tone={material} radius={box / 2} sheen={variant !== 'plain'} />
+        )}
         {disabled ? null : <PressWash progress={progress} radius={box / 2} />}
         <Icon name={name} size={GLYPH[size]} color={glyphColor} />
       </Animated.View>

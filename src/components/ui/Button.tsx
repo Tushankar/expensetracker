@@ -8,10 +8,11 @@ import {
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 
 import { tapFeedback } from '@/utils/haptics';
-import { useTheme, type GlassTone, type Theme, type TypeVariant } from '@/theme';
+import { useTheme, withAlpha, type GlassTone, type Theme, type TypeVariant } from '@/theme';
 
 import { GlassFill, Gloss, PressWash } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { useOnAccent } from './onAccent';
 import { Text } from './Text';
 import { usePressAnimation } from './usePressAnimation';
 
@@ -178,7 +179,16 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const spec = sizeSpec(size, theme);
-  const palette = variantSpec(variant, theme);
+  const onAccent = useOnAccent();
+  // A text button on the green header: a tone-on-tone pill with ink text.
+  const palette: VariantSpec =
+    onAccent && variant === 'ghost'
+      ? {
+          background: withAlpha(theme.colors.textOnAccent, 0.16),
+          backgroundPressed: withAlpha(theme.colors.textOnAccent, 0.24),
+          foreground: theme.colors.textOnAccent,
+        }
+      : variantSpec(variant, theme);
 
   // A loading button must not fire again, but it is "busy" rather than "disabled"
   // so screen readers announce the right thing.
