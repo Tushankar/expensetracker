@@ -127,6 +127,8 @@ export type ArrowPillProps = {
   /** When the knob swings in, in ms after mount. */
   knobDelay?: number;
   height?: number;
+  /** The knob's glyph: the arrow, or a check once the step is done. */
+  glyph?: 'arrow' | 'check';
   accessibilityLabel?: string;
 };
 
@@ -141,6 +143,7 @@ export function ArrowPill({
   disabled = false,
   knobDelay = 900,
   height = 64,
+  glyph = 'arrow',
   accessibilityLabel,
 }: ArrowPillProps) {
   const theme = useTheme();
@@ -223,7 +226,7 @@ export function ArrowPill({
           ) : (
             <Svg width={20} height={20} viewBox="0 0 20 20" {...decorativeSvgProps}>
               <Path
-                d="M4 10h11M10.5 5.5 15 10l-4.5 4.5"
+                d={glyph === 'check' ? 'M4.5 10.5 8.5 14.5 15.5 6' : 'M4 10h11M10.5 5.5 15 10l-4.5 4.5'}
                 fill="none"
                 stroke={theme.mode === 'dark' ? theme.colors.brandText : theme.colors.brand}
                 strokeWidth={2}

@@ -133,7 +133,7 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
       ? theme.colors.brandSurface
       : error
         ? theme.colors.negativeSurface
-        : theme.colors.surfaceMuted;
+        : theme.colors.surface;
 
     return (
       <View
@@ -141,7 +141,7 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
         style={[
           styles.cell,
           {
-            borderRadius: theme.radius.md,
+            borderRadius: 16,
             borderColor,
             borderWidth: isActive || error || success ? 1.5 : theme.layout.hairline,
             backgroundColor,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   cell: {
     flex: 1,
-    maxWidth: 54,
+    maxWidth: 58,
     aspectRatio: 0.86,
     alignItems: 'center',
     justifyContent: 'center',
