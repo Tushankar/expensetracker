@@ -3,7 +3,14 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { LOGO_GLYPH } from '@/components/brand/LogoMark';
-import { BrandShape, FadeUp, RevealLine, TurningTile, useTween, type ShapeName } from '@/components/brand/motion';
+import {
+  BrandShape,
+  FadeUp,
+  RevealLine,
+  TurningTile,
+  useTween,
+  type ShapeName,
+} from '@/components/brand/motion';
 import { decorativeSvgProps } from '@/components/ui/svgA11y';
 import { useTheme, withAlpha } from '@/theme';
 
@@ -15,10 +22,17 @@ export type AuthHeaderProps = {
 
 const COPY = {
   signIn: { lines: ['Welcome', 'back.'], sub: 'Pick up where you left off.' },
-  signUp: { lines: ['Start your', 'ledger.'], sub: 'Track every rupee, from Swiggy to SIPs.' },
+  signUp: {
+    lines: ['Start your', 'ledger.'],
+    sub: 'Track every rupee, from Swiggy to SIPs.',
+  },
 } as const;
 
-const SHAPES: readonly { name: ShapeName; delay: number; turnDelay: number | null }[] = [
+const SHAPES: readonly {
+  name: ShapeName;
+  delay: number;
+  turnDelay: number | null;
+}[] = [
   { name: 'quarter', delay: 260, turnDelay: 1400 },
   { name: 'dee', delay: 340, turnDelay: null },
   { name: 'pie', delay: 340, turnDelay: 2600 },
@@ -61,7 +75,12 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
         accessibilityElementsHidden
       >
         {SHAPES.map((shape) => (
-          <TurningTile key={shape.name} delay={shape.delay} turnDelay={shape.turnDelay} size={SHAPE}>
+          <TurningTile
+            key={shape.name}
+            delay={shape.delay}
+            turnDelay={shape.turnDelay}
+            size={SHAPE}
+          >
             <BrandShape name={shape.name} size={SHAPE} color={tone} />
           </TurningTile>
         ))}
@@ -107,7 +126,13 @@ export function AuthHeader({ mode, topInset }: AuthHeaderProps) {
         </View>
         <FadeUp delay={mode === 'signIn' ? 520 : 200} style={styles.subWrap}>
           <RNText
-            style={[styles.sub, { color: withAlpha(ink, 0.78), fontFamily: theme.fontFamily.regular }]}
+            style={[
+              styles.sub,
+              {
+                color: withAlpha(ink, 0.78),
+                fontFamily: theme.fontFamily.regular,
+              },
+            ]}
             accessible={false}
           >
             {copy.sub}

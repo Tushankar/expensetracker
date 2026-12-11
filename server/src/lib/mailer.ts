@@ -10,6 +10,12 @@ export type MailMessage = {
   subject: string;
   text: string;
   html: string;
+  /**
+   * Inline images, referenced from the HTML as `cid:<cid>`. Embedded rather
+   * than linked: mail clients block remote images by default, and an image the
+   * email carries itself shows up in Gmail, Apple Mail and Outlook alike.
+   */
+  inline?: { cid: string; path: string; filename: string }[];
 };
 
 /**
@@ -74,6 +80,12 @@ export async function sendMail(message: MailMessage): Promise<void> {
       subject: message.subject,
       text: message.text,
       html: message.html,
+      attachments: message.inline?.map((image) => ({
+        filename: image.filename,
+        path: image.path,
+        cid: image.cid,
+        contentDisposition: 'inline' as const,
+      })),
     });
     logger.info({ messageId: info.messageId }, 'mail sent');
   } catch (error) {

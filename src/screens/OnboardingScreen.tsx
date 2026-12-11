@@ -123,7 +123,11 @@ export function OnboardingScreen({ navigation, route }: Props) {
       if (previous !== next) {
         // Keep the same page in view through a rotation or a resized window.
         requestAnimationFrame(() =>
-          scroller.current?.scrollTo({ x: indexRef.current * next, y: 0, animated: false }),
+          scroller.current?.scrollTo({
+            x: indexRef.current * next,
+            y: 0,
+            animated: false,
+          }),
         );
       }
       return next;
@@ -167,7 +171,10 @@ export function OnboardingScreen({ navigation, route }: Props) {
             <RNText
               style={[
                 styles.skipText,
-                { color: theme.colors.textSecondary, fontFamily: theme.fontFamily.medium },
+                {
+                  color: theme.colors.textSecondary,
+                  fontFamily: theme.fontFamily.medium,
+                },
               ]}
             >
               {last ? 'Sign in' : 'Skip'}
@@ -255,7 +262,15 @@ function useTimers() {
   return { later, clear };
 }
 
-function StepBar({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
+function StepBar({
+  active,
+  label,
+  onPress,
+}: {
+  active: boolean;
+  label: string;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const width = useTween(active ? 28 : 6, 480);
   const style = useAnimatedStyle(() => ({ width: width.value }));
@@ -271,7 +286,9 @@ function StepBar({ active, label, onPress }: { active: boolean; label: string; o
       <Animated.View
         style={[
           styles.stepBar,
-          { backgroundColor: active ? theme.colors.brand : theme.colors.border },
+          {
+            backgroundColor: active ? theme.colors.brand : theme.colors.border,
+          },
           style,
         ]}
       />
@@ -290,7 +307,16 @@ type PageProps = {
   heroLabel: string;
 };
 
-function Page({ width, compact, lines, body, active, align = 'center', hero, heroLabel }: PageProps) {
+function Page({
+  width,
+  compact,
+  lines,
+  body,
+  active,
+  align = 'center',
+  hero,
+  heroLabel,
+}: PageProps) {
   const theme = useTheme();
   const arrived = useArrived(active);
   const fontSize = compact ? 38 : 46;
@@ -350,11 +376,7 @@ function Stage({ align, children }: { align: 'left' | 'center'; children: ReactN
   }, []);
 
   const scale = box ? Math.min(box.w / BOARD_W, box.h / BOARD_H, 1.1) : 1;
-  const left = box
-    ? align === 'left'
-      ? -(BOARD_W * (1 - scale)) / 2
-      : (box.w - BOARD_W) / 2
-    : 0;
+  const left = box ? (align === 'left' ? -(BOARD_W * (1 - scale)) / 2 : (box.w - BOARD_W) / 2) : 0;
   const top = box ? (box.h - BOARD_H) / 2 : 0;
 
   return (
@@ -383,10 +405,22 @@ function Stage({ align, children }: { align: 'left' | 'center'; children: ReactN
 
 const TILE = 104;
 const TILE_GAP = 12;
-type TileSpec = { key: string; delay: number; turnDelay: number | null; shape?: ShapeName; color?: string };
+type TileSpec = {
+  key: string;
+  delay: number;
+  turnDelay: number | null;
+  shape?: ShapeName;
+  color?: string;
+};
 
 const TILES: readonly TileSpec[] = [
-  { key: 'quarter', delay: 100, turnDelay: 1200, shape: 'quarter', color: '#FFC42E' },
+  {
+    key: 'quarter',
+    delay: 100,
+    turnDelay: 1200,
+    shape: 'quarter',
+    color: '#FFC42E',
+  },
   { key: 'logo', delay: 180, turnDelay: null },
   { key: 'arch', delay: 260, turnDelay: 2000, shape: 'arch', color: '#3B82F6' },
   { key: 'pie', delay: 180, turnDelay: 2800, shape: 'pie', color: '#EC4899' },
@@ -441,7 +475,17 @@ function LogoTile() {
   );
 }
 
-function DrawnStroke({ d, length, delay, duration }: { d: string; length: number; delay: number; duration: number }) {
+function DrawnStroke({
+  d,
+  length,
+  delay,
+  duration,
+}: {
+  d: string;
+  length: number;
+  delay: number;
+  duration: number;
+}) {
   const offset = useSharedValue(length);
   useEffect(() => {
     offset.value = withDelay(delay, withTiming(0, { duration, easing: easing.standard }));
@@ -454,12 +498,36 @@ function DrawnStroke({ d, length, delay, duration }: { d: string; length: number
 /* 2 · Capture                                                                                 */
 /* ------------------------------------------------------------------------------------------ */
 
-type Entry = { amount: string; name: string; hue: string; icon: IconName; meta: string };
+type Entry = {
+  amount: string;
+  name: string;
+  hue: string;
+  icon: IconName;
+  meta: string;
+};
 
 const ENTRIES: readonly Entry[] = [
-  { amount: '249', name: 'Food', hue: 'food', icon: 'food', meta: 'Today · UPI' },
-  { amount: '1,180', name: 'Groceries', hue: 'grocery', icon: 'grocery', meta: 'Today · Card' },
-  { amount: '500', name: 'Transport', hue: 'transport', icon: 'transport', meta: 'Today · UPI' },
+  {
+    amount: '249',
+    name: 'Food',
+    hue: 'food',
+    icon: 'food',
+    meta: 'Today · UPI',
+  },
+  {
+    amount: '1,180',
+    name: 'Groceries',
+    hue: 'grocery',
+    icon: 'grocery',
+    meta: 'Today · Card',
+  },
+  {
+    amount: '500',
+    name: 'Transport',
+    hue: 'transport',
+    icon: 'transport',
+    meta: 'Today · UPI',
+  },
 ];
 
 type CaptureState = {
@@ -495,7 +563,16 @@ function CaptureHero({ active }: { active: boolean }) {
     (i: number, start: number) => {
       const entry = ENTRIES[i]!;
       let t = start;
-      later(t, () => setS((p) => ({ ...p, i, typed: 0, chip: false, press: false, out: false })));
+      later(t, () =>
+        setS((p) => ({
+          ...p,
+          i,
+          typed: 0,
+          chip: false,
+          press: false,
+          out: false,
+        })),
+      );
       for (let k = 1; k <= entry.amount.length; k++) {
         t += 150;
         later(t, () => setS((p) => ({ ...p, typed: k })));
@@ -580,13 +657,25 @@ function CaptureHero({ active }: { active: boolean }) {
   return (
     <View style={styles.fill}>
       <Animated.View style={[styles.shape, shapeStyle]}>
-        <Svg width={SHAPE_W} height={SHAPE_H} viewBox={`0 0 ${SHAPE_W} ${SHAPE_H}`} {...decorativeSvgProps}>
+        <Svg
+          width={SHAPE_W}
+          height={SHAPE_H}
+          viewBox={`0 0 ${SHAPE_W} ${SHAPE_H}`}
+          {...decorativeSvgProps}
+        >
           <Path d="M0 0H230A160 160 0 0 1 230 320H0Z" fill={theme.colors.brand} />
         </Svg>
       </Animated.View>
 
       <Animated.View style={[styles.abs, { left: 24, top: 64 }, labelsStyle]}>
-        <RNText style={{ fontFamily: theme.fontFamily.semibold, fontSize: 14, letterSpacing: 0.2, color: ink }}>
+        <RNText
+          style={{
+            fontFamily: theme.fontFamily.semibold,
+            fontSize: 14,
+            letterSpacing: 0.2,
+            color: ink,
+          }}
+        >
           New expense
         </RNText>
       </Animated.View>
@@ -610,12 +699,32 @@ function CaptureHero({ active }: { active: boolean }) {
 
       <Animated.View style={[styles.abs, styles.chipRow, chipStyle]}>
         <View style={[styles.chip, { backgroundColor: ink }]}>
-          <CategoryTile icon={entry.icon} hue={entry.hue} color={categoryColor(entry.hue)} size={32} round />
-          <RNText style={{ fontFamily: theme.fontFamily.medium, fontSize: 15, color: chipInk }}>
+          <CategoryTile
+            icon={entry.icon}
+            hue={entry.hue}
+            color={categoryColor(entry.hue)}
+            size={32}
+            round
+          />
+          <RNText
+            style={{
+              fontFamily: theme.fontFamily.medium,
+              fontSize: 15,
+              color: chipInk,
+            }}
+          >
             {entry.name}
           </RNText>
         </View>
-        <RNText style={{ fontFamily: theme.fontFamily.medium, fontSize: 14, color: ink }}>{entry.meta}</RNText>
+        <RNText
+          style={{
+            fontFamily: theme.fontFamily.medium,
+            fontSize: 14,
+            color: ink,
+          }}
+        >
+          {entry.meta}
+        </RNText>
       </Animated.View>
 
       <Animated.View style={[styles.abs, styles.check, { backgroundColor: ink }, labelsStyle]}>
@@ -633,7 +742,12 @@ function CaptureHero({ active }: { active: boolean }) {
       </Animated.View>
 
       <Animated.View
-        style={[styles.abs, styles.savedRow, { borderTopColor: theme.colors.surfaceMuted }, savedStyle]}
+        style={[
+          styles.abs,
+          styles.savedRow,
+          { borderTopColor: theme.colors.surfaceMuted },
+          savedStyle,
+        ]}
       >
         <View style={styles.savedLeft}>
           <Svg width={16} height={16} viewBox="0 0 16 16" {...decorativeSvgProps}>
@@ -645,11 +759,23 @@ function CaptureHero({ active }: { active: boolean }) {
               strokeLinecap="square"
             />
           </Svg>
-          <RNText style={{ fontFamily: theme.fontFamily.regular, fontSize: 15, color: theme.colors.textSecondary }}>
+          <RNText
+            style={{
+              fontFamily: theme.fontFamily.regular,
+              fontSize: 15,
+              color: theme.colors.textSecondary,
+            }}
+          >
             {`Saved to ${(saved ?? ENTRIES[0]!).name}`}
           </RNText>
         </View>
-        <RNText style={{ fontFamily: theme.fontFamily.semibold, fontSize: 15, color: theme.colors.textPrimary }}>
+        <RNText
+          style={{
+            fontFamily: theme.fontFamily.semibold,
+            fontSize: 15,
+            color: theme.colors.textPrimary,
+          }}
+        >
           {`−₹${(saved ?? ENTRIES[0]!).amount}`}
         </RNText>
       </Animated.View>
@@ -661,7 +787,10 @@ function Caret({ color }: { color: string }) {
   const on = useSharedValue(1);
   useEffect(() => {
     on.value = withRepeat(
-      withSequence(withDelay(500, withTiming(0, { duration: 0 })), withDelay(500, withTiming(1, { duration: 0 }))),
+      withSequence(
+        withDelay(500, withTiming(0, { duration: 0 })),
+        withDelay(500, withTiming(1, { duration: 0 })),
+      ),
       -1,
       false,
     );
@@ -674,13 +803,31 @@ function Caret({ color }: { color: string }) {
 /* 3 · Ring                                                                                    */
 /* ------------------------------------------------------------------------------------------ */
 
-type Slice = { key: string; label: string; hue: string; pct: number; amount: number };
+type Slice = {
+  key: string;
+  label: string;
+  hue: string;
+  pct: number;
+  amount: number;
+};
 
 const SLICES: readonly Slice[] = [
   { key: 'food', label: 'Food', hue: 'food', pct: 28, amount: 11860 },
   { key: 'rent', label: 'Rent', hue: 'rent', pct: 22, amount: 9320 },
-  { key: 'shopping', label: 'Shopping', hue: 'shopping', pct: 12, amount: 5090 },
-  { key: 'transport', label: 'Transport', hue: 'transport', pct: 14, amount: 5940 },
+  {
+    key: 'shopping',
+    label: 'Shopping',
+    hue: 'shopping',
+    pct: 12,
+    amount: 5090,
+  },
+  {
+    key: 'transport',
+    label: 'Transport',
+    hue: 'transport',
+    pct: 14,
+    amount: 5940,
+  },
   { key: 'health', label: 'Health', hue: 'health', pct: 14, amount: 5930 },
   { key: 'other', label: 'Other', hue: 'other', pct: 10, amount: 4240 },
 ];
@@ -733,7 +880,10 @@ function RingHero({ active }: { active: boolean }) {
         fade.value = withTiming(0, { duration: 190, easing: easing.standard });
         later(190, () => {
           setShown(nextSpot);
-          fade.value = withTiming(1, { duration: 240, easing: easing.decelerate });
+          fade.value = withTiming(1, {
+            duration: 240,
+            easing: easing.decelerate,
+          });
         });
         step(false);
       });
@@ -773,7 +923,14 @@ function RingHero({ active }: { active: boolean }) {
         selectedKey={spot >= 0 ? SLICES[spot]!.key : null}
       >
         <Animated.View style={[styles.ringCenter, labelStyle]}>
-          <RNText style={{ fontFamily: theme.fontFamily.semibold, fontSize: 12, letterSpacing: 1, color: titleColor }}>
+          <RNText
+            style={{
+              fontFamily: theme.fontFamily.semibold,
+              fontSize: 12,
+              letterSpacing: 1,
+              color: titleColor,
+            }}
+          >
             {title}
           </RNText>
           <RNText
@@ -788,7 +945,13 @@ function RingHero({ active }: { active: boolean }) {
           >
             {`₹${inr(figure)}`}
           </RNText>
-          <RNText style={{ fontFamily: theme.fontFamily.regular, fontSize: 13, color: theme.colors.textTertiary }}>
+          <RNText
+            style={{
+              fontFamily: theme.fontFamily.regular,
+              fontSize: 13,
+              color: theme.colors.textTertiary,
+            }}
+          >
             {sub}
           </RNText>
         </Animated.View>
@@ -802,7 +965,10 @@ function RingHero({ active }: { active: boolean }) {
               style={{
                 fontFamily: theme.fontFamily.regular,
                 fontSize: 13,
-                color: spot === -1 || spot === i ? theme.colors.textSecondary : theme.colors.textTertiary,
+                color:
+                  spot === -1 || spot === i
+                    ? theme.colors.textSecondary
+                    : theme.colors.textTertiary,
               }}
             >
               {slice.label}
@@ -847,7 +1013,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   ctaText: { fontSize: 17 },
-  knob: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  knob: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   grid: {
     width: TILE * 3 + TILE_GAP * 2,
     flexDirection: 'row',
@@ -856,11 +1028,29 @@ const styles = StyleSheet.create({
   },
   tile: { width: TILE, height: TILE },
   abs: { position: 'absolute' },
-  shape: { position: 'absolute', left: 0, top: SHAPE_TOP, width: SHAPE_W, height: SHAPE_H },
-  amountRow: { left: 20, top: 92, height: 84, flexDirection: 'row', alignItems: 'center' },
+  shape: {
+    position: 'absolute',
+    left: 0,
+    top: SHAPE_TOP,
+    width: SHAPE_W,
+    height: SHAPE_H,
+  },
+  amountRow: {
+    left: 20,
+    top: 92,
+    height: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   amountInner: { left: 0, top: 0, gap: 4 },
   caret: { width: 3, height: 60 },
-  chipRow: { left: 24, top: 200, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chipRow: {
+    left: 24,
+    top: 200,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   chip: {
     height: 44,
     borderRadius: 22,
@@ -898,6 +1088,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     rowGap: 10,
   },
-  legendItem: { width: 106, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  legendItem: {
+    width: 106,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   swatch: { width: 12, height: 12, borderRadius: 4 },
 });

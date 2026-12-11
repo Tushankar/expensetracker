@@ -1,14 +1,7 @@
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import {
-  GlassFill,
-  Icon,
-  PressWash,
-  Text,
-  usePressAnimation,
-  type IconName,
-} from '@/components/ui';
+import { Icon, PressWash, Text, usePressAnimation, type IconName } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { tapFeedback } from '@/utils/haptics';
 
@@ -30,25 +23,44 @@ type ActionSpec = {
 };
 
 const ACTIONS: readonly ActionSpec[] = [
-  { key: 'add', label: 'Add', icon: 'plus', hint: 'Opens the new transaction sheet' },
-  { key: 'scan', label: 'Scan bill', icon: 'scan', hint: 'Photograph a receipt to fill in an expense' },
-  { key: 'split', label: 'Split', icon: 'users', hint: 'Opens people, money owed and split bills' },
-  { key: 'budgets', label: 'Budgets', icon: 'gauge', hint: 'Opens your budgets' },
+  {
+    key: 'add',
+    label: 'Add',
+    icon: 'plus',
+    hint: 'Opens the new transaction sheet',
+  },
+  {
+    key: 'scan',
+    label: 'Scan bill',
+    icon: 'scan',
+    hint: 'Photograph a receipt to fill in an expense',
+  },
+  {
+    key: 'split',
+    label: 'Split',
+    icon: 'users',
+    hint: 'Opens people, money owed and split bills',
+  },
+  {
+    key: 'budgets',
+    label: 'Budgets',
+    icon: 'gauge',
+    hint: 'Opens your budgets',
+  },
 ];
 
-const TILE = 56;
+const TILE = 52;
 
 export type QuickActionsProps = {
   onAction: (key: QuickActionKey) => void;
 };
 
 /**
- * Four shortcuts under the spending card: a pane of glass each, a glyph, a label.
+ * Four shortcuts on one card that rides up over the green header's lower edge.
  *
- * All four are the same material and the same colour. They are doors, not
- * statements: tinting each one its own hue made a row of sweets competing with
- * the figure directly above. Add is already the green button in the tab bar, so
- * here it stays graphite like the rest.
+ * All four share the brand's quiet tint: a pale brand tile and a brand glyph.
+ * They are doors, not statements: a hue each made a row of sweets competing
+ * with the figure directly above.
  */
 export function QuickActions({ onAction }: QuickActionsProps) {
   const theme = useTheme();
@@ -57,7 +69,19 @@ export function QuickActions({ onAction }: QuickActionsProps) {
     <View
       accessibilityRole="toolbar"
       accessibilityLabel="Quick actions"
-      style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm }}
+      style={[
+        {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          paddingVertical: 14,
+          paddingHorizontal: 6,
+          borderRadius: 26,
+          backgroundColor: theme.colors.surface,
+          borderWidth: theme.layout.hairline,
+          borderColor: theme.colors.border,
+        },
+        theme.shadows.sm,
+      ]}
     >
       {ACTIONS.map((action) => (
         <ActionTile key={action.key} action={action} onPress={() => onAction(action.key)} />
@@ -83,7 +107,12 @@ function ActionTile({ action, onPress }: { action: ActionSpec; onPress: () => vo
       accessibilityRole="button"
       accessibilityLabel={action.label}
       accessibilityHint={action.hint}
-      style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: theme.spacing.sm }}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+      }}
     >
       <Animated.View
         style={[
@@ -91,16 +120,16 @@ function ActionTile({ action, onPress }: { action: ActionSpec; onPress: () => vo
           {
             width: TILE,
             height: TILE,
-            borderRadius: theme.radius.lg,
+            borderRadius: 18,
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
+            backgroundColor: theme.colors.brandSurface,
           },
         ]}
       >
-        <GlassFill tone="regular" radius="lg" />
         <PressWash progress={progress} radius="lg" />
-        <Icon name={action.icon} size={22} color={theme.colors.textPrimary} strokeWidth={1.9} />
+        <Icon name={action.icon} size={22} color={theme.colors.brandText} strokeWidth={2} />
       </Animated.View>
 
       <Text

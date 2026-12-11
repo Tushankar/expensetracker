@@ -1,5 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -147,7 +155,9 @@ export function ArrowPill({
     knob.value = withDelay(knobDelay, withTiming(1, { duration: 520, easing: easing.standard }));
   }, [knob, knobDelay]);
 
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: press.value }],
+  }));
   const knobStyle = useAnimatedStyle(() => ({
     opacity: knob.value,
     transform: [
@@ -188,7 +198,10 @@ export function ArrowPill({
           entering={FadeIn.duration(220)}
           style={[
             styles.label,
-            { color: theme.colors.textOnAccent, fontFamily: theme.fontFamily.semibold },
+            {
+              color: theme.colors.textOnAccent,
+              fontFamily: theme.fontFamily.semibold,
+            },
           ]}
         >
           {label}
@@ -231,7 +244,15 @@ export function ArrowPill({
 /** The flat shapes of the brand, each on a 100 grid. */
 export type ShapeName = 'quarter' | 'arch' | 'pie' | 'bars' | 'dee';
 
-export function BrandShape({ name, size, color }: { name: ShapeName; size: number; color: string }) {
+export function BrandShape({
+  name,
+  size,
+  color,
+}: {
+  name: ShapeName;
+  size: number;
+  color: string;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" {...decorativeSvgProps}>
       {name === 'quarter' ? <Path d="M0 100V0a100 100 0 0 1 100 100z" fill={color} /> : null}
@@ -304,7 +325,11 @@ export function TurningTile({
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: { fontSize: 17 },
   knob: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -8,3 +8,4 @@ export { QuickAddBar } from './QuickAddBar';
 export { SavingsCard, type SavingsCardProps } from './SavingsCard';
 export { SpendingHeroCard, type SpendingHeroCardProps } from './SpendingHeroCard';
 export { SpendingOverview, type SpendingOverviewProps } from './SpendingOverview';
+export { HomeHeader, HOME_HEADER_OVERLAP, SpendingSlab, type HomeHeaderProps, type SpendingSlabProps } from './HomeHeader';

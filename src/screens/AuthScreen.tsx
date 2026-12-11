@@ -116,7 +116,11 @@ export function AuthScreen() {
       const outcome =
         mode === 'signIn'
           ? await login.mutateAsync({ email: trimmedEmail, password })
-          : await register.mutateAsync({ name: name.trim(), email: trimmedEmail, password });
+          : await register.mutateAsync({
+              name: name.trim(),
+              email: trimmedEmail,
+              password,
+            });
       if (needsVerification(outcome)) {
         // A code is on its way. The form keeps its values for "Back".
         setPending(outcome.verification);
@@ -149,7 +153,10 @@ export function AuthScreen() {
           variant="screen"
           challenge={pending}
           onSubmit={async (code) => {
-            await verify.mutateAsync({ challengeId: pending.challengeId, code });
+            await verify.mutateAsync({
+              challengeId: pending.challengeId,
+              code,
+            });
             // The root navigator swaps to the app once the session is stored.
           }}
           onResend={async () => {
@@ -186,166 +193,170 @@ export function AuthScreen() {
           <AuthHeader mode={mode} topInset={insets.top} />
 
           <View style={{ flex: 1, paddingHorizontal: theme.layout.screenGutter }}>
-          {expiredReason ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                marginTop: theme.spacing.xl,
-                padding: theme.spacing.md,
-                borderRadius: theme.radius.md,
-                backgroundColor: theme.colors.warningSurface,
-              }}
-            >
-              <Icon name="info" size={17} color={theme.colors.warning} />
-              <Text variant="caption" color={theme.colors.warning} style={{ flex: 1 }}>
-                {expiredReason}
-              </Text>
-            </View>
-          ) : null}
-
-          <Rise order={2} style={{ marginTop: theme.spacing.xl }}>
-            <SegmentedControl
-              options={MODES}
-              value={mode}
-              onChange={switchMode}
-              accessibilityLabel="Sign in or create an account"
-            />
-          </Rise>
-
-          <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
-            {/* Opens and closes in place, so the fields below slide down to make
-                room rather than jumping a whole row. */}
-            <Collapse open={mode === 'signUp'}>
-              <View style={{ paddingBottom: theme.spacing.lg }}>
-                <Input
-                  label="Name"
-                  placeholder="Aarav Sharma"
-                  value={name}
-                  onChangeText={setName}
-                  error={fieldErrors.name}
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  textContentType="name"
-                  returnKeyType="next"
-                  onSubmitEditing={() => emailRef.current?.focus()}
-                  editable={!busy}
-                />
-              </View>
-            </Collapse>
-
-            <View style={{ gap: theme.spacing.lg }}>
-              <Input
-                ref={emailRef}
-                label="Email"
-                placeholder="you@example.com"
-                value={email}
-                onChangeText={setEmail}
-                error={fieldErrors.email}
-                leftIcon="user"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                editable={!busy}
-              />
-
-              <Input
-                ref={passwordRef}
-                label="Password"
-                placeholder={mode === 'signUp' ? 'At least 8 characters' : 'Your password'}
-                value={password}
-                onChangeText={setPassword}
-                error={fieldErrors.password}
-                helperText={
-                  mode === 'signUp' && !fieldErrors.password
-                    ? 'Eight characters or more. Length beats symbols.'
-                    : undefined
-                }
-                leftIcon="lock"
-                secure
-                autoCapitalize="none"
-                autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
-                textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
-                returnKeyType="go"
-                onSubmitEditing={() => void handleSubmit()}
-                editable={!busy}
-              />
-            </View>
-          </Rise>
-
-          <Collapse open={Boolean(formError)}>
-            <View style={{ paddingTop: theme.spacing.lg }}>
+            {expiredReason ? (
               <View
-                accessibilityLiveRegion="assertive"
+                accessibilityLiveRegion="polite"
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: theme.spacing.sm,
+                  marginTop: theme.spacing.xl,
                   padding: theme.spacing.md,
                   borderRadius: theme.radius.md,
-                  backgroundColor: theme.colors.negativeSurface,
+                  backgroundColor: theme.colors.warningSurface,
                 }}
               >
-                <Icon name="alertCircle" size={17} color={theme.colors.negative} />
-                <Text variant="caption" tone="negative" style={{ flex: 1 }}>
-                  {formError}
+                <Icon name="info" size={17} color={theme.colors.warning} />
+                <Text variant="caption" color={theme.colors.warning} style={{ flex: 1 }}>
+                  {expiredReason}
                 </Text>
               </View>
-            </View>
-          </Collapse>
+            ) : null}
 
-          <Rise order={4} style={{ marginTop: theme.spacing.xl }}>
-            <ArrowPill
-              label={mode === 'signIn' ? 'Sign in' : 'Create account'}
-              onPress={() => void handleSubmit()}
-              loading={busy}
-              height={60}
-              knobDelay={700}
-            />
-          </Rise>
+            <Rise order={2} style={{ marginTop: theme.spacing.xl }}>
+              <SegmentedControl
+                options={MODES}
+                value={mode}
+                onChange={switchMode}
+                accessibilityLabel="Sign in or create an account"
+              />
+            </Rise>
 
-          <View style={{ flex: 1, minHeight: theme.spacing.xxl }} />
+            <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
+              {/* Opens and closes in place, so the fields below slide down to make
+                room rather than jumping a whole row. */}
+              <Collapse open={mode === 'signUp'}>
+                <View style={{ paddingBottom: theme.spacing.lg }}>
+                  <Input
+                    label="Name"
+                    placeholder="Aarav Sharma"
+                    value={name}
+                    onChangeText={setName}
+                    error={fieldErrors.name}
+                    autoCapitalize="words"
+                    autoComplete="name"
+                    textContentType="name"
+                    returnKeyType="next"
+                    onSubmitEditing={() => emailRef.current?.focus()}
+                    editable={!busy}
+                  />
+                </View>
+              </Collapse>
 
-          <Rise order={5}>
-            <Pressable
-              onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}
-              accessibilityRole="button"
-              accessibilityLabel={
-                mode === 'signIn' ? 'Create an account instead' : 'Sign in instead'
-              }
-              hitSlop={12}
-              style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}
-            >
-              <Text variant="bodySm" tone="secondary">
-                {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
-                <Text variant="labelSm" tone="brand">
-                  {mode === 'signIn' ? 'Create an account' : 'Sign in'}
-                </Text>
-              </Text>
-            </Pressable>
+              <View style={{ gap: theme.spacing.lg }}>
+                <Input
+                  ref={emailRef}
+                  label="Email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChangeText={setEmail}
+                  error={fieldErrors.email}
+                  leftIcon="user"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  editable={!busy}
+                />
 
-            <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
-              <Text variant="caption" tone="tertiary" align="center">
-                Designed & developed by {DEVELOPER_NAME}
-              </Text>
+                <Input
+                  ref={passwordRef}
+                  label="Password"
+                  placeholder={mode === 'signUp' ? 'At least 8 characters' : 'Your password'}
+                  value={password}
+                  onChangeText={setPassword}
+                  error={fieldErrors.password}
+                  helperText={
+                    mode === 'signUp' && !fieldErrors.password
+                      ? 'Eight characters or more. Length beats symbols.'
+                      : undefined
+                  }
+                  leftIcon="lock"
+                  secure
+                  autoCapitalize="none"
+                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                  textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+                  returnKeyType="go"
+                  onSubmitEditing={() => void handleSubmit()}
+                  editable={!busy}
+                />
+              </View>
+            </Rise>
+
+            <Collapse open={Boolean(formError)}>
+              <View style={{ paddingTop: theme.spacing.lg }}>
+                <View
+                  accessibilityLiveRegion="assertive"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.sm,
+                    padding: theme.spacing.md,
+                    borderRadius: theme.radius.md,
+                    backgroundColor: theme.colors.negativeSurface,
+                  }}
+                >
+                  <Icon name="alertCircle" size={17} color={theme.colors.negative} />
+                  <Text variant="caption" tone="negative" style={{ flex: 1 }}>
+                    {formError}
+                  </Text>
+                </View>
+              </View>
+            </Collapse>
+
+            <Rise order={4} style={{ marginTop: theme.spacing.xl }}>
+              <ArrowPill
+                label={mode === 'signIn' ? 'Sign in' : 'Create account'}
+                onPress={() => void handleSubmit()}
+                loading={busy}
+                height={60}
+                knobDelay={700}
+              />
+            </Rise>
+
+            <View style={{ flex: 1, minHeight: theme.spacing.xxl }} />
+
+            <Rise order={5}>
               <Pressable
-                onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
-                accessibilityRole="link"
-                accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
-                hitSlop={8}
+                onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  mode === 'signIn' ? 'Create an account instead' : 'Sign in instead'
+                }
+                hitSlop={12}
+                style={{
+                  alignItems: 'center',
+                  minHeight: 44,
+                  justifyContent: 'center',
+                }}
               >
-                <Text variant="caption" tone="secondary" align="center">
-                  {DEVELOPER_EMAIL}
+                <Text variant="bodySm" tone="secondary">
+                  {mode === 'signIn' ? 'New here? ' : 'Already have an account? '}
+                  <Text variant="labelSm" tone="brand">
+                    {mode === 'signIn' ? 'Create an account' : 'Sign in'}
+                  </Text>
                 </Text>
               </Pressable>
-            </View>
-          </Rise>
+
+              <View style={{ alignItems: 'center', marginTop: theme.spacing.lg }}>
+                <Text variant="caption" tone="tertiary" align="center">
+                  Designed & developed by {DEVELOPER_NAME}
+                </Text>
+                <Pressable
+                  onPress={() => void Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {})}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Email the developer at ${DEVELOPER_EMAIL}`}
+                  hitSlop={8}
+                >
+                  <Text variant="caption" tone="secondary" align="center">
+                    {DEVELOPER_EMAIL}
+                  </Text>
+                </Pressable>
+              </View>
+            </Rise>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
