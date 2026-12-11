@@ -3,7 +3,10 @@ export { defaultTheme, themes, themesByMode, type Theme } from './theme';
 export {
   actionStyle,
   categoryColor,
+  categoryGradientEnd,
+  categoryTile,
   colorsByAccent,
+  inkOn,
   colorsByMode,
   merchantTint,
   type ActionHue,
