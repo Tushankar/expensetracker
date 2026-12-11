@@ -15,8 +15,17 @@ export type WebSurface = 'app' | 'install' | 'desktop';
 /** Which install steps apply, or null when none do (native, installed, desktop). */
 export type InstallContext = {
   platform: 'ios' | 'android';
-  /** iOS only installs from Safari's share sheet (other browsers vary). */
-  inSafari: boolean;
+  /**
+   * The browser showing the page, for browser-specific steps. iOS only;
+   * Android is always 'other' (its browsers share one install flow).
+   * 'inapp' is an app's built-in browser (Instagram, Facebook…).
+   */
+  browser: 'safari' | 'chrome' | 'edge' | 'firefox' | 'inapp' | 'other';
+  /**
+   * Whether this browser can add Paisa to the Home Screen at all. False on iOS
+   * for in-app browsers, and for any browser but Safari before iOS 16.4.
+   */
+  canAddHere: boolean;
 };
 
 export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';

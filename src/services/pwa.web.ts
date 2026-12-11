@@ -128,14 +128,38 @@ function isHandheld(): boolean {
 export function getInstallContext(): InstallContext | null {
   if (typeof window === 'undefined' || isStandalone()) return null;
   if (isIOS()) {
-    const ua = userAgent();
-    // Chrome, Firefox, Edge, Opera and in-app browsers on iOS all say "Safari"
-    // too, so the absence of their own tokens is what identifies Safari.
-    const inSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|YaBrowser|FBAN|FBAV|Instagram|Line\//i.test(ua);
-    return { platform: 'ios', inSafari };
+    const browser = iosBrowser(userAgent());
+    // Since iOS 16.4, Chrome, Edge, Firefox and other full browsers can add
+    // web apps to the Home Screen from their own Share menu; before that only
+    // Safari could. Apps' built-in browsers never can.
+    const canAddHere = browser === 'safari' || (browser !== 'inapp' && iosAtLeast(16, 4));
+    return { platform: 'ios', browser, canAddHere };
   }
-  if (isAndroid()) return { platform: 'android', inSafari: false };
+  if (isAndroid()) return { platform: 'android', browser: 'other', canAddHere: true };
   return null;
+}
+
+function iosBrowser(ua: string): InstallContext['browser'] {
+  // Apps' own browsers first: some of them also carry a browser's token.
+  if (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|Snapchat|Twitter|BytedanceWebview|musical_ly|Pinterest|GSA\//i.test(ua)) {
+    return 'inapp';
+  }
+  if (/CriOS/i.test(ua)) return 'chrome';
+  if (/EdgiOS/i.test(ua)) return 'edge';
+  if (/FxiOS/i.test(ua)) return 'firefox';
+  // Every iOS browser says "Safari"; only real Safari also says "Version/"
+  // and none of the other browsers' tokens (Opera, Yandex, DuckDuckGo…).
+  if (/Version\/[\d.]+.*Safari/i.test(ua) && !/OPiOS|OPT\/|YaBrowser|DuckDuckGo|Brave/i.test(ua)) return 'safari';
+  return 'other';
+}
+
+/** iOS version from the user agent ("OS 17_4 like Mac OS X", or Safari's "Version/17.4" on iPad). */
+function iosAtLeast(major: number, minor: number): boolean {
+  const ua = userAgent();
+  const m = ua.match(/OS (\d+)[_.](\d+)/) ?? ua.match(/Version\/(\d+)\.(\d+)/);
+  if (!m) return true; // unknown: assume a current iPhone rather than block anyone
+  const [maj, min] = [Number(m[1]), Number(m[2])];
+  return maj > major || (maj === major && min >= minor);
 }
 
 // ------------------------------------------------------------------- install

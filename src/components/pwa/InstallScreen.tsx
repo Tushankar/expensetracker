@@ -6,7 +6,7 @@ import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { LOGO_GLYPH, LogoMark } from '@/components/brand/LogoMark';
 import { Button, decorativeSvgProps, Icon, Text } from '@/components/ui';
 import { DEVELOPER_EMAIL, DEVELOPER_NAME } from '@/config/credits';
-import { WEB_APP_HOST } from '@/config/web';
+import { WEB_APP_HOST, WEB_APP_URL } from '@/config/web';
 import { getInstallContext, promptInstall } from '@/services/pwa';
 import { useInstallStore } from '@/store/installStore';
 import { useTheme, withAlpha } from '@/theme';
@@ -17,7 +17,9 @@ import { useTheme, withAlpha } from '@/theme';
  * only in the installed copy, launched from the home screen.
  *
  * - iPhone and iPad: iOS has no install prompt a page can trigger, so this is
- *   honest step-by-step instructions for Safari's share sheet.
+ *   honest step-by-step instructions, for the browser actually in use: Safari,
+ *   Chrome, Edge and Firefox can all add to the Home Screen (iOS 16.4+). An
+ *   app's built-in browser cannot, so it is sent to Safari with the link.
  * - Android: when Chrome (or Edge, Samsung Internet) has offered to install,
  *   the button opens that real install dialog. Otherwise, the menu steps.
  */
@@ -45,21 +47,55 @@ export function InstallScreen() {
   }
 
   let body: ReactNode;
-  if (isIOS) {
+  if (isIOS && context && !context.canAddHere) {
+    // An app's built-in browser (or an old iOS outside Safari): it cannot add
+    // to the Home Screen at all, so the only way forward is Safari.
     body = (
       <>
-        {context && !context.inSafari ? (
-          <Notice icon="info">Open {WEB_APP_HOST} in Safari to add it. Other browsers on iPhone may not offer this.</Notice>
-        ) : null}
-        <Step n={1} art={<ShareArt />} title="Tap the Share icon in Safari">
-          The square with an arrow, in the toolbar at the bottom of the screen.
+        <Notice icon="info">
+          {context.browser === 'inapp'
+            ? 'This app’s built-in browser can’t add Paisa to your Home Screen. Open the link in Safari instead.'
+            : 'On this version of iOS, only Safari can add Paisa to your Home Screen. Open the link in Safari instead.'}
+        </Notice>
+        <CopyLink />
+        <Step n={1} art={<MenuArt />} title="Open the link in Safari">
+          {context.browser === 'inapp'
+            ? 'Use this app’s ••• menu and choose Open in Safari or Open in browser. Or paste the copied link into Safari.'
+            : 'Open Safari and paste the copied link into the address bar.'}
+        </Step>
+        <Step n={2} art={<ShareArt />} title="Tap the Share icon">
+          Then Add to Home Screen, and Add.
+        </Step>
+      </>
+    );
+  } else if (isIOS) {
+    const browser = context?.browser ?? 'safari';
+    const name = BROWSER_NAMES[browser];
+    body = (
+      <>
+        <Step n={1} art={<ShareArt />} title={`Tap the Share icon in ${name}`}>
+          {browser === 'safari'
+            ? 'The square with an arrow, in the toolbar. On iOS 26, tap ••• first if you don’t see it.'
+            : browser === 'chrome'
+              ? 'On the right of the address bar, at the top of the screen.'
+              : `In the address bar, or in ${name}’s ••• menu.`}
         </Step>
         <Step n={2} art={<AddSquareArt />} title="Select Add to Home Screen">
           Scroll down the list of actions if you don’t see it straight away.
         </Step>
         <Step n={3} art={<PillArt label="Add" />} title="Tap Add">
-          Then open Paisa from your Home Screen and sign in there.
+          {browser === 'safari'
+            ? 'Leave Open as Web App switched on if you see it. Then open Paisa from your Home Screen and sign in there.'
+            : 'Then open Paisa from your Home Screen and sign in there.'}
         </Step>
+        {browser === 'safari' || browser === 'chrome' ? null : (
+          <View style={{ gap: theme.spacing.sm }}>
+            <Text variant="bodySm" tone="secondary">
+              Don’t see Add to Home Screen? Copy the link and open it in Safari.
+            </Text>
+            <CopyLink />
+          </View>
+        )}
       </>
     );
   } else if (installed) {
@@ -107,6 +143,9 @@ export function InstallScreen() {
         gap: theme.spacing.xl,
       }}
     >
+      {/* Two spacers centre the content when it is shorter than the screen. */}
+      <View style={{ flexGrow: 1 }} />
+
       <View style={{ alignItems: 'center', gap: theme.spacing.lg }}>
         <LogoMark size={64} />
         <View style={{ gap: theme.spacing.sm }}>
@@ -145,6 +184,45 @@ export function InstallScreen() {
 }
 
 // ------------------------------------------------------------------- pieces
+
+const BROWSER_NAMES = {
+  safari: 'Safari',
+  chrome: 'Chrome',
+  edge: 'Edge',
+  firefox: 'Firefox',
+  inapp: 'this browser',
+  other: 'your browser',
+} as const;
+
+/** Copies the app's address, for taking it to Safari. */
+function CopyLink() {
+  const theme = useTheme();
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(WEB_APP_URL);
+      setCopied(true);
+    } catch {
+      // No clipboard permission: the address is printed below to copy by hand.
+    }
+  }
+
+  return (
+    <View style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
+      <Button
+        label={copied ? 'Link copied' : 'Copy link'}
+        variant="secondary"
+        fullWidth
+        leftIcon={copied ? 'check' : 'globe'}
+        onPress={() => void copy()}
+      />
+      <Text variant="bodySm" tone="tertiary" align="center" selectable>
+        {WEB_APP_HOST}
+      </Text>
+    </View>
+  );
+}
 
 function Step({ n, art, title, children }: { n: number; art: ReactNode; title: string; children: ReactNode }) {
   const theme = useTheme();
