@@ -46,6 +46,32 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+/* Autofill. Safari and Chrome paint a filled-in field with their own colour (iOS
+ * yellow, Chrome blue) and force its text black, from the browser's stylesheet with
+ * !important, which a page can't override directly. So the field keeps the app's look:
+ *  - background-clip: text shrinks that background to the letters, and the text fill
+ *    below paints over them, so none of it shows around the text;
+ *  - -webkit-text-fill-color draws the text in the theme's ink (set by App.tsx) in place
+ *    of the forced black, which would vanish on the dark theme;
+ *  - the long transition delay holds the old background and colour where a browser
+ *    ignores the clip, because a running transition outranks even !important.
+ * Only the -webkit- form of the selector: a browser that misread `:autofill` in the
+ * same list would drop the whole rule. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition:
+    background-color 0s 600000s,
+    color 0s 600000s;
+}
+
 /* A text field is a bare <input> inside a rounded field, so a ring on the input
  * itself draws a square box inside the capsule, offset from the text. The shared
  * Input shows focus on its own rim; the two custom fields below get the ring on
