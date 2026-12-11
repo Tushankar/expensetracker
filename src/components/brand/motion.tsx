@@ -226,7 +226,11 @@ export function ArrowPill({
           ) : (
             <Svg width={20} height={20} viewBox="0 0 20 20" {...decorativeSvgProps}>
               <Path
-                d={glyph === 'check' ? 'M4.5 10.5 8.5 14.5 15.5 6' : 'M4 10h11M10.5 5.5 15 10l-4.5 4.5'}
+                d={
+                  glyph === 'check'
+                    ? 'M4.5 10.5 8.5 14.5 15.5 6'
+                    : 'M4 10h11M10.5 5.5 15 10l-4.5 4.5'
+                }
                 fill="none"
                 stroke={theme.mode === 'dark' ? theme.colors.brandText : theme.colors.brand}
                 strokeWidth={2}

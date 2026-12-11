@@ -1,5 +1,12 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import Animated, {
   FadeIn,
   ZoomIn,
@@ -159,7 +166,11 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
               maxFontSizeMultiplier={1.2}
               style={{ fontSize: 28, lineHeight: 34 }}
               color={
-                error ? theme.colors.negative : success ? theme.colors.brandText : theme.colors.textPrimary
+                error
+                  ? theme.colors.negative
+                  : success
+                    ? theme.colors.brandText
+                    : theme.colors.textPrimary
               }
             >
               {digit}

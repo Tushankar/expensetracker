@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type { MailMessage } from '../../lib/mailer';
 
 import type { OtpPurpose } from './otp.model';
@@ -5,25 +7,61 @@ import type { OtpPurpose } from './otp.model';
 /**
  * The one-time-code email.
  *
- * Table layout and inline styles only: Gmail strips <style> blocks in some views
- * and Outlook ignores flexbox entirely. Brand colours are Paisa's Ledger green
- * and graphite; the font falls back to the platform sans where Host Grotesk
- * cannot load, which is most mail clients.
+ * Laid out like the app's sign-in screen: a slab of Ledger green carrying the
+ * P/₹ mark, the wordmark, a two-line headline and the brand's shapes cut
+ * tone-on-tone into the green; then the code as large plain text.
+ *
+ * No boxes and no panel around the code. Per-digit boxes also break
+ * copy-paste (each box copies as its own line). The 3 + 3 gap is padding, not
+ * a space, so a copied code is exactly six digits.
+ *
+ * Light and dark: the light palette is inline; `prefers-color-scheme: dark`
+ * swaps it in Apple Mail, iOS Mail and Outlook for Mac, and the `[data-ogsc]`
+ * rules do the same for Outlook.com. The green header reads correctly in both,
+ * so it does not change.
+ *
+ * Tables and inline styles only, because Outlook on Windows renders with Word.
+ * The two images travel inside the email (CID), so they show without loading
+ * anything remote; with images off, the logo cell still reads as a dark tile
+ * with a "P".
  */
 
-const BRAND = '#34A97D';
-const INK = '#16181D';
-const MUTED = '#5B6270';
-const FAINT = '#8A919E';
-const LINE = '#E6E8EC';
-const PAGE = '#F3F4F6';
-const CODE_BG = '#F1F8F5';
+const ASSETS = path.resolve(__dirname, '../../../assets/email');
+
+/**
+ * Inter where the client loads web fonts (Apple Mail, iOS Mail, Outlook for Mac,
+ * Samsung Mail); elsewhere each platform's own UI face: SF, Segoe UI, Roboto.
+ * Host Grotesk, the app's face, is rarely available in a mail client, and a
+ * half-loaded brand font looks worse than a good system one.
+ */
 const FONT =
-  "'Host Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+  "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+/** Ledger green and the ink that sits on it, exactly as in the app. */
+const BRAND = '#34A97D';
+const ON_BRAND = '#04130D';
+
+const LIGHT = {
+  page: '#F2F3F5',
+  card: '#FFFFFF',
+  line: '#E7E9ED',
+  ink: '#111418',
+  muted: '#545B68',
+  faint: '#8A919E',
+};
+
+const DARK = {
+  page: '#0B0D10',
+  card: '#15181C',
+  line: '#252A31',
+  ink: '#F2F4F6',
+  muted: '#A6ADB8',
+  faint: '#7D8592',
+};
 
 type Copy = {
   subject: (code: string) => string;
-  heading: string;
+  headline: [string, string];
   lead: string;
   footnote: string;
 };
@@ -31,23 +69,23 @@ type Copy = {
 const COPY: Record<OtpPurpose, Copy> = {
   signup: {
     subject: (code) => `${code} is your Paisa verification code`,
-    heading: 'Confirm your email',
+    headline: ['Verify your', 'email.'],
     lead: 'Enter this code in Paisa to finish creating your account.',
     footnote:
-      'If you did not try to create a Paisa account, you can ignore this email. No account is created without this code.',
+      'Didn’t try to create a Paisa account? You can ignore this email. No account is created without this code.',
   },
   login: {
     subject: (code) => `${code} is your Paisa sign-in code`,
-    heading: 'Your sign-in code',
+    headline: ['Your sign-in', 'code.'],
     lead: 'Someone signed in to your Paisa account with your password. Enter this code to finish signing in.',
     footnote:
-      'If this was not you, do not share this code. Change your password in Paisa, under Settings → Change password.',
+      'Wasn’t you? Don’t share this code with anyone, and change your password in Paisa under Settings → Change password.',
   },
   enable_2fa: {
     subject: (code) => `${code} is your Paisa security code`,
-    heading: 'Turn on two-step verification',
-    lead: 'Enter this code in Paisa to confirm this inbox. After that, every sign-in will ask for a code sent here.',
-    footnote: 'If you did not ask for this, you can ignore this email. Nothing changes without the code.',
+    headline: ['Confirm your', 'inbox.'],
+    lead: 'Enter this code in Paisa to turn on two-step verification. After that, every sign-in will ask for a code sent here.',
+    footnote: 'Didn’t ask for this? You can ignore this email. Nothing changes without the code.',
   },
 };
 
@@ -60,6 +98,38 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function styles(): string {
+  const d = DARK;
+  // Each dark rule is written twice: once for prefers-color-scheme, once for
+  // Outlook.com, which marks dark mode with [data-ogsc] (text) / [data-ogsb]
+  // (backgrounds) instead.
+  const darkRules = (prefix: string) => `
+    ${prefix} .bg-page { background-color: ${d.page} !important; }
+    ${prefix} .bg-card { background-color: ${d.card} !important; }
+    ${prefix} .line { border-color: ${d.line} !important; }
+    ${prefix} .t-ink { color: ${d.ink} !important; }
+    ${prefix} .t-muted { color: ${d.muted} !important; }
+    ${prefix} .t-faint { color: ${d.faint} !important; }`;
+
+  return `
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+    a { color: inherit; }
+    @media (prefers-color-scheme: dark) {${darkRules('')}
+    }
+    ${darkRules('[data-ogsb]').replace(/\[data-ogsb\] \.t-/g, '[data-ogsc] .t-')}
+    @media only screen and (max-width: 540px) {
+      .outer { padding: 16px 10px 28px 10px !important; }
+      .hdr { padding: 24px 24px 28px 24px !important; }
+      .px { padding-left: 24px !important; padding-right: 24px !important; }
+      .h1 { font-size: 32px !important; line-height: 34px !important; }
+      .shapes { width: 84px !important; }
+      .shapes img { width: 84px !important; height: 84px !important; }
+      .code { font-size: 38px !important; line-height: 46px !important; }
+    }`;
+}
+
 export function buildOtpEmail(input: {
   to: string;
   name?: string;
@@ -68,8 +138,10 @@ export function buildOtpEmail(input: {
   expiresInMinutes: number;
 }): MailMessage {
   const copy = COPY[input.purpose];
-  const greeting = input.name ? `Hi ${input.name.split(' ')[0]},` : 'Hi,';
+  const firstName = input.name?.trim().split(/\s+/)[0];
+  const greeting = firstName ? `Hi ${firstName},` : 'Hi,';
   const spaced = `${input.code.slice(0, 3)} ${input.code.slice(3)}`;
+  const l = LIGHT;
 
   const text = [
     greeting,
@@ -78,75 +150,113 @@ export function buildOtpEmail(input: {
     '',
     `Your code: ${spaced}`,
     '',
-    `It expires in ${input.expiresInMinutes} minutes and works once. Paisa will never ask for it by phone, chat or email.`,
+    `It expires in ${input.expiresInMinutes} minutes and works once. Paisa will never ask you for this code by phone, chat or email.`,
     '',
     copy.footnote,
     '',
     '— Paisa',
   ].join('\n');
 
-  const digits = input.code
-    .split('')
-    .map(
-      (digit, index) =>
-        `<td style="padding:0 ${index === 2 ? '10px' : '3px'} 0 ${index === 3 ? '10px' : '3px'};">` +
-        `<div style="width:44px;height:56px;line-height:56px;border-radius:10px;background:#FFFFFF;border:1px solid ${LINE};` +
-        `font-family:${FONT};font-size:28px;font-weight:600;color:${INK};text-align:center;">${digit}</div></td>`,
-    )
-    .join('');
-
   const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light only">
-<meta name="supported-color-schemes" content="light">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>${escapeHtml(copy.subject(input.code))}</title>
-<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>${styles()}</style>
 </head>
-<body style="margin:0;padding:0;background:${PAGE};-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(
-    `${spaced} — ${copy.lead}`,
-  )}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAGE};">
-<tr><td align="center" style="padding:40px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-    <tr><td style="padding:0 4px 20px 4px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td style="width:36px;height:36px;border-radius:9px;background:${BRAND};text-align:center;vertical-align:middle;font-family:${FONT};font-size:20px;font-weight:600;color:${INK};">P</td>
-        <td style="padding-left:10px;font-family:${FONT};font-size:18px;font-weight:600;color:${INK};letter-spacing:-0.2px;">Paisa</td>
+<body class="bg-page" style="margin:0;padding:0;background-color:${l.page};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(
+    `${spaced} is your code. ${copy.lead}`,
+  )}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg-page" bgcolor="${l.page}" style="background-color:${l.page};">
+<tr><td align="center" class="outer" style="padding:40px 16px 48px 16px;">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+
+    <!-- Header: Ledger green, as at the top of the sign-in screen. -->
+    <tr><td class="hdr" bgcolor="${BRAND}" style="background-color:${BRAND};border-radius:20px 20px 0 0;padding:28px 36px 32px 36px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="top">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td width="40" height="40" bgcolor="${ON_BRAND}" style="width:40px;height:40px;border-radius:10px;background-color:${ON_BRAND};text-align:center;vertical-align:middle;">
+              <img src="cid:paisa-logo" width="40" height="40" alt="P" style="display:block;width:40px;height:40px;border-radius:10px;font-family:${FONT};font-size:22px;font-weight:600;line-height:40px;color:${BRAND};text-align:center;">
+            </td>
+            <td style="padding-left:12px;font-family:${FONT};font-size:21px;line-height:24px;font-weight:600;letter-spacing:-0.3px;color:${ON_BRAND};">Paisa</td>
+          </tr></table>
+          <h1 class="h1" style="margin:34px 0 0 0;font-family:${FONT};font-size:40px;line-height:42px;font-weight:600;letter-spacing:-1.3px;color:${ON_BRAND};">${escapeHtml(
+            copy.headline[0],
+          )}<br>${escapeHtml(copy.headline[1])}</h1>
+        </td>
+        <td class="shapes" width="120" valign="top" align="right" style="width:120px;">
+          <img src="cid:paisa-shapes" width="120" height="120" alt="" style="display:block;width:120px;height:120px;">
+        </td>
       </tr></table>
     </td></tr>
-    <tr><td style="background:#FFFFFF;border:1px solid ${LINE};border-radius:16px;padding:36px 32px;">
-      <p style="margin:0 0 8px 0;font-family:${FONT};font-size:14px;color:${MUTED};">${escapeHtml(greeting)}</p>
-      <h1 style="margin:0 0 12px 0;font-family:${FONT};font-size:26px;line-height:32px;font-weight:600;color:${INK};letter-spacing:-0.5px;">${escapeHtml(
-        copy.heading,
-      )}</h1>
-      <p style="margin:0 0 28px 0;font-family:${FONT};font-size:15px;line-height:23px;color:${MUTED};">${escapeHtml(
+
+    <!-- Body -->
+    <tr><td class="bg-card px" bgcolor="${l.card}" style="background-color:${l.card};padding:36px 40px 8px 40px;">
+      <p class="t-ink" style="margin:0 0 8px 0;font-family:${FONT};font-size:16px;line-height:24px;font-weight:600;color:${l.ink};">${escapeHtml(
+        greeting,
+      )}</p>
+      <p class="t-muted" style="margin:0 0 32px 0;font-family:${FONT};font-size:16px;line-height:25px;color:${l.muted};">${escapeHtml(
         copy.lead,
       )}</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CODE_BG};border-radius:12px;">
-        <tr><td align="center" style="padding:22px 8px;">
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${digits}</tr></table>
-        </td></tr>
-      </table>
-      <p style="margin:20px 0 0 0;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">
-        Expires in <strong style="color:${INK};">${input.expiresInMinutes} minutes</strong> and works once. Paisa will never ask you for this code by phone, chat or email.
+
+      <!-- The code: plain, large and left-aligned with the text, as Apple and
+           Stripe set theirs. No box, no spaced-out label. -->
+      <p class="t-muted" style="margin:0;font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${l.muted};">Your verification code</p>
+      <p class="code t-ink" style="margin:6px 0 0 0;font-family:${FONT};font-size:42px;line-height:50px;font-weight:700;letter-spacing:1px;color:${l.ink};font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;white-space:nowrap;"><span>${input.code.slice(
+        0,
+        3,
+      )}</span><span style="padding-left:14px;">${input.code.slice(3)}</span></p>
+      <p class="t-muted" style="margin:6px 0 0 0;font-family:${FONT};font-size:14px;line-height:20px;color:${l.muted};">Expires in ${
+        input.expiresInMinutes
+      } minutes and works once.</p>
+
+      <p class="t-muted" style="margin:28px 0 0 0;font-family:${FONT};font-size:14px;line-height:22px;color:${l.muted};">
+        Paisa will never ask you for this code by phone, chat or email. Don’t share it with anyone.
       </p>
-      <hr style="border:none;border-top:1px solid ${LINE};margin:28px 0 20px 0;">
-      <p style="margin:0;font-family:${FONT};font-size:12px;line-height:19px;color:${FAINT};">${escapeHtml(
-        copy.footnote,
-      )}</p>
     </td></tr>
-    <tr><td style="padding:20px 4px 0 4px;font-family:${FONT};font-size:12px;line-height:18px;color:${FAINT};">
-      Sent to ${escapeHtml(input.to)} because of activity on your Paisa account.
+
+    <tr><td class="bg-card px" bgcolor="${l.card}" style="background-color:${l.card};border-radius:0 0 20px 20px;padding:28px 40px 32px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td class="line" style="border-top:1px solid ${l.line};padding-top:20px;font-family:${FONT};font-size:12px;line-height:19px;">
+          <span class="t-faint" style="color:${l.faint};">${escapeHtml(copy.footnote)}</span>
+        </td>
+      </tr></table>
     </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" style="padding:24px 20px 0 20px;font-family:${FONT};">
+      <p class="t-muted" style="margin:0;font-size:13px;line-height:18px;font-weight:600;color:${l.muted};">Paisa</p>
+      <p class="t-faint" style="margin:4px 0 0 0;font-size:12px;line-height:18px;color:${l.faint};">Track every rupee, from Swiggy to SIPs.</p>
+      <p class="t-faint" style="margin:12px 0 0 0;font-size:11px;line-height:17px;color:${l.faint};">Sent to ${escapeHtml(
+        input.to,
+      )} because of activity on your Paisa account.</p>
+    </td></tr>
+
   </table>
+
 </td></tr>
 </table>
 </body>
 </html>`;
 
-  return { to: input.to, subject: copy.subject(input.code), text, html };
+  return {
+    to: input.to,
+    subject: copy.subject(input.code),
+    text,
+    html,
+    inline: [
+      { cid: 'paisa-logo', filename: 'paisa-logo.png', path: path.join(ASSETS, 'logo.png') },
+      { cid: 'paisa-shapes', filename: 'paisa-shapes.png', path: path.join(ASSETS, 'shapes.png') },
+    ],
+  };
 }

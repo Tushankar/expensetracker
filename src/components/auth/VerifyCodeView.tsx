@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text as RNText,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage, isApiError, type VerificationChallenge } from '@/api';
-import {
-  Button,
-  Collapse,
-  Icon,
-  IconButton,
-  OtpInput,
-  Rise,
-  Text,
-  type OtpInputHandle,
-} from '@/components/ui';
-import { useTheme } from '@/theme';
+import { Button, Collapse, Icon, OtpInput, Rise, Text, type OtpInputHandle } from '@/components/ui';
+import { ArrowPill } from '@/components/brand/motion';
+import { useTheme, withAlpha } from '@/theme';
+
+import { CodeHeader } from './CodeHeader';
 import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 import { useWebKeyboardInset } from '@/utils/useWebKeyboardInset';
 
@@ -52,6 +53,13 @@ const COPY = {
     button: 'Turn on two-step verification',
   },
 } as const;
+
+/** The two-line greeting on the green header, per purpose. */
+const HEADLINE = {
+  signup: ['Check your', 'inbox.'],
+  login: ['Confirm', 'it’s you.'],
+  enable_2fa: ['Confirm your', 'inbox.'],
+} as const satisfies Record<string, readonly [string, string]>;
 
 function clock(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
@@ -94,7 +102,8 @@ export function VerifyCodeView({
   /** Spent, burnt or simply too old: the next step is a new code, not another try. */
   const expired = status === 'expired' || (timedOut && status !== 'success');
   const shownNotice: Notice =
-    notice ?? (expired ? { tone: 'negative', text: 'This code has expired. Send a new one.' } : null);
+    notice ??
+    (expired ? { tone: 'negative', text: 'This code has expired. Send a new one.' } : null);
 
   // One tick a second drives both countdowns.
   useEffect(() => {
@@ -290,9 +299,16 @@ export function VerifyCodeView({
   );
 
   const lead = (
-    <Text variant={variant === 'screen' ? 'body' : 'bodySm'} tone="secondary" align={variant === 'screen' ? 'left' : 'center'}>
+    <Text
+      variant={variant === 'screen' ? 'body' : 'bodySm'}
+      tone="secondary"
+      align={variant === 'screen' ? 'left' : 'center'}
+    >
       {copy.lead}{' '}
-      <Text variant={variant === 'screen' ? 'body' : 'bodySm'} style={{ fontFamily: theme.type.label.fontFamily }}>
+      <Text
+        variant={variant === 'screen' ? 'body' : 'bodySm'}
+        style={{ fontFamily: theme.type.label.fontFamily }}
+      >
         {challenge.email}
       </Text>
       {challenge.purpose === 'enable_2fa' ? '. ' : ' '}
@@ -319,14 +335,47 @@ export function VerifyCodeView({
     );
   }
 
+  const screenPrimary = expired ? (
+    <ArrowPill
+      label={resendIn > 0 ? `Send a new code in ${clock(resendIn)}` : 'Send a new code'}
+      onPress={() => void resend()}
+      loading={resending}
+      disabled={resendIn > 0}
+      height={60}
+      knobDelay={700}
+    />
+  ) : (
+    <ArrowPill
+      label={status === 'success' ? 'Verified' : copy.button}
+      onPress={() => void submit(code)}
+      loading={status === 'verifying'}
+      disabled={code.length !== length && status !== 'success'}
+      glyph={status === 'success' ? 'check' : 'arrow'}
+      height={60}
+      knobDelay={700}
+    />
+  );
+
+  const ink = theme.colors.textOnAccent;
+  const headerLead = (
+    <RNText style={{ fontSize: 16, lineHeight: 24 }}>
+      <RNText style={{ color: withAlpha(ink, 0.78), fontFamily: theme.fontFamily.regular }}>
+        {'We sent a '}
+        {length}
+        {'-digit code to '}
+      </RNText>
+      <RNText style={{ color: ink, fontFamily: theme.fontFamily.semibold }}>
+        {challenge.email}
+      </RNText>
+    </RNText>
+  );
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          paddingTop: insets.top + theme.spacing.md,
-          paddingBottom: Math.max(insets.bottom, theme.spacing.xxl) + webKeyboardInset,
-          paddingHorizontal: theme.layout.screenGutter,
+          paddingBottom: Math.max(insets.bottom, theme.spacing.xl) + webKeyboardInset,
           maxWidth: theme.layout.maxContentWidth,
           width: '100%',
           alignSelf: 'center',
@@ -334,71 +383,57 @@ export function VerifyCodeView({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {onBack ? (
-          <View style={{ marginLeft: -theme.spacing.sm }}>
-            <IconButton
-              name="arrowLeft"
-              accessibilityLabel={challenge.purpose === 'signup' ? 'Back, change details' : 'Back to sign in'}
-              onPress={onBack}
-              disabled={status === 'success'}
-            />
-          </View>
-        ) : null}
+        <CodeHeader
+          topInset={insets.top}
+          lines={HEADLINE[challenge.purpose]}
+          lead={headerLead}
+          accessibilityLabel={`${copy.title}. ${copy.lead} ${challenge.email} ${copy.after}`}
+          onBack={onBack}
+          backLabel={challenge.purpose === 'signup' ? 'Back, change details' : 'Back to sign in'}
+          backDisabled={status === 'success'}
+        />
 
-        <Rise order={0} style={{ marginTop: theme.spacing.xl }}>
-          {/* The one bold shape on the screen: a solid Ledger-green tile. */}
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 18,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.colors.brand,
-            }}
-          >
-            <Icon name={challenge.purpose === 'login' ? 'shieldCheck' : 'mail'} size={30} color={theme.colors.textOnAccent} />
-          </View>
-        </Rise>
+        <View style={{ flex: 1, paddingHorizontal: theme.layout.screenGutter }}>
+          <Rise order={2} style={{ marginTop: theme.spacing.xl }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                marginBottom: theme.spacing.md,
+              }}
+            >
+              <Text variant="labelSm" tone="secondary">
+                Verification code
+              </Text>
+              <Text
+                variant="caption"
+                color={timedOut ? theme.colors.negative : theme.colors.textTertiary}
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {timedOut ? 'Expired' : `Expires in ${clock((expiresAt - now) / 1000)}`}
+              </Text>
+            </View>
+            {otp}
+            {noticeLine}
+            {devHint}
+          </Rise>
 
-        <Rise order={1} style={{ marginTop: theme.spacing.xl }}>
-          <Text variant="displayLg" accessibilityRole="header">
-            {copy.title}
-          </Text>
-          <View style={{ marginTop: theme.spacing.md }}>{lead}</View>
-        </Rise>
+          <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
+            {screenPrimary}
+            {resendRow}
+          </Rise>
 
-        <Rise order={2} style={{ marginTop: theme.spacing.xxxl }}>
-          {otp}
-          {noticeLine}
-          {devHint}
-        </Rise>
+          <View style={{ flex: 1, minHeight: theme.spacing.xl }} />
 
-        <Rise order={3} style={{ marginTop: theme.spacing.xxl }}>
-          {primary}
-          {resendRow}
-        </Rise>
-
-        <View style={{ flex: 1, minHeight: theme.spacing.xxl }} />
-
-        <Rise order={4}>
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: theme.spacing.sm,
-              padding: theme.spacing.md,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.colors.surfaceMuted,
-            }}
-          >
-            <Icon name="info" size={16} color={theme.colors.textTertiary} />
-            <Text variant="caption" tone="tertiary" style={{ flex: 1 }}>
+          <Rise order={4}>
+            <Text variant="caption" tone="tertiary" align="center">
               {timedOut
                 ? 'Codes last 10 minutes and work once. Send a new one to try again.'
-                : `The code expires in ${clock((expiresAt - now) / 1000)}. Can’t find it? Check Spam or Promotions.`}
+                : 'Can’t find it? Check Spam or Promotions.\nThe code works for 10 minutes, once.'}
             </Text>
-          </View>
-        </Rise>
+          </Rise>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
