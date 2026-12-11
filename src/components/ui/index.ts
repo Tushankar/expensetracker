@@ -15,6 +15,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Calendar, type CalendarProps, type DayMarker } from './Calendar';
 export { Card, type CardProps, type CardVariant } from './Card';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
+export { CategoryTile, type CategoryTileProps } from './CategoryTile';
 export { ChipRow, type Chip, type ChipRowProps } from './ChipRow';
 export { ChoiceChip, type ChoiceChipProps } from './ChoiceChip';
 export { Divider } from './Divider';
