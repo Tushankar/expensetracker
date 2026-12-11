@@ -77,3 +77,17 @@ export const authLimiter = rateLimit({
   },
   skipSuccessfulRequests: true,
 });
+
+/**
+ * For signed-in endpoints that check a secret: the password that turns two-step
+ * verification off, the code that turns it on. Keyed by the account, not the IP,
+ * so a stolen access token cannot be used to guess the password behind it, and
+ * nobody else on the same network is affected. Mount after `requireAuth`.
+ */
+export const accountSecretLimiter = rateLimit({
+  ...shared,
+  windowMs: 15 * 60_000,
+  limit: 10,
+  keyGenerator: (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  skipSuccessfulRequests: true,
+});

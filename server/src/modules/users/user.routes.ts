@@ -3,11 +3,19 @@ import { z } from 'zod';
 
 import { noContent, ok } from '../../lib/response';
 import { currentUser, requireAuth } from '../../middleware/auth';
+import { accountSecretLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
-import { passwordSchema } from '../auth/auth.schemas';
+import { challengeIdSchema, otpCodeSchema, passwordSchema } from '../auth/auth.schemas';
 
 import { deleteUserAccount } from './deletion.service';
-import { changePassword, getProfile, updateProfile } from './user.service';
+import {
+  changePassword,
+  confirmEnableTwoFactor,
+  disableTwoFactor,
+  getProfile,
+  startEnableTwoFactor,
+  updateProfile,
+} from './user.service';
 
 export const userRouter: Router = Router();
 
@@ -56,6 +64,44 @@ userRouter.post('/me/password', validate({ body: changePasswordSchema }), async 
   await changePassword(currentUser(req).id, currentPassword, newPassword);
   noContent(res);
 });
+
+/**
+ * Two-step verification. Off by default; when on, every sign-in asks for a code
+ * emailed to the account's address after the password.
+ *
+ *   POST /users/me/two-factor/start    email a code to confirm the inbox
+ *   POST /users/me/two-factor/enable   { challengeId, code }  turn it on
+ *   POST /users/me/two-factor/disable  { password }           turn it off
+ */
+userRouter.post('/me/two-factor/start', async (req, res) => {
+  ok(res, await startEnableTwoFactor(currentUser(req).id));
+});
+
+const enableTwoFactorSchema = z.object({ challengeId: challengeIdSchema, code: otpCodeSchema });
+
+userRouter.post(
+  '/me/two-factor/enable',
+  accountSecretLimiter,
+  validate({ body: enableTwoFactorSchema }),
+  async (req, res) => {
+    const { challengeId, code } = req.body as z.infer<typeof enableTwoFactorSchema>;
+    ok(res, { user: await confirmEnableTwoFactor(currentUser(req).id, challengeId, code) });
+  },
+);
+
+const disableTwoFactorSchema = z.object({
+  password: z.string().min(1, 'Enter your password').max(72),
+});
+
+userRouter.post(
+  '/me/two-factor/disable',
+  accountSecretLimiter,
+  validate({ body: disableTwoFactorSchema }),
+  async (req, res) => {
+    const { password } = req.body as z.infer<typeof disableTwoFactorSchema>;
+    ok(res, { user: await disableTwoFactor(currentUser(req).id, password) });
+  },
+);
 
 const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Enter your password to confirm').max(72),

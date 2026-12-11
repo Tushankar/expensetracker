@@ -4,12 +4,29 @@ import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/db';
 import { env } from './config/env';
 import { logger } from './config/logger';
+import { closeMailTransport, verifyMailTransport } from './lib/mailer';
+import { ensureOtpIndexes } from './modules/auth/otp.model';
 import { startScheduler, stopScheduler } from './modules/recurring/recurring.scheduler';
 
 async function main(): Promise<void> {
   // Connect first. A server that accepts requests before the database is up
   // answers the first few with a 500 and looks broken on every cold start.
   await connectDatabase();
+
+  // The unique index on (email, purpose) is part of how codes stay one-per-inbox,
+  // so it is built even in production, where autoIndex is off. See otp.model.ts.
+  await ensureOtpIndexes();
+
+  // Checked at boot so a wrong app password shows up in the log now, not as a
+  // sign-up that silently fails later. Not fatal: everything except emailed
+  // codes still works without mail.
+  if (env.mailConfigured) {
+    verifyMailTransport()
+      .then(() => logger.info({ host: env.SMTP_HOST }, 'smtp ready'))
+      .catch((error: unknown) => logger.error({ err: error }, 'smtp login failed — codes cannot be sent'));
+  } else {
+    logger.warn('SMTP is not configured — sign-up and two-step verification cannot send codes');
+  }
 
   // After the database, before the listener: the first pass catches everything
   // that came due while the process was down.
@@ -38,6 +55,7 @@ async function main(): Promise<void> {
     forced.unref();
 
     stopScheduler();
+    closeMailTransport();
 
     server.close(async () => {
       await disconnectDatabase();

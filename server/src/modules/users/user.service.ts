@@ -4,6 +4,12 @@ import { ApiError } from '../../lib/ApiError';
 import { hashPassword, verifyPassword } from '../../lib/password';
 import { DEFAULT_TIMEZONE, isValidTimezone } from '../../lib/time';
 import { revokeAllSessions } from '../auth/auth.service';
+import { OtpChallengeModel } from '../auth/otp.model';
+import {
+  consumeChallenge,
+  startChallenge,
+  type VerificationChallenge,
+} from '../auth/otp.service';
 
 import { UserModel, type UserDocument } from './user.model';
 
@@ -136,4 +142,65 @@ export async function changePassword(
   await user.save();
 
   await revokeAllSessions(user._id);
+  // A sign-in that got past the old password and is waiting on a code dies too.
+  await OtpChallengeModel.deleteMany({ userId: user._id, purpose: 'login' });
+}
+
+// -------------------------------------------------------- two-step verification
+
+/**
+ * Step one of turning two-step verification on: email a code to the account's
+ * address. Requiring it proves the inbox works before every future sign-in
+ * depends on it.
+ */
+export async function startEnableTwoFactor(
+  userId: string,
+): Promise<{ verification: VerificationChallenge }> {
+  const user = await UserModel.findById(userId);
+  if (!user) throw ApiError.notFound('Account not found');
+  if (user.twoFactorEnabled) throw ApiError.conflict('Two-step verification is already on');
+
+  const verification = await startChallenge({
+    email: user.email,
+    purpose: 'enable_2fa',
+    name: user.name,
+    userId: user._id,
+  });
+  return { verification };
+}
+
+/** Step two: the code from the inbox. Turns it on. */
+export async function confirmEnableTwoFactor(
+  userId: string,
+  challengeId: string,
+  code: string,
+): Promise<PublicUser> {
+  await consumeChallenge({ challengeId, code, purposes: ['enable_2fa'], userId });
+
+  const user = await UserModel.findByIdAndUpdate(
+    userId,
+    { $set: { twoFactorEnabled: true, emailVerifiedAt: new Date() } },
+    { new: true },
+  );
+  if (!user) throw ApiError.notFound('Account not found');
+  return toPublicUser(user);
+}
+
+/**
+ * Turning it off asks for the password. Without that, a phone left unlocked
+ * would be enough to remove the protection meant for exactly that case.
+ */
+export async function disableTwoFactor(userId: string, password: string): Promise<PublicUser> {
+  const user = await UserModel.findById(userId).select('+passwordHash');
+  if (!user) throw ApiError.notFound('Account not found');
+
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    throw ApiError.badRequest('That password is not right', [
+      { field: 'password', message: 'That is not your password' },
+    ]);
+  }
+
+  user.twoFactorEnabled = false;
+  await user.save();
+  return toPublicUser(user);
 }

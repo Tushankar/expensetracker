@@ -6,6 +6,7 @@ import { destroyUpload } from '../../lib/cloudinary';
 import { verifyPassword } from '../../lib/password';
 import { AccountModel } from '../accounts/account.model';
 import { AiMessageModel } from '../ai/aiMessage.model';
+import { OtpChallengeModel } from '../auth/otp.model';
 import { RefreshTokenModel } from '../auth/refreshToken.model';
 import { BudgetModel } from '../budgets/budget.model';
 import { CategoryModel } from '../categories/category.model';
@@ -106,6 +107,7 @@ export async function deleteUserAccount(
     MerchantMemoryModel.deleteMany({ userId: owner }),
     AiMessageModel.deleteMany({ userId: owner }),
     RefreshTokenModel.deleteMany({ userId: owner }),
+    OtpChallengeModel.deleteMany({ userId: owner }),
   ]);
 
   await UserModel.deleteOne({ _id: owner });

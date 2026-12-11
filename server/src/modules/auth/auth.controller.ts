@@ -5,7 +5,13 @@ import { created, noContent, ok } from '../../lib/response';
 import { getProfile } from '../users/user.service';
 
 import * as authService from './auth.service';
-import type { LoginInput, RefreshInput, RegisterInput } from './auth.schemas';
+import type {
+  LoginInput,
+  RefreshInput,
+  RegisterInput,
+  ResendInput,
+  VerifyInput,
+} from './auth.schemas';
 
 function contextFrom(req: Request): authService.SessionContext {
   return { userAgent: req.header('user-agent'), ip: req.ip };
@@ -13,7 +19,18 @@ function contextFrom(req: Request): authService.SessionContext {
 
 export async function registerHandler(req: Request, res: Response): Promise<void> {
   const result = await authService.register(req.body as RegisterInput, contextFrom(req));
-  created(res, result);
+  // 200 with a challenge: nothing has been created yet, only a code sent.
+  if ('verification' in result) ok(res, result);
+  else created(res, result);
+}
+
+export async function verifyHandler(req: Request, res: Response): Promise<void> {
+  ok(res, await authService.verify(req.body as VerifyInput, contextFrom(req)));
+}
+
+export async function resendHandler(req: Request, res: Response): Promise<void> {
+  const { challengeId } = req.body as ResendInput;
+  ok(res, await authService.resend(challengeId));
 }
 
 export async function loginHandler(req: Request, res: Response): Promise<void> {

@@ -18,7 +18,13 @@ import { UserModel } from '../users/user.model';
 import { toPublicUser, type PublicUser } from '../users/user.service';
 
 import { RefreshTokenModel } from './refreshToken.model';
-import type { LoginInput, RegisterInput } from './auth.schemas';
+import type { LoginInput, RegisterInput, VerifyInput } from './auth.schemas';
+import {
+  consumeChallenge,
+  resendChallenge,
+  startChallenge,
+  type VerificationChallenge,
+} from './otp.service';
 
 export type SessionContext = { userAgent?: string; ip?: string };
 
@@ -29,6 +35,9 @@ export type AuthResult = {
   /** Seconds until the access token expires, so the client can refresh early. */
   expiresIn: number;
 };
+
+/** Sign-up, and sign-in with two-step verification on, stop here until the code is entered. */
+export type VerificationRequired = { verification: VerificationChallenge };
 
 const accessTtlSeconds = Math.floor(durationToMs(env.JWT_ACCESS_TTL) / 1000);
 
@@ -56,28 +65,30 @@ async function issueSession(
   };
 }
 
-export async function register(
-  input: RegisterInput,
-  context: SessionContext,
-): Promise<AuthResult> {
-  const existing = await UserModel.exists({ email: input.email });
-  if (existing) {
-    // The email is already known to whoever is asking — they typed it — so saying
-    // so is not a disclosure. It is also the only message that lets someone who
-    // forgot they had an account do the right thing.
+/**
+ * Creates the user and their default categories and accounts. Called only once
+ * the address is proven, from `verify` (or, outside production, the legacy path).
+ */
+async function createAccount(input: {
+  name: string;
+  email: string;
+  passwordHash: string;
+  currency: string;
+  emailVerifiedAt?: Date;
+}) {
+  if (await UserModel.exists({ email: input.email })) {
     throw ApiError.conflict('An account with this email already exists');
   }
 
-  const passwordHash = await hashPassword(input.password);
-
-  const user = await withTransaction(async (session) => {
+  return withTransaction(async (session) => {
     const [created] = await UserModel.create(
       [
         {
           name: input.name,
           email: input.email,
-          passwordHash,
+          passwordHash: input.passwordHash,
           currency: input.currency,
+          emailVerifiedAt: input.emailVerifiedAt,
         },
       ],
       { session, ordered: true },
@@ -91,12 +102,103 @@ export async function register(
 
     return created;
   });
+}
+
+/**
+ * Step one of sign-up: emails a code. No account exists until `verify` accepts
+ * it, so an address typed wrong, or someone else's, never becomes an account.
+ */
+export async function register(
+  input: RegisterInput,
+  context: SessionContext,
+): Promise<VerificationRequired | AuthResult> {
+  const existing = await UserModel.exists({ email: input.email });
+  if (existing) {
+    // The email is already known to whoever is asking — they typed it — so saying
+    // so is not a disclosure. It is also the only message that lets someone who
+    // forgot they had an account do the right thing.
+    throw ApiError.conflict('An account with this email already exists');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+
+  if (!input.supportsOtp) {
+    // An app from before email codes. In production it is told to update: making
+    // the account here would skip the very check sign-up now depends on. The
+    // integration suites take this path in development.
+    if (env.isProduction) {
+      throw ApiError.upgradeRequired(
+        'Update Paisa to the latest version to create an account.',
+      );
+    }
+    const user = await createAccount({
+      name: input.name,
+      email: input.email,
+      passwordHash,
+      currency: input.currency,
+    });
+    const tokens = await issueSession(user._id, user.tokenVersion, context);
+    return { user: toPublicUser(user), ...tokens };
+  }
+
+  const verification = await startChallenge({
+    email: input.email,
+    purpose: 'signup',
+    name: input.name,
+    pending: { name: input.name, passwordHash, currency: input.currency },
+  });
+  return { verification };
+}
+
+/**
+ * Step two, for sign-up and for a sign-in with two-step verification: the code
+ * from the inbox. On success it returns a session, exactly as login used to.
+ */
+export async function verify(input: VerifyInput, context: SessionContext): Promise<AuthResult> {
+  const challenge = await consumeChallenge({
+    challengeId: input.challengeId,
+    code: input.code,
+    purposes: ['signup', 'login'],
+  });
+
+  if (challenge.purpose === 'signup') {
+    const pending = challenge.pending;
+    if (!pending?.name || !pending.passwordHash || !pending.currency) {
+      throw ApiError.codeExpired('This verification has expired. Go back and start again.');
+    }
+    const user = await createAccount({
+      name: pending.name,
+      email: challenge.email,
+      passwordHash: pending.passwordHash,
+      currency: pending.currency,
+      emailVerifiedAt: new Date(),
+    });
+    const tokens = await issueSession(user._id, user.tokenVersion, context);
+    return { user: toPublicUser(user), ...tokens };
+  }
+
+  const user = await UserModel.findById(challenge.userId);
+  if (!user) throw ApiError.unauthorized('Account no longer exists');
+
+  // A code that reached the inbox proves the address, whatever the account's age.
+  if (!user.emailVerifiedAt) {
+    user.emailVerifiedAt = new Date();
+    await user.save();
+  }
 
   const tokens = await issueSession(user._id, user.tokenVersion, context);
   return { user: toPublicUser(user), ...tokens };
 }
 
-export async function login(input: LoginInput, context: SessionContext): Promise<AuthResult> {
+/** "Resend code" on the code screen. */
+export async function resend(challengeId: string): Promise<VerificationRequired> {
+  return { verification: await resendChallenge(challengeId) };
+}
+
+export async function login(
+  input: LoginInput,
+  context: SessionContext,
+): Promise<VerificationRequired | AuthResult> {
   const user = await UserModel.findOne({ email: input.email }).select('+passwordHash');
 
   if (!user) {
@@ -109,6 +211,23 @@ export async function login(input: LoginInput, context: SessionContext): Promise
 
   const valid = await verifyPassword(input.password, user.passwordHash);
   if (!valid) throw ApiError.unauthorized('Email or password is incorrect');
+
+  // Two-step verification: the password was right, and that is only half of it.
+  // Off by default, so most sign-ins go straight through below.
+  if (user.twoFactorEnabled) {
+    if (!input.supportsOtp) {
+      throw ApiError.upgradeRequired(
+        'Two-step verification is on for this account. Update Paisa to sign in.',
+      );
+    }
+    const verification = await startChallenge({
+      email: user.email,
+      purpose: 'login',
+      name: user.name,
+      userId: user._id,
+    });
+    return { verification };
+  }
 
   const tokens = await issueSession(user._id, user.tokenVersion, context);
   return { user: toPublicUser(user), ...tokens };
