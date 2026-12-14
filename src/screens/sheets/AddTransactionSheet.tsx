@@ -48,6 +48,7 @@ import {
   type IconName,
   type SegmentOption,
 } from '@/components/ui';
+import { BalanceCorrection } from '@/components/accounts/BalanceCorrection';
 import { ProposalPreview, QuickEntryPanel, ReceiptPanel } from '@/components/entry';
 import { AccountPicker, CategoryPicker, DatePicker, MethodPicker } from '@/screens/sheets/pickers';
 import { useUiStore, type EntrySheetState } from '@/store/uiStore';
@@ -121,7 +122,8 @@ type Step =
   | 'date'
   | 'quick'
   | 'preview'
-  | 'receipt';
+  | 'receipt'
+  | 'shortfall';
 
 const STEP_TITLE: Record<Exclude<Step, 'form'>, string> = {
   category: 'Choose a category',
@@ -132,7 +134,28 @@ const STEP_TITLE: Record<Exclude<Step, 'form'>, string> = {
   quick: 'Type it out',
   preview: 'Does this look right?',
   receipt: 'Scan a bill',
+  shortfall: 'Not enough money',
 };
+
+/**
+ * Accounts that hold real money and so cannot go below zero by accident. A
+ * credit card is a debt that is meant to grow, and "other" could be anything.
+ */
+const HOLDS_MONEY = new Set(['cash', 'bank', 'savings', 'wallet']);
+
+/** A save that was stopped because the account did not have enough in it. */
+type Shortfall = {
+  accountId: string;
+  /** What the entry needs, in paise. */
+  amount: number;
+  /** What the account can give, counting the entry's own old amount when editing it. */
+  available: number;
+  /** Runs the stopped save again on this account, without checking funds. */
+  retry: (accountId: string) => void;
+  backTo: Step;
+};
+
+type SaveOverride = { accountId?: string; skipFunds?: boolean };
 
 /**
  * The add / edit transaction sheet.
@@ -451,12 +474,26 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
    */
   const createMoneyOwed = useCreateMoneyOwed();
 
-  async function saveProposal() {
+  async function saveProposal(override: SaveOverride = {}) {
     if (!proposal || proposal.amount === null) return;
     if (inFlight.current) return;
 
-    const accountForSave = proposal.accountId;
+    const accountForSave = override.accountId ?? proposal.accountId;
     if (!accountForSave) return fail('Pick an account');
+
+    const spending = !proposal.obligation && (proposal.type ?? type) !== 'income';
+    if (
+      spending &&
+      !override.skipFunds &&
+      !fundsGate(
+        accountForSave,
+        proposal.amount,
+        (next) => void saveProposal({ accountId: next, skipFunds: true }),
+        'preview',
+      )
+    ) {
+      return;
+    }
 
     inFlight.current = true;
     try {
@@ -624,7 +661,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     }
   }
 
-  async function handleConfirmReceiptDirect() {
+  async function handleConfirmReceiptDirect(override: SaveOverride = {}) {
     if (inFlight.current) return;
     const extraction = receipt?.extraction;
     if (!extraction || !extraction.amount || extraction.amount <= 0) {
@@ -634,6 +671,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
 
     // Strict D.1.1 explicit account safety
     const accountForSave =
+      override.accountId ??
       accountPick ??
       extraction.suggestedAccountId ??
       (extraction.accountStatus !== 'unresolved' ? accountId : undefined);
@@ -653,6 +691,18 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     if (!categoryForSave) {
       setStep('category');
       fail('Please select a category for this receipt');
+      return;
+    }
+
+    if (
+      !override.skipFunds &&
+      !fundsGate(
+        accountForSave,
+        extraction.amount,
+        (next) => void handleConfirmReceiptDirect({ accountId: next, skipFunds: true }),
+        'receipt',
+      )
+    ) {
       return;
     }
 
@@ -705,22 +755,71 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     errorFeedback();
   }
 
-  async function handleSubmit() {
+  const [shortfall, setShortfall] = useState<Shortfall | null>(null);
+
+  /** What an account can give this entry: its balance, plus this entry's own old amount when editing it. */
+  function availableIn(target: Account): number {
+    const ownOld =
+      editing && editing.type !== 'income' && editing.accountId === target.id ? editing.amount : 0;
+    return target.balance + ownOld;
+  }
+
+  /**
+   * Stops a save that would take Cash or a bank account below zero, and opens
+   * the panel that offers a way through: set the real balance, take cash out of
+   * the bank, or pay from an account that has enough. True when the save can go
+   * ahead as it is.
+   */
+  function fundsGate(
+    targetId: string,
+    amount: number,
+    retry: (accountId: string) => void,
+    backTo: Step,
+  ): boolean {
+    const target = accounts.find((entry) => entry.id === targetId);
+    if (!target || !HOLDS_MONEY.has(target.type)) return true;
+    const available = availableIn(target);
+    if (amount <= available) return true;
+    setShortfall({ accountId: target.id, amount, available, retry, backTo });
+    setError(undefined);
+    tapFeedback();
+    setStep('shortfall');
+    return false;
+  }
+
+  async function handleSubmit(override: SaveOverride = {}) {
     if (inFlight.current) return;
+    const fromId = override.accountId ?? accountId;
+    const fromAccount = accounts.find((entry) => entry.id === fromId);
     if (paise <= 0) return fail('Enter an amount greater than zero');
-    if (!accountId) return fail('Pick an account');
+    if (!fromId) return fail('Pick an account');
     if (type === 'transfer' && !destinationId) return fail('Pick an account to transfer into');
-    if (type === 'transfer' && destinationId === accountId) {
+    if (type === 'transfer' && destinationId === fromId) {
       return fail('Transfer between two different accounts');
     }
     if (type !== 'transfer' && !categoryId) return fail('Pick a category');
 
+    // Money going out of Cash or a bank account has to be there first.
+    if (
+      type !== 'income' &&
+      !override.skipFunds &&
+      !fundsGate(fromId, paise, (next) => void handleSubmit({ accountId: next, skipFunds: true }), 'form')
+    ) {
+      return;
+    }
+
+    // Switching account from the shortfall panel brings that account's method.
+    const saveMethod =
+      type === 'transfer' || !override.accountId
+        ? method
+        : fitMethod(fromAccount, methodPick, remembered?.paymentMethod);
+
     const base = {
       amount: paise,
-      accountId,
+      accountId: fromId,
       merchant: merchant.trim(),
       description: note.trim(),
-      paymentMethod: method,
+      paymentMethod: saveMethod,
       date: date.toISOString(),
     };
 
@@ -747,10 +846,10 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
       }
 
       rememberChoice(type, {
-        accountId,
+        accountId: fromId,
         destinationAccountId: destinationId,
         categoryId,
-        paymentMethod: method,
+        paymentMethod: saveMethod,
       });
       successFeedback();
       // The sheet is about to unmount, so the confirmation is raised through the
@@ -872,12 +971,66 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           onPickCamera={() => void pickImage('camera')}
           onPickLibrary={() => void pickImage('library')}
           onApply={applyReceipt}
-          onConfirmDirect={handleConfirmReceiptDirect}
+          onConfirmDirect={() => void handleConfirmReceiptDirect()}
           onRetryExtract={retryExtract}
           onPickAccount={() => setStep('account')}
           onDiscard={discardReceipt}
           saving={createMutation.isPending || attachReceipt.isPending}
         />
+        <View style={{ height: theme.spacing.xl }} />
+      </BottomSheet>
+    );
+  }
+
+  if (step === 'shortfall' && shortfall) {
+    const short = accounts.find((entry) => entry.id === shortfall.accountId);
+    return (
+      <BottomSheet
+        visible={open}
+        onClose={() => setStep(shortfall.backTo)}
+        title={short ? `Not enough in ${short.name}` : STEP_TITLE.shortfall}
+        subtitle={`You have ${formatINR(Math.max(0, shortfall.available))}. This needs ${formatINR(shortfall.amount)}.`}
+        maxHeightRatio={SHEET_HEIGHT_RATIO}
+      >
+        {short ? (
+          <ShortfallPanel
+            account={short}
+            accounts={accounts}
+            shortfall={shortfall}
+            availableIn={availableIn}
+            busy={saving}
+            error={error}
+            onWithdraw={async (from, amount) => {
+              try {
+                await createMutation.mutateAsync({
+                  type: 'transfer',
+                  amount,
+                  accountId: from.id,
+                  destinationAccountId: short.id,
+                  merchant: '',
+                  description: 'Cash withdrawal',
+                  paymentMethod: 'bank_transfer',
+                  date: new Date().toISOString(),
+                });
+                shortfall.retry(short.id);
+              } catch (cause) {
+                errorFeedback();
+                setError(errorMessage(cause));
+              }
+            }}
+            onBalanceSaved={(saved) => {
+              const available = availableIn(saved);
+              if (available >= shortfall.amount) shortfall.retry(saved.id);
+              else setShortfall({ ...shortfall, available });
+            }}
+            onPayFrom={(other) => {
+              setAccountPick(other.id);
+              setMethodPick(undefined);
+              shortfall.retry(other.id);
+            }}
+            onBack={() => setStep(shortfall.backTo)}
+          />
+        ) : null}
         <View style={{ height: theme.spacing.xl }} />
       </BottomSheet>
     );
@@ -1685,6 +1838,139 @@ function Selector({ label, value, icon, onPress }: SelectorProps) {
       </View>
       <Icon name="chevronDown" size={14} color={theme.colors.textTertiary} />
     </Pressable>
+  );
+}
+
+type ShortfallPanelProps = {
+  account: Account;
+  accounts: Account[];
+  shortfall: Shortfall;
+  availableIn: (account: Account) => number;
+  busy: boolean;
+  error?: string;
+  onWithdraw: (from: Account, amount: number) => void;
+  onBalanceSaved: (account: Account) => void;
+  onPayFrom: (account: Account) => void;
+  onBack: () => void;
+};
+
+/**
+ * What to do when an expense is bigger than what is in the account.
+ *
+ * The usual reason is that Paisa never knew the real balance — every account
+ * starts at ₹0 — so setting it comes first. Then the two things that happen in
+ * life: you took cash out of the bank, or you actually paid from somewhere else.
+ * Nothing is saved until one of them is chosen.
+ */
+function ShortfallPanel({
+  account,
+  accounts,
+  shortfall,
+  availableIn,
+  busy,
+  error,
+  onWithdraw,
+  onBalanceSaved,
+  onPayFrom,
+  onBack,
+}: ShortfallPanelProps) {
+  const theme = useTheme();
+  const missing = shortfall.amount - Math.max(0, shortfall.available);
+
+  // Cash usually comes out of the bank, so offer that withdrawal when one can cover it.
+  const bank =
+    account.type === 'cash'
+      ? accounts.find(
+          (entry) =>
+            entry.id !== account.id &&
+            (entry.type === 'bank' || entry.type === 'savings') &&
+            entry.balance >= missing,
+        )
+      : undefined;
+
+  // Anywhere else that can pay the whole amount; a credit card always can.
+  const others = accounts.filter(
+    (entry) =>
+      entry.id !== account.id &&
+      (entry.type === 'credit_card' || availableIn(entry) >= shortfall.amount),
+  );
+
+  return (
+    <View style={{ gap: theme.spacing.lg }}>
+      <Text variant="bodySm" tone="secondary">
+        {`Saving this would take ${account.name} below ₹0. Paisa may just not know your real balance yet.`}
+      </Text>
+
+      {error ? (
+        <Text variant="caption" tone="negative">
+          {error}
+        </Text>
+      ) : null}
+
+      <GlassSurface tone="thin" radius="lg" sheen={false} style={{ padding: theme.spacing.lg }}>
+        <BalanceCorrection
+          account={account}
+          label={`How much is in ${account.name} right now?`}
+          submitLabel="Save and continue"
+          onSaved={onBalanceSaved}
+        />
+      </GlassSurface>
+
+      {bank ? (
+        <Button
+          label={`Took ${formatINR(missing)} out of ${bank.name}`}
+          leftIcon="cash"
+          variant="secondary"
+          size="md"
+          fullWidth
+          loading={busy}
+          onPress={() => onWithdraw(bank, missing)}
+          accessibilityHint={`Records a cash withdrawal from ${bank.name}, then saves this expense`}
+        />
+      ) : null}
+
+      {others.length > 0 ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          <Text variant="overline" tone="tertiary">
+            Or pay from
+          </Text>
+          {others.map((other) => (
+            <Pressable
+              key={other.id}
+              disabled={busy}
+              onPress={() => {
+                tapFeedback();
+                onPayFrom(other);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Pay from ${other.name}, ${formatINR(other.balance)}`}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.md,
+                minHeight: 56,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radius.md,
+                backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
+              })}
+            >
+              <IconTile name={toIconName(other.icon)} size="sm" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="labelSm" numberOfLines={1}>
+                  {other.name}
+                </Text>
+                <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                  {other.type === 'credit_card' ? 'Card payment' : `${formatINR(other.balance)} available`}
+                </Text>
+              </View>
+              <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      <Button label="Go back" variant="ghost" size="md" fullWidth onPress={onBack} />
+    </View>
   );
 }
 
