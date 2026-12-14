@@ -186,11 +186,10 @@ A ready config is in `deploy/nginx/app.tushankar.online.conf`.
    `app` → the server's IPv4 address (the same one `expense` points to). Add an
    `AAAA` record too if the server has IPv6. Wait until `nslookup app.tushankar.online`
    returns that address.
-2. **Upload the build** from Windows (PowerShell, with OpenSSH):
-   ```powershell
-   npm run build:web
-   ssh <user>@<server> "sudo mkdir -p /var/www/paisa-web && sudo chown <user> /var/www/paisa-web"
-   scp -r dist/* <user>@<server>:/var/www/paisa-web/
+2. **Build on the server.** nginx serves `/var/www/expensetracker/dist`, the build
+   output of the repo checkout the API already runs from (`dist/` is git-ignored):
+   ```bash
+   cd /var/www/expensetracker && git pull && npm ci && npm run build:web
    ```
 3. **Certificate**: on the server, `sudo certbot certonly --nginx -d app.tushankar.online`
    (or `--webroot -w /var/www/certbot`).
@@ -198,8 +197,10 @@ A ready config is in `deploy/nginx/app.tushankar.online.conf`.
    symlink it into `sites-enabled`, then `sudo nginx -t && sudo systemctl reload nginx`.
 5. Open `https://app.tushankar.online` and sign in.
 
-To release an update later, run steps 2 and 4's reload again. Hashed file names mean
-old JS can be deleted or left in place.
+To release an update later, run step 2 again; no nginx reload is needed for new files.
+Check it with `curl -s https://app.tushankar.online/ | grep -o 'index-[a-f0-9]*\.js'`:
+the name changes with every build. Hashed file names mean old JS can be deleted or
+left in place.
 
 ### Option B: a static host (Cloudflare Pages, Netlify, Vercel)
 
