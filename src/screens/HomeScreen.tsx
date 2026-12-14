@@ -38,6 +38,7 @@ import { DateRangeSheet } from '@/screens/sheets/DateRangeSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { categoryColor, useTheme, withAlpha } from '@/theme';
+import { NegativeBalanceCard } from '@/components/accounts/NegativeBalanceCard';
 import type { CategorySlice, PeriodSummary } from '@/types/models';
 import { toBreakdown } from '@/utils/breakdown';
 import { monthLabel } from '@/utils/date';
@@ -306,6 +307,11 @@ export function HomeScreen() {
           <Rise order={3} style={{ marginTop: theme.spacing.xl }}>
             <QuickAddBar />
           </Rise>
+
+          {/* Only while Cash or a bank account is below zero. */}
+          <View style={{ marginTop: theme.spacing.xl }}>
+            <NegativeBalanceCard />
+          </View>
 
           <Rise order={4} style={{ marginTop: theme.spacing.xxl }}>
             <SectionHeader

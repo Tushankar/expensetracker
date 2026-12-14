@@ -1339,6 +1339,17 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
             style={{ marginHorizontal: -theme.spacing.xl }}
             contentContainerStyle={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.xl }}
           >
+            {/* First, not last: at the end of a scrolling row it was off screen,
+                and the full list is what someone reaches for when the chip
+                they want is not there. */}
+            <ChoiceChip
+              label="All categories"
+              icon="list"
+              role="button"
+              size={compact ? 'sm' : 'md'}
+              accessibilityHint="Opens every category"
+              onPress={() => setStep('category')}
+            />
             {chipCategories.map((entry) => (
               <ChoiceChip
                 key={entry.id}
@@ -1352,14 +1363,6 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
                 }}
               />
             ))}
-            <ChoiceChip
-              label="All categories"
-              icon="list"
-              role="button"
-              size={compact ? 'sm' : 'md'}
-              accessibilityHint="Opens every category"
-              onPress={() => setStep('category')}
-            />
           </ScrollView>
         </View>
       )}

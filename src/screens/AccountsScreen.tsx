@@ -22,6 +22,7 @@ import {
 } from '@/components/ui';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
+import { NegativeBalanceCard } from '@/components/accounts/NegativeBalanceCard';
 import { methodsSummary } from '@/utils/paymentMethods';
 import { formatINR } from '@/utils/currency';
 
@@ -91,6 +92,9 @@ export function AccountsScreen() {
           </View>
         }
       >
+        <View style={{ marginBottom: theme.spacing.lg }}>
+          <NegativeBalanceCard />
+        </View>
         <Card radius="xl" padding="xl">
           <Text variant="caption" tone="tertiary">
             Net worth
