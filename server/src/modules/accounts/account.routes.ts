@@ -8,9 +8,11 @@ import {
   createAccountSchema,
   idParam,
   listAccountsSchema,
+  setBalanceSchema,
   updateAccountSchema,
   type CreateAccountInput,
   type ListAccountsQuery,
+  type SetBalanceInput,
   type UpdateAccountInput,
 } from './account.schemas';
 import {
@@ -18,6 +20,7 @@ import {
   deleteAccount,
   getAccount,
   listAccounts,
+  setAccountBalance,
   updateAccount,
 } from './account.service';
 
@@ -49,6 +52,18 @@ accountRouter.patch(
       req.body as UpdateAccountInput,
     );
     ok(res, { account });
+  },
+);
+
+/** Corrects the balance to what the person actually has. See `setBalanceSchema`. */
+accountRouter.put(
+  '/:id/balance',
+  validate({ params: idParam, body: setBalanceSchema }),
+  async (req, res) => {
+    const { balance } = req.body as SetBalanceInput;
+    ok(res, {
+      account: await setAccountBalance(currentUser(req).id, String(req.params.id), balance),
+    });
   },
 );
 

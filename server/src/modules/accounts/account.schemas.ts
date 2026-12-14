@@ -34,9 +34,8 @@ export const createAccountSchema = z.object({
   type: z.enum(ACCOUNT_TYPES),
   /**
    * The balance the account has *today*. Every later change comes from a
-   * transaction — there is deliberately no way to set a balance directly after
-   * creation, because a balance that can be edited by hand is a balance that
-   * stops matching the transactions under it.
+   * transaction, except a deliberate correction through `setBalanceSchema` —
+   * never as a side effect of editing the account's name or colour.
    */
   balance: paise.default(0),
   currency: z.string().trim().toUpperCase().length(3).default('INR'),
@@ -67,6 +66,16 @@ export const updateAccountSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
 
+/**
+ * "I actually have ₹2,400 in my wallet." The one way to correct a balance by hand.
+ *
+ * Every account a new user starts with opens at ₹0, and most people never type
+ * in an opening balance — so without this their first ₹40 chai puts Cash at
+ * −₹40 and stays wrong forever. Kept apart from the general update so a
+ * correction is always a deliberate act, never a side effect of renaming.
+ */
+export const setBalanceSchema = z.object({ balance: paise });
+
 export const listAccountsSchema = z.object({
   /** Archived accounts are hidden unless asked for — history still references them. */
   includeArchived: z
@@ -78,3 +87,4 @@ export const listAccountsSchema = z.object({
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type ListAccountsQuery = z.infer<typeof listAccountsSchema>;
+export type SetBalanceInput = z.infer<typeof setBalanceSchema>;

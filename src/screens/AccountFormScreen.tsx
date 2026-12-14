@@ -15,6 +15,7 @@ import {
   type Account,
   type AccountType,
 } from '@/api';
+import { BalanceCorrection } from '@/components/accounts/BalanceCorrection';
 import { QueryState } from '@/components/data/QueryState';
 import { toIconName } from '@/components/icons/registry';
 import { Button, Card, Icon, IconTile, Input, Screen, Text } from '@/components/ui';
@@ -80,6 +81,7 @@ function AccountForm({ existing }: { existing?: Account }) {
   const theme = useTheme();
   const navigation = useNavigation();
   const showToast = useUiStore((state) => state.showToast);
+  const [fixingBalance, setFixingBalance] = useState(false);
   const editing = Boolean(existing);
   const accountId = existing?.id;
 
@@ -289,10 +291,36 @@ function AccountForm({ existing }: { existing?: Account }) {
                   {formatINR(existing?.balance ?? 0)}
                 </Text>
               </View>
+              {existing && !fixingBalance ? (
+                <Button
+                  label="Update"
+                  variant="tonal"
+                  size="sm"
+                  onPress={() => setFixingBalance(true)}
+                  accessibilityHint="Set the balance to what is actually in this account"
+                />
+              ) : null}
             </View>
-            <Text variant="caption" tone="tertiary" style={{ marginTop: theme.spacing.sm }}>
-              The balance follows your transactions. Add or edit one to change it.
-            </Text>
+            {existing && fixingBalance ? (
+              <View style={{ marginTop: theme.spacing.md }}>
+                <BalanceCorrection
+                  account={existing}
+                  initial={Math.max(0, existing.balance)}
+                  onSaved={(saved) => {
+                    setFixingBalance(false);
+                    showToast({
+                      message: 'Balance updated',
+                      detail: `${saved.name}  ·  ${formatINR(saved.balance)}`,
+                    });
+                  }}
+                />
+              </View>
+            ) : (
+              <Text variant="caption" tone="tertiary" style={{ marginTop: theme.spacing.sm }}>
+                Changes with every entry. If it does not match what you really have,
+                tap Update.
+              </Text>
+            )}
           </Card>
         ) : (
           <Input

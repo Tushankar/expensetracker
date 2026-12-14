@@ -172,6 +172,14 @@ export const accountApi = {
       method: 'DELETE',
     });
   },
+
+  /** "I actually have ₹2,400 here." Corrects the balance to what was counted. */
+  setBalance(id: string, balance: number) {
+    return requestData<{ account: Account }>(`/accounts/${id}/balance`, {
+      method: 'PUT',
+      body: { balance },
+    }).then((data) => data.account);
+  },
 };
 
 // ------------------------------------------------------------------ categories

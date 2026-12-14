@@ -121,6 +121,23 @@ export async function updateAccount(
 }
 
 /**
+ * Sets what an account holds right now, as the person counted it.
+ *
+ * Applied as a delta through `$inc`, never as a plain overwrite: a transaction
+ * saved in the same instant still lands on top of the corrected figure instead
+ * of being erased by it.
+ */
+export async function setAccountBalance(
+  userId: string,
+  accountId: string,
+  balance: number,
+): Promise<PublicAccount> {
+  const account = await requireOwnedAccount(userId, accountId);
+  await adjustBalance(account._id, balance - account.balance);
+  return toPublicAccount(await requireOwnedAccount(userId, accountId));
+}
+
+/**
  * Archives an account, or deletes it outright when nothing references it.
  *
  * Deleting an account with transactions behind it would orphan every one of them

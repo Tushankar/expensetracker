@@ -259,6 +259,15 @@ export function useUpdateAccount() {
   });
 }
 
+export function useSetAccountBalance() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; balance: number }) =>
+      accountApi.setBalance(input.id, input.balance),
+    onSuccess: () => invalidateLedger(client),
+  });
+}
+
 export function useDeleteAccount() {
   const client = useQueryClient();
   return useMutation({
