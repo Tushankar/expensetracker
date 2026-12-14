@@ -206,6 +206,20 @@ export function OverallBudgetHero({
           {tip}
         </Text>
       </View>
+
+      {/* When the alert fires, in rupees, so "80%" never has to be worked out. */}
+      {isCurrentMonth && !over ? (
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: theme.spacing.sm }}
+        >
+          <Icon name="bellAlert" size={14} color={theme.colors.heroTextMuted} strokeWidth={2} />
+          <Text variant="caption" color={theme.colors.heroTextMuted} style={{ flex: 1, minWidth: 0 }}>
+            {budget.state === 'warning'
+              ? `Alert sent at ${budget.warnAtPercent}%. One more if you go over.`
+              : `Alert at ${formatINR(Math.round((budget.amount * budget.warnAtPercent) / 100))} (${budget.warnAtPercent}%). Tap the pencil to change.`}
+          </Text>
+        </View>
+      ) : null}
     </LinearGradient>
   );
 }

@@ -4,13 +4,14 @@ import { RefreshControl, View } from 'react-native';
 
 import { useBudgets, useCategories, type BudgetProgress } from '@/api';
 import { BudgetRow } from '@/components/budgets/BudgetRow';
-import { BudgetStarterView } from '@/components/budgets/BudgetStarterView';
+import { BudgetStarterView, POPULAR_PRESETS } from '@/components/budgets/BudgetStarterView';
 import { MonthSwitcher } from '@/components/budgets/MonthSwitcher';
 import { OverallBudgetHero } from '@/components/budgets/OverallBudgetHero';
 import { QueryState } from '@/components/data/QueryState';
 import {
   Button,
   Card,
+  ChoiceChip,
   Divider,
   Icon,
   IconButton,
@@ -72,6 +73,9 @@ export function BudgetsScreen() {
 
   const query = useBudgets(month);
   const summary = query.data;
+  // Last month's total, to suggest a realistic amount for the first budget.
+  const lastMonthQuery = useBudgets(shiftMonthKey(monthKeyOf(new Date()), -1));
+  const lastMonthSpent = lastMonthQuery.data?.totals.spent;
 
   const categoriesQuery = useCategories('expense');
   const allCategories = useMemo(
@@ -111,6 +115,12 @@ export function BudgetsScreen() {
 
   const overall = summary?.overall ?? null;
   const hasAny = overall !== null || categories.length > 0;
+
+  // Optional category budgets, offered only for areas this person has categories for.
+  const groups = useMemo(() => new Set(allCategories.map((entry) => entry.group)), [allCategories]);
+  const suggestions = POPULAR_PRESETS.filter(
+    (preset) => groups.has(preset.group) && !budgetedGroups.has(preset.group),
+  ).slice(0, 4);
 
   return (
     <>
@@ -172,11 +182,9 @@ export function BudgetsScreen() {
             <BudgetStarterView
               categories={allCategories}
               monthLabel={label}
+              lastMonthSpent={lastMonthSpent}
               onCreateCustom={() => openForm(null, { scope: 'category' })}
-              onSetOverall={() => openForm(null, { scope: 'overall' })}
-              onSelectPreset={(preset) =>
-                openForm(null, { scope: 'category', group: preset.group, amount: preset.amount })
-              }
+              onSetOverall={(amount) => openForm(null, { scope: 'overall', amount })}
             />
           ) : (
             <View style={{ gap: theme.spacing.xxl, paddingBottom: theme.spacing.xxl }}>
@@ -217,10 +225,30 @@ export function BudgetsScreen() {
 
                 {categories.length === 0 ? (
                   <Card variant="outlined" radius="xl" padding="lg">
-                    <Text variant="bodySm" tone="secondary">
-                      Want to keep food or shopping in check? Add a budget for that
-                      category and Paisa tracks it on its own.
-                    </Text>
+                    <View style={{ gap: theme.spacing.md }}>
+                      <Text variant="bodySm" tone="secondary">
+                        Want a separate limit for food or shopping too? Tap one to add
+                        it. This is optional.
+                      </Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                        {suggestions.map((preset) => (
+                          <ChoiceChip
+                            key={preset.group}
+                            label={`${preset.title}  ${formatINR(Number(preset.amount) * 100)}`}
+                            tile={{ icon: preset.icon, hue: preset.icon }}
+                            size="sm"
+                            role="button"
+                            onPress={() =>
+                              openForm(null, {
+                                scope: 'category',
+                                group: preset.group,
+                                amount: preset.amount,
+                              })
+                            }
+                          />
+                        ))}
+                      </View>
+                    </View>
                   </Card>
                 ) : (
                   <Card padding={0} radius="xl">

@@ -352,7 +352,7 @@ export function SettingsScreen() {
             <View style={{ paddingHorizontal: theme.spacing.lg }}>
               <ToggleRow
                 title="Budgets"
-                subtitle="Warning at 80% and alert when exceeded"
+                subtitle="When you are close to a budget, and if you go over"
                 icon="gauge"
                 value={prefs?.budgetAlerts ?? true}
                 busy={updatePrefs.isPending && pendingToggle === 'budget'}

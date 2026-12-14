@@ -1,18 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { Category } from '@/api/types';
-import {
-  Button,
-  Card,
-  CategoryTile,
-  Divider,
-  GlassFill,
-  Icon,
-  Text,
-  type IconName,
-} from '@/components/ui';
+import { Button, Card, Divider, GlassFill, Icon, Text, type IconName } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
@@ -28,50 +18,59 @@ export type BudgetPreset = {
 };
 
 /**
- * Typical monthly amounts, one per spending area. Each budgets the whole group —
- * "Food" counts Swiggy, Zomato, Restaurants and the rest — because that is what
- * the title promises. A Food budget that ignored Swiggy would be wrong on day one.
+ * Typical monthly amounts for one spending area. Offered only once there is a
+ * monthly budget, as an optional extra — never as the way in, because a new
+ * user who taps "Food" first ends up with a budget that ignores everything else.
  */
 export const POPULAR_PRESETS: readonly BudgetPreset[] = [
-  { group: 'Food', title: 'Food & eating out', amount: '6000', icon: 'food', subtitle: 'Meals, Swiggy, Zomato, chai' },
+  { group: 'Food', title: 'Food', amount: '6000', icon: 'food', subtitle: 'Meals, Swiggy, Zomato, chai' },
   { group: 'Grocery', title: 'Groceries', amount: '5000', icon: 'grocery', subtitle: 'Vegetables, milk, household' },
   { group: 'Transport', title: 'Travel & fuel', amount: '3000', icon: 'transport', subtitle: 'Petrol, auto, Uber, metro' },
   { group: 'Shopping', title: 'Shopping', amount: '4000', icon: 'shopping', subtitle: 'Clothes, Amazon, gadgets' },
   { group: 'Home', title: 'Bills & rent', amount: '4000', icon: 'home', subtitle: 'Electricity, internet, recharge' },
-  { group: 'Entertainment', title: 'Fun & subscriptions', amount: '1500', icon: 'entertainment', subtitle: 'Movies, Netflix, Spotify' },
+  { group: 'Entertainment', title: 'Fun', amount: '1500', icon: 'entertainment', subtitle: 'Movies, Netflix, Spotify' },
 ];
 
-/** Presets are authored in rupees; everything that displays money speaks paise. */
-function presetPaise(preset: BudgetPreset): number {
-  return Math.round(Number(preset.amount) * 100);
+/** Round amounts offered when there is no history to go on, in rupees. */
+const ROUND_AMOUNTS = [10000, 20000, 30000];
+
+/** Last month's spend rounded up to a tidy figure, in rupees: ₹18,340 → ₹19,000. */
+function tidyRupees(paise: number): number {
+  const rupees = paise / 100;
+  const step = rupees >= 10000 ? 1000 : 500;
+  return Math.ceil(rupees / step) * step;
 }
 
 export type BudgetStarterViewProps = {
   categories: Category[];
   monthLabel: string;
+  /** What was spent last month, in paise, when known. */
+  lastMonthSpent?: number;
+  /** Opens the whole-month budget, optionally with an amount (rupees) filled in. */
+  onSetOverall: (amount?: string) => void;
   onCreateCustom: () => void;
-  onSetOverall: () => void;
-  onSelectPreset: (preset: { group: string; amount: string }) => void;
 };
 
 /**
- * What the tab looks like before a single budget exists.
+ * What the Budgets tab shows before any budget exists.
  *
- * One idea, one button, then suggestions with the amounts filled in. Anything
- * more — feature lists, chips, "how it works" — was reading material between a
- * new user and their first budget.
+ * One question — how much for the whole month — with tap-to-fill amounts, the
+ * best of which is what was actually spent last month. Category budgets are a
+ * single quiet link: they are an extra, not the starting point.
  */
 export function BudgetStarterView({
-  categories,
   monthLabel,
-  onCreateCustom,
+  lastMonthSpent,
   onSetOverall,
-  onSelectPreset,
+  onCreateCustom,
 }: BudgetStarterViewProps) {
   const theme = useTheme();
-  // Only suggest areas this person still has categories for.
-  const groups = new Set(categories.map((category) => category.group));
-  const presets = POPULAR_PRESETS.filter((preset) => groups.size === 0 || groups.has(preset.group));
+
+  const lastMonth = lastMonthSpent && lastMonthSpent > 0 ? tidyRupees(lastMonthSpent) : null;
+  const amounts = [
+    ...(lastMonth ? [{ rupees: lastMonth, note: 'Like last month' }] : []),
+    ...ROUND_AMOUNTS.filter((value) => value !== lastMonth).map((rupees) => ({ rupees, note: '' })),
+  ].slice(0, 4);
 
   return (
     <View style={{ gap: theme.spacing.xxl, paddingBottom: theme.spacing.xxl }}>
@@ -87,7 +86,7 @@ export function BudgetStarterView({
         <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
         <Text variant="overline" color={theme.colors.heroTextMuted}>
-          {monthLabel}
+          {`Budget for ${monthLabel}`}
         </Text>
         <Text variant="h1" color={theme.colors.heroText} style={{ marginTop: theme.spacing.sm }}>
           How much do you want to spend this month?
@@ -97,82 +96,101 @@ export function BudgetStarterView({
           color={theme.colors.heroTextMuted}
           style={{ marginTop: theme.spacing.sm, lineHeight: 21 }}
         >
-          Set one amount for the month. Paisa shows what is left, how much you can
-          spend each day, and tells you before you run out.
+          One amount for all your spending. Paisa shows what is left and how much
+          you can spend each day.
         </Text>
 
-        <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.xl }}>
-          <Button
-            label="Set monthly budget"
-            leftIcon="plus"
-            variant="brand"
-            size="lg"
-            fullWidth
-            onPress={onSetOverall}
-          />
-          <Button
-            label="Budget one category instead"
-            variant="secondary"
-            size="md"
-            fullWidth
-            onPress={onCreateCustom}
-          />
+        {lastMonthSpent && lastMonthSpent > 0 ? (
+          <Text variant="caption" color={theme.colors.heroText} style={{ marginTop: theme.spacing.md }}>
+            {`Last month you spent ${formatINR(lastMonthSpent)}.`}
+          </Text>
+        ) : null}
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: theme.spacing.sm,
+            marginTop: theme.spacing.lg,
+          }}
+        >
+          {amounts.map((option) => (
+            <Pressable
+              key={option.rupees}
+              onPress={() => {
+                tapFeedback();
+                onSetOverall(String(option.rupees));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatINR(option.rupees * 100)} for the month${option.note ? `, ${option.note}` : ''}`}
+              style={({ pressed }) => ({
+                flexGrow: 1,
+                flexBasis: '45%',
+                paddingVertical: theme.spacing.md,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radius.md,
+                borderWidth: theme.layout.hairline,
+                borderColor: theme.colors.heroTileBorder,
+                backgroundColor: pressed ? theme.colors.heroTileBorder : theme.colors.heroTile,
+                alignItems: 'center',
+                gap: 2,
+              })}
+            >
+              <Text variant="amountSm" color={theme.colors.heroText}>
+                {formatINR(option.rupees * 100)}
+              </Text>
+              {option.note ? (
+                <Text variant="caption" color={theme.colors.heroTextMuted}>
+                  {option.note}
+                </Text>
+              ) : null}
+            </Pressable>
+          ))}
         </View>
+
+        <Button
+          label="Choose my own amount"
+          leftIcon="plus"
+          variant="brand"
+          size="lg"
+          fullWidth
+          onPress={() => onSetOverall()}
+          style={{ marginTop: theme.spacing.lg }}
+        />
       </LinearGradient>
 
-      <View style={{ gap: theme.spacing.md }}>
-        <View style={{ gap: 3 }}>
-          <Text variant="h3">Or start with a suggestion</Text>
-          <Text variant="caption" tone="secondary">
-            Tap one to use it. You can change the amount before saving.
-          </Text>
+      <Card radius="xl" padding="lg">
+        <View style={{ gap: theme.spacing.md }}>
+          <Text variant="label">How alerts work</Text>
+          <AlertLine icon="bellAlert" text="A notification when you have used 80% of the month’s budget. You can pick 70%, 80% or 90%." />
+          <Divider />
+          <AlertLine icon="alertCircle" text="One more if you go over. Never more than that." />
+          <Divider />
+          <AlertLine icon="wallet" text="Every day, the Budgets tab shows how much you can still spend." />
         </View>
+      </Card>
 
-        <Card padding={0} radius="xl">
-          <View style={{ paddingHorizontal: theme.spacing.lg }}>
-            {presets.map((preset, index) => (
-              <Fragment key={preset.group}>
-                {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
-                <Pressable
-                  onPress={() => {
-                    tapFeedback();
-                    onSelectPreset({ group: preset.group, amount: preset.amount });
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${preset.title}, ${formatINR(presetPaise(preset))} a month`}
-                  accessibilityHint="Opens the budget with this amount filled in"
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.md,
-                    paddingVertical: theme.spacing.md,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <CategoryTile icon={preset.icon} hue={preset.icon} size="sm" />
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="label" numberOfLines={1}>
-                      {preset.title}
-                    </Text>
-                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                      {preset.subtitle}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Text variant="amountSm" numberOfLines={1}>
-                      {formatINR(presetPaise(preset))}
-                    </Text>
-                    <Text variant="caption" tone="tertiary">
-                      a month
-                    </Text>
-                  </View>
-                  <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} />
-                </Pressable>
-              </Fragment>
-            ))}
-          </View>
-        </Card>
+      <Button
+        label="Budget only one category instead"
+        variant="ghost"
+        size="md"
+        fullWidth
+        onPress={onCreateCustom}
+      />
+    </View>
+  );
+}
+
+function AlertLine({ icon, text }: { icon: IconName; text: string }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md }}>
+      <View style={{ marginTop: 1 }}>
+        <Icon name={icon} size={17} color={theme.colors.textSecondary} strokeWidth={2} />
       </View>
+      <Text variant="bodySm" tone="secondary" style={{ flex: 1 }}>
+        {text}
+      </Text>
     </View>
   );
 }

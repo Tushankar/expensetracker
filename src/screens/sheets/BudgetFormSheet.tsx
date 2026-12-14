@@ -7,7 +7,9 @@ import {
   useCategories,
   useCreateBudget,
   useDeleteBudget,
+  useNotificationPreferences,
   useUpdateBudget,
+  useUpdateNotificationPreferences,
   type BudgetProgress,
   type Category,
 } from '@/api';
@@ -40,8 +42,8 @@ import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 type Scope = 'overall' | 'category';
 
 const SCOPES: readonly SegmentOption<Scope>[] = [
-  { value: 'overall', label: 'All spending' },
-  { value: 'category', label: 'A category' },
+  { value: 'overall', label: 'Whole month' },
+  { value: 'category', label: 'One category' },
 ];
 
 /** "Swiggy, Zomato, Restaurants & more" — what a whole-group budget counts. */
@@ -119,6 +121,9 @@ export function BudgetFormSheet({
   const [error, setError] = useState<string | undefined>();
 
   const categoriesQuery = useCategories('expense');
+  const prefsQuery = useNotificationPreferences();
+  const updatePrefs = useUpdateNotificationPreferences();
+  const alertsOn = prefsQuery.data?.budgetAlerts ?? true;
   const create = useCreateBudget();
   const update = useUpdateBudget();
   const remove = useDeleteBudget();
@@ -320,6 +325,11 @@ export function BudgetFormSheet({
             {formatAmountInput(amount)}
           </Text>
         </View>
+        {scope === 'overall' ? (
+          <Text variant="caption" tone="tertiary" align="center" style={{ marginTop: theme.spacing.xs }}>
+            Every expense this month counts: food, bills, shopping, everything.
+          </Text>
+        ) : null}
       </View>
 
       {scope === 'category' && !editing ? (
@@ -436,9 +446,58 @@ export function BudgetFormSheet({
       </View>
       <Text variant="caption" tone="tertiary" style={{ marginTop: 6 }}>
         {paise > 0
-          ? `We will tell you when you reach ${formatINR(Math.round((paise * warnAt) / 100))}, and again if you go over.`
-          : 'We will tell you when you are close, and again if you go over.'}
+          ? `You get a notification when you have spent ${formatINR(Math.round((paise * warnAt) / 100))} of ${formatINR(paise)}, and one more if you go over.`
+          : 'You get a notification when you are close, and one more if you go over.'}
       </Text>
+
+      {/* The switch that decides whether any of the above actually arrives. It
+          lives in Settings too, but someone setting up an alert should not have
+          to go looking for it — or find out a month later that it was off. */}
+      <Pressable
+        onPress={() => {
+          tapFeedback();
+          updatePrefs.mutate({ budgetAlerts: !alertsOn });
+        }}
+        disabled={updatePrefs.isPending}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: alertsOn, busy: updatePrefs.isPending }}
+        accessibilityLabel="Budget notifications"
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.md,
+          minHeight: 52,
+          marginTop: theme.spacing.md,
+          paddingHorizontal: theme.spacing.md,
+          borderRadius: theme.radius.md,
+          backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
+        })}
+      >
+        <Icon
+          name="bellAlert"
+          size={17}
+          color={alertsOn ? theme.colors.brandText : theme.colors.textTertiary}
+        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="labelSm">Budget notifications</Text>
+          <Text variant="caption" tone={alertsOn ? 'tertiary' : 'negative'} numberOfLines={2}>
+            {alertsOn ? 'On for all your budgets' : 'Off. You will not get these alerts.'}
+          </Text>
+        </View>
+        <View
+          style={{
+            width: 44,
+            height: 26,
+            borderRadius: 13,
+            padding: 3,
+            justifyContent: 'center',
+            alignItems: alertsOn ? 'flex-end' : 'flex-start',
+            backgroundColor: alertsOn ? theme.colors.brand : theme.colors.surfaceStrong,
+          }}
+        >
+          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' }} />
+        </View>
+      </Pressable>
 
       <Keypad
         onKey={(key) => {
