@@ -2,7 +2,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 
 import type { BudgetProgress } from '@/api/types';
-import { BudgetGauge } from '@/components/budgets/BudgetGauge';
 import { stateColor } from '@/components/budgets/BudgetRow';
 import { Badge, GlassFill, Icon, IconButton, Text, type IconName } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -21,13 +20,12 @@ export type OverallBudgetHeroProps = {
 };
 
 /**
- * The anchor of the Budgets tab: one cap, how full it is, and what that implies
- * for the rest of the month.
+ * The monthly budget, answered in the order people ask about it: how much is
+ * left, how much was spent of how much, and how much can I spend a day from here.
  *
- * The dial carries the state on its own — the notch marks where the app will warn,
- * the fill says how close that is — which lets the figures beside it stay quiet
- * and be read second. Everything below the dial is a consequence of it, never a
- * restatement.
+ * Plain words only. Earlier versions said "ceiling", "cap", "pace" and "drift";
+ * every one of those needed explaining, and a budget that needs explaining is a
+ * budget people stop opening.
  */
 export function OverallBudgetHero({
   budget,
@@ -40,45 +38,43 @@ export function OverallBudgetHero({
 }: OverallBudgetHeroProps) {
   const theme = useTheme();
   const accent = stateColor(budget.state, theme);
+  const over = budget.state === 'exceeded';
 
-  const filled = budget.amount > 0 ? budget.spent / budget.amount : 0;
+  const filled = Math.min(1, budget.amount > 0 ? budget.spent / budget.amount : 0);
 
-  // What is still spendable per day if the rest of the month is to land on target.
-  const safeDaily =
+  // What can still be spent per day if the month is to end on budget.
+  const perDay =
     isCurrentMonth && daysRemaining > 0 && budget.remaining > 0
       ? Math.floor(budget.remaining / daysRemaining)
       : null;
 
-  // Where the spend *should* sit today if the cap were spread evenly over the month.
-  // Pace is the one thing a percentage cannot tell you: 60% used is healthy on the
-  // 20th and alarming on the 5th.
+  // Where spending would be today if the budget were spread evenly. Used only to
+  // say "faster" or "slower than planned" — 60% is fine on the 20th and not on
+  // the 5th, and only the date can tell those apart.
   const expected = totalDays > 0 ? (budget.amount * dayOfMonth) / totalDays : 0;
   const drift = Math.round(budget.spent - expected);
-  const onPace = Math.abs(drift) < budget.amount * 0.02;
+  const onPlan = Math.abs(drift) < budget.amount * 0.03;
 
-  const paceTone = onPace
+  const tip = !isCurrentMonth
+    ? `${monthLabel} is over. This is the final total.`
+    : over
+      ? 'You have spent more than this month’s budget.'
+      : onPlan
+        ? 'You are right on plan for this point in the month.'
+        : drift > 0
+          ? `You are spending faster than planned. Try to stay under ${formatINR(perDay ?? 0)} a day.`
+          : `Good going. You have spent ${formatINR(Math.abs(drift))} less than planned so far.`;
+
+  const tipTone = !isCurrentMonth
     ? theme.colors.heroTextMuted
-    : drift > 0
+    : over
       ? theme.colors.negative
-      : theme.colors.positive;
+      : !onPlan && drift > 0
+        ? theme.colors.warning
+        : theme.colors.positive;
 
-  const paceLine = onPace
-    ? 'Tracking almost exactly on plan for this point in the month'
-    : drift > 0
-      ? `${formatINR(drift)} ahead of an even pace for day ${dayOfMonth}`
-      : `${formatINR(Math.abs(drift))} under an even pace for day ${dayOfMonth}`;
-
-  // Short on purpose: the amount it would otherwise carry is already the line under
-  // the dial, and a badge that wraps drags the whole header row out of shape.
-  const statusLabel =
-    budget.state === 'exceeded'
-      ? 'Over cap'
-      : budget.state === 'warning'
-        ? 'Near cap'
-        : 'On track';
-
-  const statusTone =
-    budget.state === 'exceeded' ? 'negative' : budget.state === 'warning' ? 'warning' : 'positive';
+  const statusLabel = over ? 'Over budget' : budget.state === 'warning' ? 'Almost used' : 'On track';
+  const statusTone = over ? 'negative' : budget.state === 'warning' ? 'warning' : 'positive';
 
   return (
     <LinearGradient
@@ -87,31 +83,24 @@ export function OverallBudgetHero({
       end={{ x: 0.9, y: 1 }}
       style={[
         theme.shadows.md,
-        {
-          borderRadius: theme.radius.xl,
-          overflow: 'hidden',
-          padding: theme.spacing.xl,
-        },
+        { borderRadius: theme.radius.xl, overflow: 'hidden', padding: theme.spacing.xl },
       ]}
     >
-      {/* The lead card: one flat step up from a card, with a hairline rim. */}
       <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <Icon name="gauge" size={15} color={theme.colors.heroTextMuted} strokeWidth={2} />
         <Text
           variant="overline"
           color={theme.colors.heroTextMuted}
           style={{ flex: 1, minWidth: 0 }}
           numberOfLines={1}
         >
-          Monthly ceiling
+          {`${monthLabel} budget`}
         </Text>
         <Badge label={statusLabel} tone={statusTone} />
         <IconButton
-          name="sliders"
-          accessibilityLabel="Edit the overall budget"
-          accessibilityHint="Opens the cap and its alert threshold"
+          name="pencil"
+          accessibilityLabel="Edit the monthly budget"
           size="sm"
           color={theme.colors.heroText}
           onPress={onEdit}
@@ -119,139 +108,104 @@ export function OverallBudgetHero({
         />
       </View>
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.lg,
-          marginTop: theme.spacing.lg,
-        }}
-      >
-        <BudgetGauge
-          value={filled}
-          size={124}
-          thickness={11}
-          color={accent}
-          colorEnd={budget.state === 'on_track' ? theme.colors.brandText : accent}
-          trackColor="rgba(255, 255, 255, 0.10)"
-          warnAt={budget.warnAtPercent / 100}
-          warnColor={theme.colors.heroSurfaceEnd}
-          gradientId="overallBudgetGauge"
-          accessibilityLabel={`${budget.percent} percent of the monthly cap used`}
+      {/* The answer first: what is left, or by how much it is over. */}
+      <View style={{ marginTop: theme.spacing.lg, gap: 2 }}>
+        <Text
+          variant="h1"
+          color={over ? accent : theme.colors.heroText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{ fontSize: 34, lineHeight: 40 }}
         >
-          <Text variant="h1" color={theme.colors.heroText} maxFontSizeMultiplier={1.1}>
-            {`${budget.percent}%`}
-          </Text>
-          <Text variant="caption" color={theme.colors.heroTextMuted} maxFontSizeMultiplier={1.2}>
-            of cap
-          </Text>
-        </BudgetGauge>
-
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text variant="overline" color={theme.colors.heroTextMuted}>
-            Spent
-          </Text>
-          <Text
-            variant="h1"
-            color={theme.colors.heroText}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-          >
-            {formatINR(budget.spent)}
-          </Text>
-          <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
-            {`of ${formatINR(budget.amount)} cap`}
-          </Text>
-
-          <View
-            style={{
-              height: theme.layout.hairline,
-              backgroundColor: theme.colors.heroTileBorder,
-              marginVertical: theme.spacing.sm,
-            }}
-          />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon
-              name={budget.state === 'exceeded' ? 'alertCircle' : 'shieldCheck'}
-              size={14}
-              color={accent}
-              strokeWidth={2.1}
-            />
-            <Text
-              variant="labelSm"
-              color={accent}
-              numberOfLines={1}
-              style={{ flex: 1, minWidth: 0 }}
-            >
-              {budget.state === 'exceeded'
-                ? `${formatINR(budget.overBy)} over`
-                : `${formatINR(budget.remaining)} left`}
-            </Text>
-          </View>
-        </View>
+          {over ? formatINR(budget.overBy) : formatINR(budget.remaining)}
+        </Text>
+        <Text variant="labelSm" color={theme.colors.heroTextMuted}>
+          {over ? 'over budget' : 'left to spend'}
+        </Text>
       </View>
 
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'stretch',
-          backgroundColor: theme.colors.heroTile,
-          borderRadius: theme.radius.lg,
-          borderWidth: theme.layout.hairline,
-          borderColor: theme.colors.heroTileBorder,
-          paddingVertical: theme.spacing.md,
-          marginTop: theme.spacing.lg,
-        }}
+        accessible
+        accessibilityLabel={`${formatINR(budget.spent)} spent of ${formatINR(budget.amount)}, ${budget.percent} percent`}
+        style={{ marginTop: theme.spacing.lg, gap: theme.spacing.sm }}
       >
-        <Pillar
-          icon="gauge"
-          label="Safe daily"
-          value={safeDaily !== null ? `${formatINR(safeDaily)}/d` : '—'}
-        />
-        <PillarDivider />
-        <Pillar
-          icon="flag"
-          label={isCurrentMonth ? 'Days left' : 'Closed'}
-          value={isCurrentMonth ? String(daysRemaining) : `${totalDays}d`}
-        />
-        <PillarDivider />
-        <Pillar icon="bellAlert" label="Alert at" value={`${budget.warnAtPercent}%`} />
+        <View
+          style={{
+            height: 10,
+            borderRadius: 5,
+            overflow: 'hidden',
+            backgroundColor: 'rgba(255, 255, 255, 0.10)',
+          }}
+        >
+          <View
+            style={{
+              width: `${filled * 100}%`,
+              height: '100%',
+              borderRadius: 5,
+              backgroundColor: accent,
+            }}
+          />
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md }}>
+          <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
+            {`${formatINR(budget.spent)} spent of ${formatINR(budget.amount)}`}
+          </Text>
+          <Text variant="caption" color={theme.colors.heroText} numberOfLines={1}>
+            {`${budget.percent}%`}
+          </Text>
+        </View>
       </View>
 
       {isCurrentMonth ? (
         <View
           style={{
             flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            marginTop: theme.spacing.md,
+            alignItems: 'stretch',
+            backgroundColor: theme.colors.heroTile,
+            borderRadius: theme.radius.lg,
+            borderWidth: theme.layout.hairline,
+            borderColor: theme.colors.heroTileBorder,
+            paddingVertical: theme.spacing.md,
+            marginTop: theme.spacing.lg,
           }}
         >
-          <Icon
-            name={drift > 0 ? 'trendingUp' : 'trendingDown'}
-            size={13}
-            color={paceTone}
-            strokeWidth={2.2}
+          <Pillar
+            icon="wallet"
+            label="You can spend"
+            value={perDay !== null ? `${formatINR(perDay)} / day` : '₹0 / day'}
           />
-          <Text
-            variant="caption"
-            color={paceTone}
-            numberOfLines={2}
-            style={{ flex: 1, minWidth: 0 }}
-          >
-            {paceLine}
-          </Text>
+          <View
+            style={{
+              width: theme.layout.hairline,
+              alignSelf: 'center',
+              height: 28,
+              backgroundColor: theme.colors.heroTileBorder,
+            }}
+          />
+          <Pillar
+            icon="calendar"
+            label="Days left"
+            value={`${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}`}
+          />
         </View>
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: theme.spacing.md }}>
-          <Icon name="calendar" size={13} color={theme.colors.heroTextMuted} strokeWidth={2.2} />
-          <Text variant="caption" color={theme.colors.heroTextMuted} numberOfLines={1}>
-            {`${monthLabel} is closed — this is the final figure`}
-          </Text>
+      ) : null}
+
+      <View
+        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: theme.spacing.md }}
+      >
+        <View style={{ marginTop: 2 }}>
+          <Icon
+            name={over ? 'alertCircle' : !isCurrentMonth ? 'calendar' : 'shieldCheck'}
+            size={14}
+            color={tipTone}
+            strokeWidth={2.1}
+          />
         </View>
-      )}
+        <Text variant="caption" color={tipTone} style={{ flex: 1, minWidth: 0 }}>
+          {tip}
+        </Text>
+      </View>
     </LinearGradient>
   );
 }
@@ -280,19 +234,5 @@ function Pillar({ icon, label, value }: { icon: IconName; label: string; value: 
         {value}
       </Text>
     </View>
-  );
-}
-
-function PillarDivider() {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        width: theme.layout.hairline,
-        alignSelf: 'center',
-        height: 28,
-        backgroundColor: theme.colors.heroTileBorder,
-      }}
-    />
   );
 }

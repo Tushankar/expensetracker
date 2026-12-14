@@ -22,6 +22,8 @@ export const createBudgetSchema = z.discriminatedUnion('scope', [
   z.object({
     scope: z.literal('category'),
     categoryId: objectId,
+    /** Cover the category's whole group (Food → Swiggy, Zomato, Restaurants…). */
+    includeGroup: z.boolean().optional(),
     amount: budgetAmount,
     warnAtPercent,
   }),

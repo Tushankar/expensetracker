@@ -4,16 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import type { Category } from '@/api/types';
 import {
-  CategoryTile,
-  Badge,
   Button,
   Card,
+  CategoryTile,
   Divider,
   GlassFill,
   Icon,
   Text,
- 
-  withAlpha,
   type IconName,
 } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -21,64 +18,27 @@ import { formatINR } from '@/utils/currency';
 import { tapFeedback } from '@/utils/haptics';
 
 export type BudgetPreset = {
-  nameMatch: string[];
+  /** The category group the budget covers as a whole. */
+  group: string;
   title: string;
   /** Rupees, as the amount keypad would have them typed. */
   amount: string;
   icon: IconName;
-  color: string;
   subtitle: string;
 };
 
+/**
+ * Typical monthly amounts, one per spending area. Each budgets the whole group —
+ * "Food" counts Swiggy, Zomato, Restaurants and the rest — because that is what
+ * the title promises. A Food budget that ignored Swiggy would be wrong on day one.
+ */
 export const POPULAR_PRESETS: readonly BudgetPreset[] = [
-  {
-    nameMatch: ['food', 'dining', 'restaurant', 'groceries', 'swiggy', 'zomato'],
-    title: 'Food & Dining',
-    amount: '8000',
-    icon: 'food',
-    color: 'food',
-    subtitle: 'Daily meals, groceries & takeout',
-  },
-  {
-    nameMatch: ['transport', 'fuel', 'cab', 'uber', 'ola', 'commute', 'petrol'],
-    title: 'Transport & Fuel',
-    amount: '3500',
-    icon: 'transport',
-    color: 'transport',
-    subtitle: 'Petrol, metro & ride-hails',
-  },
-  {
-    nameMatch: ['shopping', 'clothes', 'electronics', 'lifestyle', 'amazon'],
-    title: 'Shopping & Spends',
-    amount: '5000',
-    icon: 'shopping',
-    color: 'shopping',
-    subtitle: 'Clothing, gadgets & personal',
-  },
-  {
-    nameMatch: ['bills', 'utilities', 'utility', 'electricity', 'wifi', 'recharge'],
-    title: 'Bills & Utilities',
-    amount: '4000',
-    icon: 'bills',
-    color: 'bills',
-    subtitle: 'Electricity, wifi & recharge',
-  },
-  {
-    nameMatch: ['entertainment', 'movies', 'subscriptions', 'ott', 'netflix'],
-    title: 'Entertainment',
-    amount: '2500',
-    icon: 'entertainment',
-    color: 'entertainment',
-    subtitle: 'OTT, movies & outings',
-  },
-  {
-    nameMatch: ['health', 'medical', 'pharmacy', 'fitness', 'doctor'],
-    title: 'Health & Wellness',
-    amount: '2000',
-    icon: 'health',
-    color: 'health',
-    subtitle: 'Medicines, gym & checkups',
-  },
+  { group: 'Food', title: 'Food & eating out', amount: '6000', icon: 'food', subtitle: 'Meals, Swiggy, Zomato, chai' },
+  { group: 'Grocery', title: 'Groceries', amount: '5000', icon: 'grocery', subtitle: 'Vegetables, milk, household' },
+  { group: 'Transport', title: 'Travel & fuel', amount: '3000', icon: 'transport', subtitle: 'Petrol, auto, Uber, metro' },
+  { group: 'Shopping', title: 'Shopping', amount: '4000', icon: 'shopping', subtitle: 'Clothes, Amazon, gadgets' },
+  { group: 'Home', title: 'Bills & rent', amount: '4000', icon: 'home', subtitle: 'Electricity, internet, recharge' },
+  { group: 'Entertainment', title: 'Fun & subscriptions', amount: '1500', icon: 'entertainment', subtitle: 'Movies, Netflix, Spotify' },
 ];
 
 /** Presets are authored in rupees; everything that displays money speaks paise. */
@@ -91,16 +51,15 @@ export type BudgetStarterViewProps = {
   monthLabel: string;
   onCreateCustom: () => void;
   onSetOverall: () => void;
-  onSelectPreset: (preset: { categoryId?: string; amount: string; title: string }) => void;
+  onSelectPreset: (preset: { group: string; amount: string }) => void;
 };
 
 /**
- * What the tab looks like before a single cap exists.
+ * What the tab looks like before a single budget exists.
  *
- * An empty state is the only screen every new user is guaranteed to see, so this
- * one does three jobs in order: say what budgets do here, offer a one-tap way in
- * with amounts already filled, and explain what the app will do with the number
- * once it has it.
+ * One idea, one button, then suggestions with the amounts filled in. Anything
+ * more — feature lists, chips, "how it works" — was reading material between a
+ * new user and their first budget.
  */
 export function BudgetStarterView({
   categories,
@@ -110,24 +69,9 @@ export function BudgetStarterView({
   onSelectPreset,
 }: BudgetStarterViewProps) {
   const theme = useTheme();
-
-  function handlePresetPress(preset: BudgetPreset) {
-    tapFeedback();
-    // Find best category match
-    const matched = categories.find((cat) => {
-      const catLower = cat.name.toLowerCase();
-      return (
-        preset.nameMatch.some((m) => catLower.includes(m)) ||
-        catLower === preset.title.toLowerCase()
-      );
-    });
-
-    onSelectPreset({
-      categoryId: matched?.id,
-      amount: preset.amount,
-      title: preset.title,
-    });
-  }
+  // Only suggest areas this person still has categories for.
+  const groups = new Set(categories.map((category) => category.group));
+  const presets = POPULAR_PRESETS.filter((preset) => groups.size === 0 || groups.has(preset.group));
 
   return (
     <View style={{ gap: theme.spacing.xxl, paddingBottom: theme.spacing.xxl }}>
@@ -137,246 +81,98 @@ export function BudgetStarterView({
         end={{ x: 0.9, y: 1 }}
         style={[
           theme.shadows.md,
-          {
-            borderRadius: theme.radius.xl,
-            overflow: 'hidden',
-            padding: theme.spacing.xl,
-          },
+          { borderRadius: theme.radius.xl, overflow: 'hidden', padding: theme.spacing.xl },
         ]}
       >
-        {/* The lead card: one flat step up from a card, with a hairline rim. */}
         <GlassFill tone="hero" radius="xl" rimColor={theme.colors.heroBorder} />
 
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Badge label="Smart budgeting" tone="brand" />
-          <Text variant="caption" color={theme.colors.heroTextMuted}>
-            {monthLabel}
-          </Text>
-        </View>
-
-        <Text variant="h1" color={theme.colors.heroText} style={{ marginTop: theme.spacing.lg }}>
-          Decide where the month goes
+        <Text variant="overline" color={theme.colors.heroTextMuted}>
+          {monthLabel}
+        </Text>
+        <Text variant="h1" color={theme.colors.heroText} style={{ marginTop: theme.spacing.sm }}>
+          How much do you want to spend this month?
         </Text>
         <Text
           variant="bodySm"
           color={theme.colors.heroTextMuted}
-          style={{ marginTop: theme.spacing.xs, lineHeight: 21 }}
+          style={{ marginTop: theme.spacing.sm, lineHeight: 21 }}
         >
-          Set a cap and Paisa watches the pace for you: a nudge at 80%, a flag the
-          moment you cross it, and a safe daily number in between.
+          Set one amount for the month. Paisa shows what is left, how much you can
+          spend each day, and tells you before you run out.
         </Text>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: theme.spacing.xs,
-            marginTop: theme.spacing.lg,
-          }}
-        >
-          <HeroChip icon="bellAlert" label="80% alerts" />
-          <HeroChip icon="gauge" label="Daily pace" />
-          <HeroChip icon="shieldCheck" label="Category caps" />
-        </View>
 
         <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.xl }}>
           <Button
-            label="Create your first budget"
+            label="Set monthly budget"
             leftIcon="plus"
             variant="brand"
             size="lg"
             fullWidth
-            onPress={onCreateCustom}
+            onPress={onSetOverall}
           />
           <Button
-            label="Set an overall monthly cap"
-            leftIcon="gauge"
+            label="Budget one category instead"
             variant="secondary"
             size="md"
             fullWidth
-            onPress={onSetOverall}
+            onPress={onCreateCustom}
           />
         </View>
       </LinearGradient>
 
       <View style={{ gap: theme.spacing.md }}>
         <View style={{ gap: 3 }}>
-          <Text variant="overline" tone="tertiary">
-            Quick start
-          </Text>
-          <Text variant="h3">Recommended starter caps</Text>
+          <Text variant="h3">Or start with a suggestion</Text>
           <Text variant="caption" tone="secondary">
-            Typical monthly limits for an Indian household. Tap one: the amount is
-            already filled in, and you can change it before saving.
+            Tap one to use it. You can change the amount before saving.
           </Text>
         </View>
 
         <Card padding={0} radius="xl">
           <View style={{ paddingHorizontal: theme.spacing.lg }}>
-            {POPULAR_PRESETS.map((preset, index) => {
-              return (
-                <Fragment key={preset.title}>
-                  {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
-                  <Pressable
-                    onPress={() => handlePresetPress(preset)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${preset.title}, ${formatINR(presetPaise(preset))} a month`}
-                    accessibilityHint="Opens the budget sheet with this amount filled in"
-                    style={({ pressed }) => ({
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                      paddingVertical: theme.spacing.md,
-                      opacity: pressed ? 0.7 : 1,
-                    })}
-                  >
-                    <CategoryTile icon={preset.icon} hue={preset.icon} size="sm" />
-
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text variant="label" numberOfLines={1}>
-                        {preset.title}
-                      </Text>
-                      <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                        {preset.subtitle}
-                      </Text>
-                    </View>
-
-                    <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                      <Text variant="amountSm" numberOfLines={1}>
-                        {formatINR(presetPaise(preset))}
-                      </Text>
-                      <Text variant="caption" tone="tertiary">
-                        per month
-                      </Text>
-                    </View>
-
-                    <View
-                      style={{
-                        width: 30,
-                        height: 30,
-                        borderRadius: 15,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.colors.surfaceMuted,
-                        borderWidth: theme.layout.hairline,
-                        borderColor: theme.colors.border,
-                      }}
-                    >
-                      <Icon
-                        name="plus"
-                        size={15}
-                        color={theme.colors.textSecondary}
-                        strokeWidth={2.4}
-                      />
-                    </View>
-                  </Pressable>
-                </Fragment>
-              );
-            })}
+            {presets.map((preset, index) => (
+              <Fragment key={preset.group}>
+                {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
+                <Pressable
+                  onPress={() => {
+                    tapFeedback();
+                    onSelectPreset({ group: preset.group, amount: preset.amount });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${preset.title}, ${formatINR(presetPaise(preset))} a month`}
+                  accessibilityHint="Opens the budget with this amount filled in"
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.md,
+                    paddingVertical: theme.spacing.md,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <CategoryTile icon={preset.icon} hue={preset.icon} size="sm" />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text variant="label" numberOfLines={1}>
+                      {preset.title}
+                    </Text>
+                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                      {preset.subtitle}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                    <Text variant="amountSm" numberOfLines={1}>
+                      {formatINR(presetPaise(preset))}
+                    </Text>
+                    <Text variant="caption" tone="tertiary">
+                      a month
+                    </Text>
+                  </View>
+                  <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} />
+                </Pressable>
+              </Fragment>
+            ))}
           </View>
         </Card>
       </View>
-
-      <View style={{ gap: theme.spacing.md }}>
-        <View style={{ gap: 3 }}>
-          <Text variant="overline" tone="tertiary">
-            How it works
-          </Text>
-          <Text variant="h3">What a cap gets you</Text>
-        </View>
-
-        <Card radius="xl" padding="lg">
-          <View style={{ gap: theme.spacing.lg }}>
-            <Feature
-              icon="bellAlert"
-              tint={theme.colors.warning}
-              title="A warning, not a post-mortem"
-              body="One push at 80% of the cap and one if you cross it. Never more than that, and never after the money has already gone."
-            />
-            <Divider />
-            <Feature
-              icon="gauge"
-              tint={theme.colors.brandText}
-              title="A safe number for today"
-              body="Paisa divides what is left by the days that remain, so there is always one figure to spend against rather than a total to interpret."
-            />
-            <Divider />
-            <Feature
-              icon="shieldCheck"
-              tint={theme.colors.positive}
-              title="Guardrails per category"
-              body="Dining and impulse shopping get their own ceilings, so neither can quietly eat the month's bills or savings."
-            />
-          </View>
-        </Card>
-      </View>
-    </View>
-  );
-}
-
-function Feature({
-  icon,
-  tint,
-  title,
-  body,
-}: {
-  icon: IconName;
-  tint: string;
-  title: string;
-  body: string;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md }}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: theme.radius.sm,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: withAlpha(tint, 0.14),
-          borderWidth: theme.layout.hairline,
-          borderColor: withAlpha(tint, 0.22),
-          marginTop: 1,
-        }}
-      >
-        <Icon name={icon} size={19} color={tint} strokeWidth={2} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text variant="label">{title}</Text>
-        <Text variant="bodySm" tone="secondary" style={{ lineHeight: 20 }}>
-          {body}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function HeroChip({ icon, label }: { icon: IconName; label: string }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        paddingHorizontal: 10,
-        height: 28,
-        borderRadius: theme.radius.pill,
-        backgroundColor: theme.colors.heroTile,
-        borderWidth: theme.layout.hairline,
-        borderColor: theme.colors.heroTileBorder,
-      }}
-    >
-      <Icon name={icon} size={13} color={theme.colors.heroTextMuted} strokeWidth={2} />
-      <Text variant="caption" color={theme.colors.heroText}>
-        {label}
-      </Text>
     </View>
   );
 }

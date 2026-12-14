@@ -221,6 +221,10 @@ export const DEFAULT_CATEGORIES: readonly SeedGroup[] = [
     color: 'income',
     items: [
       { name: 'Salary', icon: 'briefcase' },
+      // Money from home: a parent, a sibling, a spouse. For a student or someone
+      // starting out this is the main income, and "Other" hides it.
+      { name: 'From Family', icon: 'users' },
+      { name: 'Pocket Money', icon: 'wallet' },
       { name: 'Business', icon: 'briefcase' },
       { name: 'Freelance', icon: 'laptop' },
       { name: 'Bonus', icon: 'gift' },
@@ -271,8 +275,11 @@ export function flattenDefaults(): FlatSeedCategory[] {
  * The accounts a new user starts with. Cash plus one bank account is the minimum
  * that makes the very first transfer possible — an app that opens on an empty
  * account list makes the first thing anyone tries to do fail.
+ *
+ * The bank comes first, because it is the default everywhere: UPI, cards and net
+ * banking all draw on it, and most money leaves an Indian wallet that way.
  */
 export const DEFAULT_ACCOUNTS = [
-  { name: 'Cash', type: 'cash' as const, icon: 'cash', color: '#2BD98C' },
   { name: 'Bank Account', type: 'bank' as const, icon: 'bank', color: '#4C8DFF' },
+  { name: 'Cash', type: 'cash' as const, icon: 'cash', color: '#2BD98C' },
 ] as const;

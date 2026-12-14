@@ -29,6 +29,13 @@ const budgetSchema = new Schema(
      * while the same slice of a ₹2,000 coffee budget is worth knowing about.
      */
     warnAtPercent: { type: Number, required: true, default: 80, min: 50, max: 99 },
+    /**
+     * True when the budget covers the category's whole group — "Food" meaning
+     * Swiggy, Zomato, Restaurants and every other food category, which is what
+     * people mean when they say "my food budget". The category is then only an
+     * anchor that names the group. No index involves it.
+     */
+    includeGroup: { type: Boolean, required: true, default: false },
     isActive: { type: Boolean, required: true, default: true },
   },
   { timestamps: true },

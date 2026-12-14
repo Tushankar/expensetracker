@@ -43,6 +43,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { AccountPicker, CategoryPicker, MethodPicker } from '@/screens/sheets/pickers';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
+import { defaultAccount, fitMethod, methodsFor } from '@/utils/paymentMethods';
 import {
   RUPEE,
   applyAmountKey,
@@ -149,7 +150,7 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
   const exists = (list: { id: string }[], id?: string) =>
     Boolean(id) && list.some((entry) => entry.id === id);
 
-  const accountId = exists(accounts, accountPick) ? accountPick : accounts[0]?.id;
+  const accountId = exists(accounts, accountPick) ? accountPick : defaultAccount(accounts)?.id;
   const destinationId =
     type !== 'transfer'
       ? undefined
@@ -162,9 +163,9 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
       : exists(categories, categoryPick)
         ? categoryPick
         : categories[0]?.id;
-  const method = methodPick ?? 'upi';
-
   const account = accounts.find((entry) => entry.id === accountId);
+  // The method follows the account — see `utils/paymentMethods.ts`.
+  const method = type === 'transfer' ? (methodPick ?? 'upi') : fitMethod(account, methodPick);
   const destination = accounts.find((entry) => entry.id === destinationId);
   const category = categories.find((entry) => entry.id === categoryId);
 
@@ -534,6 +535,7 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
         accountId={accountId}
         destinationId={destinationId}
         method={method}
+        methods={type === 'transfer' ? undefined : methodsFor(account)}
         startDate={startDate}
         maxStart={new Date(now + 365 * 86_400_000)}
         unit={unit}
@@ -544,7 +546,10 @@ function RecurringForm({ existing }: { existing?: RecurringRule }) {
         }}
         onPickAccount={(picked: Account) => {
           if (picker === 'destination') setDestinationPick(picked.id);
-          else setAccountPick(picked.id);
+          else {
+            setAccountPick(picked.id);
+            setMethodPick(undefined);
+          }
           setPicker('none');
         }}
         onPickMethod={(picked) => {
@@ -671,6 +676,8 @@ type PickerSheetsProps = {
   accountId?: string;
   destinationId?: string;
   method: PaymentMethod;
+  /** The methods the chosen account can take. Every method when absent. */
+  methods?: readonly PaymentMethod[];
   startDate: Date;
   maxStart: Date;
   unit: RecurrenceUnit;
@@ -724,7 +731,11 @@ function PickerSheets(props: PickerSheetsProps) {
       ) : null}
 
       {picker === 'method' ? (
-        <MethodPicker selected={props.method} onSelect={props.onPickMethod} />
+        <MethodPicker
+          selected={props.method}
+          methods={props.methods}
+          onSelect={props.onPickMethod}
+        />
       ) : null}
 
       {picker === 'start' ? (

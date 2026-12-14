@@ -40,9 +40,18 @@ import { errorFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
 type Scope = 'overall' | 'category';
 
 const SCOPES: readonly SegmentOption<Scope>[] = [
-  { value: 'overall', label: 'Everything' },
-  { value: 'category', label: 'One category' },
+  { value: 'overall', label: 'All spending' },
+  { value: 'category', label: 'A category' },
 ];
+
+/** "Swiggy, Zomato, Restaurants & more" — what a whole-group budget counts. */
+function groupSample(categories: Category[], group: string): string {
+  const names = categories.filter((entry) => entry.group === group).map((entry) => entry.name);
+  const shown = names.filter((name) => name !== group).slice(0, 3);
+  return names.length > shown.length + 1 ? `${shown.join(', ')} & more` : shown.join(', ');
+}
+
+const NO_GROUPS = new Set<string>();
 
 /** The thresholds worth offering. A slider for a number with three useful values is theatre. */
 const WARN_OPTIONS = [70, 80, 90] as const;
@@ -53,11 +62,15 @@ export type BudgetFormSheetProps = {
   budget: BudgetProgress | null;
   /** Hides the "Everything" option when an overall budget already exists. */
   hasOverall: boolean;
-  /** Categories that already have a cap, so the picker cannot offer a duplicate. */
+  /** Categories that already have a budget, so the picker cannot offer a duplicate. */
   budgetedCategoryIds: Set<string>;
+  /** Groups that already have a whole-group budget. */
+  budgetedGroups?: Set<string>;
   onClose: () => void;
   initialScope?: Scope;
   initialCategoryId?: string;
+  /** Opens on a whole group, e.g. "Food" from a starter suggestion. */
+  initialGroup?: string;
   initialAmount?: string;
 };
 
@@ -76,9 +89,11 @@ export function BudgetFormSheet({
   budget,
   hasOverall,
   budgetedCategoryIds,
+  budgetedGroups = NO_GROUPS,
   onClose,
   initialScope,
   initialCategoryId,
+  initialGroup,
   initialAmount,
 }: BudgetFormSheetProps) {
   const theme = useTheme();
@@ -92,6 +107,11 @@ export function BudgetFormSheet({
   const [categoryId, setCategoryId] = useState<string | undefined>(
     budget?.categoryId ?? initialCategoryId ?? undefined,
   );
+  /**
+   * A whole group ("Food") rather than one category. Most people mean the group
+   * when they say "my food budget": Swiggy, Zomato and Restaurants all count.
+   */
+  const [group, setGroup] = useState<string | undefined>(initialGroup);
   const [amount, setAmount] = useState(
     budget ? paiseToRupeeInput(budget.amount) : (initialAmount ?? ''),
   );
@@ -105,11 +125,15 @@ export function BudgetFormSheet({
   const saving = create.isPending || update.isPending;
 
   const allCategories = categoriesQuery.data?.categories ?? [];
-  // A category that already has a cap would only ever produce a 409.
+  // A category that already has a budget would only ever produce a 409.
   const available = allCategories.filter(
     (category) => category.id === categoryId || !budgetedCategoryIds.has(category.id),
   );
   const category = allCategories.find((entry) => entry.id === categoryId);
+  // The group's first category anchors a whole-group budget; the server moves the
+  // anchor along if that one already has a budget of its own.
+  const groupAnchor = group ? allCategories.find((entry) => entry.group === group) : undefined;
+  const targetName = group ?? category?.name;
 
   const paise = rupeesToPaise(amount);
 
@@ -119,8 +143,8 @@ export function BudgetFormSheet({
       errorFeedback();
       return;
     }
-    if (scope === 'category' && !categoryId) {
-      setError('Pick a category to cap');
+    if (scope === 'category' && !categoryId && !groupAnchor) {
+      setError('Pick what this budget is for');
       errorFeedback();
       return;
     }
@@ -135,13 +159,26 @@ export function BudgetFormSheet({
         await create.mutateAsync(
           scope === 'overall'
             ? { scope: 'overall', amount: paise, warnAtPercent: warnAt }
-            : { scope: 'category', categoryId: categoryId as string, amount: paise, warnAtPercent: warnAt },
+            : groupAnchor
+              ? {
+                  scope: 'category',
+                  categoryId: groupAnchor.id,
+                  includeGroup: true,
+                  amount: paise,
+                  warnAtPercent: warnAt,
+                }
+              : {
+                  scope: 'category',
+                  categoryId: categoryId as string,
+                  amount: paise,
+                  warnAtPercent: warnAt,
+                },
         );
       }
       successFeedback();
       showToast({
         message: editing ? 'Budget updated' : 'Budget set',
-        detail: `${scope === 'overall' ? 'Overall' : (category?.name ?? 'Category')}  ·  ${formatINR(paise)} a month`,
+        detail: `${scope === 'overall' ? 'All spending' : (budget?.categoryName ?? targetName ?? 'Category')}  ·  ${formatINR(paise)} a month`,
       });
       onClose();
     } catch (cause) {
@@ -158,7 +195,7 @@ export function BudgetFormSheet({
     if (!budget) return;
     showAlert(
       'Remove this budget?',
-      'Your transactions stay exactly as they are — only the cap goes.',
+      'Your transactions stay exactly as they are. Only the budget goes.',
       [
         { text: 'Keep it', style: 'cancel' },
         {
@@ -186,14 +223,25 @@ export function BudgetFormSheet({
       <BottomSheet
         visible={visible}
         onClose={() => setStep('form')}
-        title="Cap which category?"
+        title="Budget for what?"
         maxHeightRatio={0.9}
       >
         <CategoryList
           categories={available}
-          selectedId={categoryId}
+          allCategories={allCategories}
+          budgetedGroups={budgetedGroups}
+          selectedId={group ? undefined : categoryId}
+          selectedGroup={group}
+          onSelectGroup={(picked) => {
+            setGroup(picked);
+            setCategoryId(undefined);
+            setError(undefined);
+            setStep('form');
+          }}
           onSelect={(picked) => {
             setCategoryId(picked.id);
+            setGroup(undefined);
+            setError(undefined);
             setStep('form');
           }}
         />
@@ -255,7 +303,7 @@ export function BudgetFormSheet({
 
       <View style={{ alignItems: 'center', paddingVertical: theme.spacing.xl }}>
         <Text variant="caption" tone="tertiary" style={{ marginBottom: theme.spacing.xs }}>
-          Monthly cap
+          {scope === 'overall' ? 'How much for the whole month?' : 'How much per month?'}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
           <Text variant="h2" tone="tertiary" style={{ marginTop: 6 }} maxFontSizeMultiplier={1.2}>
@@ -267,7 +315,7 @@ export function BudgetFormSheet({
             numberOfLines={1}
             adjustsFontSizeToFit
             maxFontSizeMultiplier={1.15}
-            accessibilityLabel={`Cap ${formatAmountInput(amount)} rupees`}
+            accessibilityLabel={`Budget ${formatAmountInput(amount)} rupees`}
           >
             {formatAmountInput(amount)}
           </Text>
@@ -281,7 +329,7 @@ export function BudgetFormSheet({
             setStep('category');
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Category, ${category?.name ?? 'not chosen'}`}
+          accessibilityLabel={`Budget for, ${targetName ?? 'not chosen'}`}
           accessibilityHint="Opens the category picker"
           style={({ pressed }) => ({
             flexDirection: 'row',
@@ -293,14 +341,23 @@ export function BudgetFormSheet({
             backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
           })}
         >
-          <CategoryTile icon={toIconName(category?.icon)} hue={category?.color} size="sm" />
+          <CategoryTile
+            icon={toIconName((groupAnchor ?? category)?.icon)}
+            hue={(groupAnchor ?? category)?.color}
+            size="sm"
+          />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="caption" tone="tertiary">
-              Category
+              Budget for
             </Text>
             <Text variant="labelSm" numberOfLines={1}>
-              {category?.name ?? 'Pick one'}
+              {targetName ?? 'Pick a category'}
             </Text>
+            {group ? (
+              <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                {`Includes ${groupSample(allCategories, group)}`}
+              </Text>
+            ) : null}
           </View>
           <Icon name="chevronDown" size={14} color={theme.colors.textTertiary} />
         </Pressable>
@@ -323,9 +380,16 @@ export function BudgetFormSheet({
             hue={budget.categoryColor}
             size="sm"
           />
-          <Text variant="labelSm" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
-            {budget.categoryName}
-          </Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="labelSm" numberOfLines={1}>
+              {budget.categoryName}
+            </Text>
+            {budget.includeGroup ? (
+              <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                {`Includes ${groupSample(allCategories, budget.categoryName)}`}
+              </Text>
+            ) : null}
+          </View>
         </View>
       ) : null}
 
@@ -334,7 +398,7 @@ export function BudgetFormSheet({
         tone="secondary"
         style={{ marginTop: theme.spacing.xl, marginBottom: theme.spacing.sm }}
       >
-        Warn me at
+        Alert me when I have used
       </Text>
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         {WARN_OPTIONS.map((option) => {
@@ -372,8 +436,8 @@ export function BudgetFormSheet({
       </View>
       <Text variant="caption" tone="tertiary" style={{ marginTop: 6 }}>
         {paise > 0
-          ? `One alert at ${formatINR(Math.round((paise * warnAt) / 100))}, and one if you go over.`
-          : 'One alert on the way up, and one if you go over. Never more.'}
+          ? `We will tell you when you reach ${formatINR(Math.round((paise * warnAt) / 100))}, and again if you go over.`
+          : 'We will tell you when you are close, and again if you go over.'}
       </Text>
 
       <Keypad
@@ -401,11 +465,21 @@ export function BudgetFormSheet({
 
 function CategoryList({
   categories,
+  allCategories,
+  budgetedGroups,
   selectedId,
+  selectedGroup,
+  onSelectGroup,
   onSelect,
 }: {
+  /** The single categories that can still take a budget. */
   categories: Category[];
+  /** Every expense category, for the groups and their samples. */
+  allCategories: Category[];
+  budgetedGroups: Set<string>;
   selectedId?: string;
+  selectedGroup?: string;
+  onSelectGroup: (group: string) => void;
   onSelect: (category: Category) => void;
 }) {
   const theme = useTheme();
@@ -420,6 +494,13 @@ function CategoryList({
       )
     : categories;
 
+  // Whole groups first: "Food" is what most people mean by a food budget.
+  const groups = [...new Set(allCategories.map((category) => category.group))].filter(
+    (group) =>
+      (!budgetedGroups.has(group) || group === selectedGroup) &&
+      (!needle || group.toLowerCase().includes(needle)),
+  );
+
   return (
     <View>
       <Input
@@ -431,6 +512,65 @@ function CategoryList({
         autoCapitalize="none"
         containerStyle={{ marginBottom: theme.spacing.lg }}
       />
+
+      {groups.length > 0 ? (
+        <View style={{ marginBottom: theme.spacing.lg }}>
+          <Text
+            variant="overline"
+            tone="tertiary"
+            style={{ marginBottom: 6, paddingHorizontal: theme.spacing.sm }}
+          >
+            Whole area (recommended)
+          </Text>
+          {groups.map((group, index) => {
+            const first = allCategories.find((category) => category.group === group);
+            return (
+              <View key={group}>
+                {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
+                <Pressable
+                  onPress={() => {
+                    tapFeedback();
+                    onSelectGroup(group);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${group}, includes ${groupSample(allCategories, group)}`}
+                  accessibilityState={{ selected: group === selectedGroup }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.md,
+                    minHeight: 56,
+                    paddingHorizontal: theme.spacing.sm,
+                    borderRadius: theme.radius.md,
+                    backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
+                  })}
+                >
+                  <CategoryTile icon={toIconName(first?.icon)} hue={first?.color} size="sm" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="label" numberOfLines={1}>
+                      {group}
+                    </Text>
+                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                      {groupSample(allCategories, group)}
+                    </Text>
+                  </View>
+                  {group === selectedGroup ? (
+                    <Icon name="check" size={18} color={theme.colors.brandText} />
+                  ) : null}
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      <Text
+        variant="overline"
+        tone="tertiary"
+        style={{ marginBottom: 6, paddingHorizontal: theme.spacing.sm }}
+      >
+        Or one exact category
+      </Text>
 
       {matching.length === 0 ? (
         <Text variant="bodySm" tone="tertiary" align="center" style={{ paddingVertical: theme.spacing.xxl }}>

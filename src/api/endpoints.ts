@@ -12,6 +12,7 @@ import type {
   UpdateNotificationPreferences,
   CategorySuggestion,
   DeletionSummary,
+  ResetSummary,
   FilteredSummary,
   MerchantMemory,
   MerchantSuggestion,
@@ -593,6 +594,17 @@ export const dataApi = {
       method: 'DELETE',
       body: { password, confirm: 'DELETE' },
     }).then((data) => data.deleted);
+  },
+
+  /**
+   * Clears every transaction, account, budget, person and category and puts the
+   * starter set back. Password-confirmed on the server; the sign-in stays.
+   */
+  resetData(password: string) {
+    return requestData<{ reset: ResetSummary }>('/users/me/reset', {
+      method: 'POST',
+      body: { password, confirm: 'RESET' },
+    }).then((data) => data.reset);
   },
 };
 

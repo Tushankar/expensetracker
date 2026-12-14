@@ -60,7 +60,8 @@ import {
   paiseToRupeeInput,
   rupeesToPaise,
 } from '@/utils/currency';
-import { rankCategoryChips, recentCategoryIds } from '@/utils/categoryChips';
+import { frequentCategoryIds, rankCategoryChips, recentCategoryIds } from '@/utils/categoryChips';
+import { defaultAccount, fitMethod, methodsFor } from '@/utils/paymentMethods';
 import { formatDayLabel } from '@/utils/date';
 import { showAlert } from '@/utils/alert';
 import { errorFeedback, mediumFeedback, successFeedback, tapFeedback } from '@/utils/haptics';
@@ -96,8 +97,11 @@ const ROOMY_HEIGHT = 900;
 const COMPACT_HEIGHT = 800;
 const TINY_HEIGHT = 700;
 
-/** Recent transactions read for the category chips. A few weeks of a typical ledger. */
-const CHIP_HISTORY = 40;
+/**
+ * Recent transactions read for the category chips and the "Your categories"
+ * section of the picker. A month or two of a typical ledger.
+ */
+const CHIP_HISTORY = 100;
 
 /**
  * Which panel the sheet is showing. `form` is the amount pad — the default, and
@@ -121,7 +125,7 @@ type Step =
 
 const STEP_TITLE: Record<Exclude<Step, 'form'>, string> = {
   category: 'Choose a category',
-  account: 'Pay from',
+  account: 'Paid with',
   destination: 'Transfer to',
   method: 'How did you pay?',
   date: 'When was this?',
@@ -186,13 +190,12 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   const [note, setNote] = useState(editing?.description ?? '');
 
   // Opens "More" when an edited transaction has something in it. The date always
-  // shows in the details pane now, and the note does too unless the screen is
-  // short, so neither is a reason to open it on its own.
+  // shows in the details pane, the payment method is part of the account cell,
+  // and an income's "received from" is inline — none is a reason on its own.
   const [showDetails, setShowDetails] = useState(
     Boolean(
-      editing?.merchant ||
-        (compact && editing?.description) ||
-        (editing && editing.paymentMethod && editing.paymentMethod !== 'upi'),
+      (editing?.type !== 'income' && editing?.merchant) ||
+        ((compact || editing?.type === 'income') && editing?.description),
     ),
   );
   const [error, setError] = useState<string | undefined>();
@@ -245,13 +248,14 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   const exists = (list: { id: string }[], id?: string) =>
     Boolean(id) && list.some((entry) => entry.id === id);
 
-  // An explicit pick wins, then the last thing used for this type, then the first
-  // option. Each fallback is only consulted when the one above it is not available.
+  // An explicit pick wins, then the last thing used for this type, then the bank
+  // account (see `defaultAccount`). Each fallback is only consulted when the one
+  // above it is not available.
   const accountId = exists(accounts, accountPick)
     ? accountPick
     : exists(accounts, remembered?.accountId)
       ? remembered?.accountId
-      : accounts[0]?.id;
+      : defaultAccount(accounts)?.id;
 
   const destinationId =
     type !== 'transfer'
@@ -272,11 +276,19 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           ? remembered?.categoryId
           : categories[0]?.id;
 
-  const method = methodPick ?? remembered?.paymentMethod ?? 'upi';
-
   const account = accounts.find((entry) => entry.id === accountId);
   const destination = accounts.find((entry) => entry.id === destinationId);
   const category = categories.find((entry) => entry.id === categoryId);
+
+  // The method follows the account: Cash is always a cash payment, a bank account
+  // is UPI unless card or net banking was chosen. A pick the account cannot take
+  // (Cash, after switching to the bank) simply falls through to its default.
+  const accountMethods = methodsFor(account);
+  const method: PaymentMethod =
+    type === 'transfer'
+      ? (methodPick ?? remembered?.paymentMethod ?? 'upi')
+      : fitMethod(account, methodPick, remembered?.paymentMethod);
+  const methodChoice = type !== 'transfer' && accountMethods.length > 1;
 
   /**
    * The chip row: the categories this person actually files under, most recent
@@ -290,6 +302,11 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
   });
   const recentIds = useMemo(
     () => recentCategoryIds(historyQuery.transactions),
+    [historyQuery.transactions],
+  );
+  // The full picker opens on the categories this person files under most.
+  const frequentIds = useMemo(
+    () => frequentCategoryIds(historyQuery.transactions),
     [historyQuery.transactions],
   );
   // The category the sheet opened on, pinned for the session (see
@@ -878,7 +895,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
             setStep('form');
           }
         }}
-        title={STEP_TITLE[step]}
+        title={step === 'account' && type === 'income' ? 'Received in' : STEP_TITLE[step]}
         subtitle={`${RUPEE}${formatAmountInput(amount)}`}
         maxHeightRatio={SHEET_HEIGHT_RATIO}
       >
@@ -886,10 +903,12 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           step={step}
           accounts={accounts}
           categories={categories}
+          frequentIds={frequentIds}
           categoryId={categoryId}
           accountId={accountId}
           destinationId={destinationId}
           method={method}
+          methods={type === 'transfer' ? undefined : accountMethods}
           date={date}
           onPickCategory={(picked: Category) => {
             setCategoryPick(picked.id);
@@ -907,7 +926,12 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           }}
           onPickAccount={(picked: Account) => {
             if (step === 'destination') setDestinationPick(picked.id);
-            else setAccountPick(picked.id);
+            else {
+              setAccountPick(picked.id);
+              // A new account brings its own way of paying: Cash means cash, the
+              // bank means UPI unless card or net banking is chosen again.
+              setMethodPick(undefined);
+            }
             setStep('form');
           }}
           onPickMethod={(picked) => {
@@ -924,17 +948,27 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
     );
   }
 
-  const accountLabel = account
+  const accountName = account
     ? `${account.name}${account.last4 ? ` ··${account.last4}` : ''}`
     : 'Pick account';
 
+  // "UPI · Bank Account": how and from where, in one cell, so the two can never
+  // disagree on screen. Cash and cards need no prefix — the account says it.
+  const accountLabel =
+    type === 'expense' && account && accountMethods.length > 1
+      ? `${PAYMENT_METHOD_LABEL[method]} · ${accountName}`
+      : accountName;
+
+  // An income's most useful detail is who it came from — Papa, the office, a
+  // client — so that field sits where the note does, and the note moves to More.
+  const fromInline = type === 'income';
+
   // On a short screen the note joins the other optional fields under "More", so
   // the keypad and Save still fit without scrolling.
-  const noteInline = !compact;
+  const noteInline = !compact && !fromInline;
 
   const moreSummary = [
-    type !== 'transfer' ? PAYMENT_METHOD_LABEL[method] : undefined,
-    type !== 'transfer' ? merchant.trim() || undefined : undefined,
+    type === 'expense' ? merchant.trim() || undefined : undefined,
     !noteInline && note.trim() ? 'Note' : undefined,
     receipt ? 'Receipt attached' : undefined,
   ]
@@ -1208,7 +1242,19 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           marginTop: roomy ? theme.spacing.lg : tiny ? theme.spacing.sm : theme.spacing.md,
         }}
       >
-        {noteInline ? (
+        {fromInline ? (
+          <>
+            <NoteField
+              value={merchant}
+              onChange={setMerchant}
+              icon="users"
+              placeholder="Received from? Papa, office, client…"
+              accessibilityLabel="Received from"
+              maxLength={120}
+            />
+            <Divider />
+          </>
+        ) : noteInline ? (
           <>
             <NoteField value={note} onChange={setNote} />
             <Divider />
@@ -1233,7 +1279,7 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
           ) : (
             <DetailCell
               icon={account ? toIconName(account.icon) : 'wallet'}
-              label={type === 'income' ? 'Into' : 'Pay from'}
+              label={type === 'income' ? 'Received in' : 'Paid with'}
               value={accountLabel}
               onPress={() => setStep('account')}
             />
@@ -1282,21 +1328,23 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
               </Pressable>
             </View>
 
-            {type !== 'transfer' ? (
+            {/* Only when the account can pay more than one way — a bank by UPI,
+                card or net banking. Cash and cards have nothing to choose. */}
+            {methodChoice ? (
               <Selector
-                label="Method"
+                label={type === 'income' ? 'Received by' : 'Paid by'}
                 value={PAYMENT_METHOD_LABEL[method]}
                 icon="card"
                 onPress={() => setStep('method')}
               />
             ) : null}
 
-            {/* Merchant (Paid to / Source) */}
-            {type !== 'transfer' ? (
+            {/* Paid to. An income's "received from" is inline above instead. */}
+            {type === 'expense' ? (
               <>
                 <Input
-                  label={type === 'income' ? 'Source' : 'Paid to'}
-                  placeholder={type === 'income' ? 'Salary, freelance…' : 'Swiggy, Indian Oil…'}
+                  label="Paid to"
+                  placeholder="Swiggy, Indian Oil…"
                   value={merchant}
                   onChangeText={setMerchant}
                   onBlur={requestSuggestion}
@@ -1449,13 +1497,30 @@ function DetailCell({
   );
 }
 
+type NoteFieldProps = {
+  value: string;
+  onChange: (next: string) => void;
+  icon?: IconName;
+  placeholder?: string;
+  accessibilityLabel?: string;
+  maxLength?: number;
+};
+
 /**
- * The note, inline at the top of the details pane.
+ * One bare line at the top of the details pane: the note for an expense, "who
+ * sent it" for an income.
  *
  * A bare field rather than a labelled `Input`: the pane is already the frame, and
  * a box inside a box is how a form starts to look like paperwork.
  */
-function NoteField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+function NoteField({
+  value,
+  onChange,
+  icon = 'pencil',
+  placeholder = 'Add a note',
+  accessibilityLabel = 'Note',
+  maxLength = 500,
+}: NoteFieldProps) {
   const theme = useTheme();
 
   return (
@@ -1468,16 +1533,16 @@ function NoteField({ value, onChange }: { value: string; onChange: (next: string
         paddingHorizontal: theme.spacing.md,
       }}
     >
-      <Icon name="pencil" size={16} color={theme.colors.textSecondary} strokeWidth={1.9} />
+      <Icon name={icon} size={16} color={theme.colors.textSecondary} strokeWidth={1.9} />
       <TextInput
         value={value}
         onChangeText={onChange}
         nativeID="transaction-note-input"
-        placeholder="Add a note"
+        placeholder={placeholder}
         placeholderTextColor={theme.colors.textTertiary}
-        accessibilityLabel="Note"
+        accessibilityLabel={accessibilityLabel}
         returnKeyType="done"
-        maxLength={500}
+        maxLength={maxLength}
         style={{
           flex: 1,
           // Native default; on the web it keeps the field above the glass.
@@ -1627,10 +1692,13 @@ type PickerPanelProps = {
   step: Exclude<Step, 'form'>;
   accounts: Account[];
   categories: Category[];
+  frequentIds: string[];
   categoryId?: string;
   accountId?: string;
   destinationId?: string;
   method: PaymentMethod;
+  /** The methods the chosen account can take. Every method when absent. */
+  methods?: readonly PaymentMethod[];
   date: Date;
   onPickCategory: (category: Category) => void;
   onPickAccount: (account: Account) => void;
@@ -1644,6 +1712,7 @@ function PickerPanel(props: PickerPanelProps) {
       return (
         <CategoryPicker
           categories={props.categories}
+          frequentIds={props.frequentIds}
           selectedId={props.categoryId}
           onSelect={props.onPickCategory}
         />
@@ -1667,7 +1736,9 @@ function PickerPanel(props: PickerPanelProps) {
         />
       );
     case 'method':
-      return <MethodPicker selected={props.method} onSelect={props.onPickMethod} />;
+      return (
+        <MethodPicker selected={props.method} methods={props.methods} onSelect={props.onPickMethod} />
+      );
     case 'date':
       return <DatePicker value={props.date} onSelect={props.onPickDate} />;
   }

@@ -22,6 +22,7 @@ import {
 } from '@/components/ui';
 import { AccountPicker, CategoryPicker } from '@/screens/sheets/pickers';
 import { useTheme } from '@/theme';
+import { defaultAccount } from '@/utils/paymentMethods';
 import {
   RUPEE,
   applyAmountKey,
@@ -85,14 +86,14 @@ export function AddMoneyOwedSheet({
   const [purpose, setPurpose] = useState('');
   const [note] = useState('');
 
-  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => accounts[0]?.id ?? '');
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => defaultAccount(accounts)?.id ?? '');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const selectedAccount = useMemo(
-    () => accounts.find((a) => a.id === selectedAccountId) ?? accounts[0],
+    () => accounts.find((a) => a.id === selectedAccountId) ?? defaultAccount(accounts),
     [accounts, selectedAccountId],
   );
 

@@ -5,6 +5,7 @@ import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 import { zoneOrDefault } from '../../lib/time';
 import { AccountModel } from '../accounts/account.model';
+import { accountTypesForMethod, fitPaymentMethod } from '../accounts/paymentMethods';
 import { CategoryModel } from '../categories/category.model';
 import { TransactionModel, type PaymentMethod } from '../transactions/transaction.model';
 import { UserModel } from '../users/user.model';
@@ -66,9 +67,9 @@ export type QuickEntryProposal = {
 /**
  * The account a new expense should land on.
  */
-async function defaultAccount(
-  userId: string,
-): Promise<{ id: string; name: string } | null> {
+type ResolvedAccount = { id: string; name: string; type: string };
+
+async function defaultAccount(userId: string): Promise<ResolvedAccount | null> {
   const recent = await TransactionModel.findOne({
     userId: new Types.ObjectId(userId),
     type: 'expense',
@@ -83,20 +84,24 @@ async function defaultAccount(
       userId: new Types.ObjectId(userId),
       isActive: true,
     })
-      .select('name')
+      .select('name type')
       .lean();
-    if (account) return { id: String(account._id), name: account.name };
+    if (account) return { id: String(account._id), name: account.name, type: account.type };
   }
 
-  const first = await AccountModel.findOne({
+  // No history yet: the bank account, since UPI is how most money leaves one.
+  // Cash only when there is no bank account at all.
+  const accounts = await AccountModel.find({
     userId: new Types.ObjectId(userId),
     isActive: true,
   })
     .sort({ createdAt: 1 })
-    .select('name')
+    .select('name type')
     .lean();
+  const first =
+    accounts.find((a) => a.type === 'bank' || a.type === 'savings') ?? accounts[0];
 
-  return first ? { id: String(first._id), name: first.name } : null;
+  return first ? { id: String(first._id), name: first.name, type: first.type } : null;
 }
 
 /**
@@ -108,19 +113,40 @@ async function defaultAccount(
 async function resolveAccountHint(
   userId: string,
   hint: string,
-): Promise<{ id: string; name: string } | null> {
+): Promise<ResolvedAccount | null> {
   if (!hint) return null;
 
   const accounts = await AccountModel.find({
     userId: new Types.ObjectId(userId),
     isActive: true,
   })
-    .select('name')
+    .select('name type')
     .lean();
 
   const lower = hint.toLowerCase();
   const match = accounts.find((a) => a.name.toLowerCase().includes(lower));
-  return match ? { id: String(match._id), name: match.name } : null;
+  return match ? { id: String(match._id), name: match.name, type: match.type } : null;
+}
+
+/** The first active account of the kind a method implies — Cash for "cash", a bank for UPI. */
+async function accountForMethod(
+  userId: string,
+  method: PaymentMethod,
+): Promise<ResolvedAccount | null> {
+  const wanted = accountTypesForMethod(method);
+  const accounts = await AccountModel.find({
+    userId: new Types.ObjectId(userId),
+    isActive: true,
+    type: { $in: wanted },
+  })
+    .sort({ createdAt: 1 })
+    .select('name type')
+    .lean();
+  for (const type of wanted) {
+    const match = accounts.find((a) => a.type === type);
+    if (match) return { id: String(match._id), name: match.name, type: match.type };
+  }
+  return null;
 }
 
 /**
@@ -379,7 +405,7 @@ export async function proposeFromText(
   //   Leave account unresolved (null) and require confirmation.
   // When NO explicit account was specified:
   // - Suggest merchant preference (if active) > default/recent account.
-  let resolvedAccount: { id: string; name: string } | null = null;
+  let resolvedAccount: ResolvedAccount | null = null;
   let explicitAccountNotFound = false;
 
   if (parsed.accountHint) {
@@ -397,18 +423,30 @@ export async function proposeFromText(
             userId: new Types.ObjectId(userId),
             isActive: true,
           })
-            .select('name')
+            .select('name type')
             .lean()
-            .then((a) => (a ? { id: String(a._id), name: a.name } : null))
+            .then((a) => (a ? { id: String(a._id), name: a.name, type: a.type } : null))
         : null) ?? fallbackAccount;
   }
 
   // 6. Resolve payment method: explicit > merchant preference > default
   // FINANCIAL SAFETY INVARIANT: Explicit method never overridden by learned/inferred preference.
-  const resolvedMethod: PaymentMethod =
-    parsed.method?.method ??
-    ((preferredPaymentMethod ?? null) as PaymentMethod | null) ??
-    'upi';
+  const explicitMethod = parsed.method?.method ?? null;
+
+  // "Chai 40 cash" names a method but no account. The money came out of the
+  // Cash account, so that is the account — never "Cash" against a bank.
+  if (explicitMethod && !parsed.accountHint && resolvedAccount) {
+    const fits = fitPaymentMethod(resolvedAccount.type, explicitMethod) === explicitMethod;
+    if (!fits) resolvedAccount = (await accountForMethod(userId, explicitMethod)) ?? resolvedAccount;
+  }
+
+  // Then the method agrees with the account: an explicit method the account can
+  // take, else a remembered one it can take, else the account's own default.
+  const wantedMethod =
+    explicitMethod ?? ((preferredPaymentMethod ?? null) as PaymentMethod | null) ?? undefined;
+  const resolvedMethod: PaymentMethod = resolvedAccount
+    ? fitPaymentMethod(resolvedAccount.type, wantedMethod)
+    : (wantedMethod ?? 'upi');
 
   // 7. Duplicate check
   let possibleDuplicate: QuickEntryProposal['possibleDuplicate'] = null;

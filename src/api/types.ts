@@ -324,6 +324,12 @@ export type BudgetProgress = {
   categoryIcon: string | null;
   /** Hue key from the palette. Resolve with `categoryColor`. */
   categoryColor: string | null;
+  /**
+   * True when the budget covers a whole group ("Food" = Swiggy, Zomato,
+   * Restaurants…). `categoryName` is then the group's name. Optional because a
+   * server older than this field does not send it.
+   */
+  includeGroup?: boolean;
   /** Integer paise. */
   amount: number;
   spent: number;
@@ -355,7 +361,14 @@ export type BudgetSummary = {
 
 export type CreateBudgetInput =
   | { scope: 'overall'; amount: number; warnAtPercent?: number }
-  | { scope: 'category'; categoryId: string; amount: number; warnAtPercent?: number };
+  | {
+      scope: 'category';
+      categoryId: string;
+      /** Cover the category's whole group rather than this one category. */
+      includeGroup?: boolean;
+      amount: number;
+      warnAtPercent?: number;
+    };
 
 export type UpdateBudgetInput = { amount?: number; warnAtPercent?: number; isActive?: boolean };
 
@@ -943,8 +956,13 @@ export type DeletionSummary = {
   receipts: number;
   merchantMemories: number;
   aiMessages: number;
+  people?: number;
+  moneyOwed?: number;
   sessions: number;
 };
+
+/** What a data reset cleared. The sign-in stays, so there are no sessions in it. */
+export type ResetSummary = Omit<DeletionSummary, 'sessions'>;
 
 // ------------------------------------------------------------------- Phase B.5
 

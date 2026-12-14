@@ -17,6 +17,7 @@ import {
 } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { formatINR } from '@/utils/currency';
+import { methodsSummary } from '@/utils/paymentMethods';
 import { tapFeedback } from '@/utils/haptics';
 
 /**
@@ -90,11 +91,25 @@ function PickerRow({ label, sublabel, leading, trailing, selected, onPress }: Ro
 
 export type CategoryPickerProps = {
   categories: Category[];
+  /**
+   * The categories this person uses most, most first. Shown above the groups as
+   * "Your categories", so the list opens on what they actually spend on rather
+   * than on a tree of ninety defaults.
+   */
+  frequentIds?: readonly string[];
   selectedId?: string;
   onSelect: (category: Category) => void;
 };
 
-export function CategoryPicker({ categories, selectedId, onSelect }: CategoryPickerProps) {
+/** Heading of the section the person's own most-used categories go under. */
+const YOUR_CATEGORIES = 'Your categories';
+
+export function CategoryPicker({
+  categories,
+  frequentIds = [],
+  selectedId,
+  onSelect,
+}: CategoryPickerProps) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
 
@@ -116,8 +131,19 @@ export function CategoryPicker({ categories, selectedId, onSelect }: CategoryPic
       if (bucket) bucket.push(category);
       else byGroup.set(category.group, [category]);
     }
-    return [...byGroup.entries()];
-  }, [categories, query]);
+
+    // While searching, the matches speak for themselves; otherwise the most
+    // used come first. They stay in their groups below too, so nobody has to
+    // remember which list a category moved to.
+    if (needle) return [...byGroup.entries()];
+    const byId = new Map(categories.map((category) => [category.id, category]));
+    const yours = frequentIds
+      .map((id) => byId.get(id))
+      .filter((category): category is Category => category !== undefined);
+    return yours.length > 0
+      ? [[YOUR_CATEGORIES, yours] as [string, Category[]], ...byGroup.entries()]
+      : [...byGroup.entries()];
+  }, [categories, frequentIds, query]);
 
   return (
     <View>
@@ -146,8 +172,10 @@ export function CategoryPicker({ categories, selectedId, onSelect }: CategoryPic
             </Text>
             {items.map((category) => (
               <PickerRow
-                key={category.id}
+                key={`${group}-${category.id}`}
                 label={category.name}
+                // Up top, "Other" alone could be any group's Other.
+                sublabel={group === YOUR_CATEGORIES ? category.group : undefined}
                 selected={category.id === selectedId}
                 leading={
                   <CategoryTile icon={toIconName(category.icon)} hue={category.color} size="sm" />
@@ -193,11 +221,16 @@ export function AccountPicker({ accounts, selectedId, excludeId, onSelect }: Acc
           {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
           <PickerRow
             label={account.name}
-            sublabel={
+            // What the account pays with, so "Bank Account" visibly covers UPI
+            // and nobody has to guess where a UPI payment should go.
+            sublabel={[
               account.institution && account.last4
                 ? `${account.institution} ·· ${account.last4}`
-                : (account.institution ?? account.last4 ?? undefined)
-            }
+                : (account.institution ?? account.last4 ?? undefined),
+              methodsSummary(account),
+            ]
+              .filter(Boolean)
+              .join('  ·  ')}
             selected={account.id === selectedId}
             leading={<IconTile name={toIconName(account.icon)} size="sm" />}
             trailing={
@@ -221,6 +254,8 @@ export function AccountPicker({ accounts, selectedId, excludeId, onSelect }: Acc
 
 export type MethodPickerProps = {
   selected: PaymentMethod;
+  /** Only the methods the chosen account can take. Every method when absent. */
+  methods?: readonly PaymentMethod[];
   onSelect: (method: PaymentMethod) => void;
 };
 
@@ -235,12 +270,12 @@ const METHOD_ICON: Record<PaymentMethod, string> = {
   other: 'circle',
 };
 
-export function MethodPicker({ selected, onSelect }: MethodPickerProps) {
+export function MethodPicker({ selected, methods = PAYMENT_METHODS, onSelect }: MethodPickerProps) {
   const theme = useTheme();
 
   return (
     <View>
-      {PAYMENT_METHODS.map((method, index) => (
+      {methods.map((method, index) => (
         <View key={method}>
           {index > 0 ? <Divider inset={36 + theme.spacing.md} /> : null}
           <PickerRow

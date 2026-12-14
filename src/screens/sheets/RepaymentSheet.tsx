@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { AccountPicker } from '@/screens/sheets/pickers';
 import { useTheme } from '@/theme';
+import { defaultAccount } from '@/utils/paymentMethods';
 import {
   RUPEE,
   applyAmountKey,
@@ -47,7 +48,7 @@ export function RepaymentSheet({
 
   const [step, setStep] = useState<'form' | 'account'>('form');
   const [amountInput, setAmountInput] = useState(() => paiseToRupeeInput(remainingAmount));
-  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => accounts[0]?.id ?? '');
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(() => defaultAccount(accounts)?.id ?? '');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function RepaymentSheet({
   const isOwedToMe = direction === 'owed_to_me';
 
   const selectedAccount = useMemo(
-    () => accounts.find((a) => a.id === selectedAccountId) ?? accounts[0],
+    () => accounts.find((a) => a.id === selectedAccountId) ?? defaultAccount(accounts),
     [accounts, selectedAccountId],
   );
 

@@ -41,7 +41,7 @@ export function stateColor(state: BudgetState, theme: Theme): string {
 
 const STATE_LABEL: Record<BudgetState, string> = {
   on_track: 'On track',
-  warning: 'Getting close',
+  warning: 'Almost used',
   exceeded: 'Over budget',
 };
 
@@ -109,8 +109,9 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
               style={{ flex: 1, minWidth: 0 }}
             >
               {budget.state === 'exceeded'
-                ? `${formatINR(budget.overBy)} over cap`
-                : `${formatINR(budget.remaining)} still available`}
+                ? `${formatINR(budget.overBy)} over budget`
+                : `${formatINR(budget.remaining)} left`}
+              {budget.includeGroup && !compact ? '  ·  all categories' : ''}
             </Text>
           </View>
         </View>
@@ -158,19 +159,6 @@ export function BudgetRow({ budget, onPress, compact = false }: BudgetRowProps) 
           >
             <Gloss radius={4} rim={false} />
           </Animated.View>
-          {/* Where the alert fires, on the same track it will fire about. */}
-          <View
-            style={{
-              position: 'absolute',
-              left: `${Math.min(97, budget.warnAtPercent)}%`,
-              top: 0,
-              bottom: 0,
-              width: 2,
-              borderRadius: 1,
-              backgroundColor: theme.colors.overlay,
-              opacity: 0.85,
-            }}
-          />
         </View>
 
         <Text

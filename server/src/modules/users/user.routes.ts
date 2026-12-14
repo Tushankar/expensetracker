@@ -7,7 +7,7 @@ import { accountSecretLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 import { challengeIdSchema, otpCodeSchema, passwordSchema } from '../auth/auth.schemas';
 
-import { deleteUserAccount } from './deletion.service';
+import { deleteUserAccount, resetUserData } from './deletion.service';
 import {
   changePassword,
   confirmEnableTwoFactor,
@@ -126,3 +126,26 @@ userRouter.delete('/me', validate({ body: deleteAccountSchema }), async (req, re
   const { password } = req.body as z.infer<typeof deleteAccountSchema>;
   ok(res, { deleted: await deleteUserAccount(currentUser(req).id, password) });
 });
+
+const resetDataSchema = z.object({
+  password: z.string().min(1, 'Enter your password to confirm').max(72),
+  /** Typed in the app and checked here too, for the same reason as `DELETE`. */
+  confirm: z.literal('RESET'),
+});
+
+/**
+ * Clears every transaction, account, budget, person and category, and puts the
+ * starter set back. The sign-in and settings stay. Cannot be undone.
+ *
+ * Rate-limited like the other password-checking routes, so it cannot be used to
+ * guess a password.
+ */
+userRouter.post(
+  '/me/reset',
+  accountSecretLimiter,
+  validate({ body: resetDataSchema }),
+  async (req, res) => {
+    const { password } = req.body as z.infer<typeof resetDataSchema>;
+    ok(res, { reset: await resetUserData(currentUser(req).id, password) });
+  },
+);

@@ -22,6 +22,7 @@ import {
 } from '@/components/ui';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme';
+import { methodsSummary } from '@/utils/paymentMethods';
 import { formatINR } from '@/utils/currency';
 
 /**
@@ -197,13 +198,18 @@ export function AccountsScreen() {
 function AccountRow({ account, onPress }: { account: Account; onPress: () => void }) {
   const theme = useTheme();
 
+  // Says what the account pays with — a bank account is where UPI and debit
+  // card spends land — so nobody wonders whether UPI needs an account of its own.
   const subtitle = [
-    ACCOUNT_TYPE_LABEL[account.type],
-    account.institution,
-    account.last4 ? `·· ${account.last4}` : undefined,
+    account.institution
+      ? [account.institution, account.last4 ? `·· ${account.last4}` : undefined]
+          .filter(Boolean)
+          .join(' ')
+      : ACCOUNT_TYPE_LABEL[account.type],
+    methodsSummary(account),
   ]
     .filter(Boolean)
-    .join(', ');
+    .join('  ·  ');
 
   return (
     <ListRow

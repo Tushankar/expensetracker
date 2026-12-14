@@ -60,6 +60,8 @@ type UiState = {
       paymentMethod?: PaymentMethod;
     },
   ) => void;
+  /** Drops every remembered pick — after a data reset they name things that are gone. */
+  forgetChoices: () => void;
 
   /**
    * The last confirmation, if any.
@@ -107,4 +109,5 @@ export const useUiStore = create<UiState>((set) => ({
     set((state) => ({
       lastUsed: { ...state.lastUsed, [type]: { ...state.lastUsed[type], ...choice } },
     })),
+  forgetChoices: () => set({ lastUsed: {} }),
 }));

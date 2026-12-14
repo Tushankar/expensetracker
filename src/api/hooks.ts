@@ -8,6 +8,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react';
 
 import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
 
 import {
   accountApi,
@@ -927,6 +928,24 @@ export function useDeleteProfile() {
     onSuccess: async () => {
       await signOut();
       client.clear();
+    },
+  });
+}
+
+/**
+ * Starts the account over. Every cached query is thrown away, since none of it
+ * describes the account any more, and the remembered picks on the entry sheet go
+ * too — they name accounts and categories that no longer exist.
+ */
+export function useResetData() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (password: string) => dataApi.resetData(password),
+    onSuccess: async () => {
+      useUiStore.getState().forgetChoices();
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
+      await client.invalidateQueries();
     },
   });
 }

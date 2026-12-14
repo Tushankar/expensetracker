@@ -21,6 +21,11 @@ export type BudgetProgress = {
   categoryName: string | null;
   categoryIcon: string | null;
   categoryColor: string | null;
+  /**
+   * True when the budget covers a whole group of categories. `categoryName` is
+   * then the group's name ("Food") and `categoryId` only anchors it.
+   */
+  includeGroup: boolean;
   /** Integer paise. */
   amount: number;
   spent: number;
@@ -59,26 +64,48 @@ function stateFor(spent: number, amount: number, warnAt: number): BudgetState {
   return 'on_track';
 }
 
+/** A glyph for a whole group, where the first category's own icon would be too narrow. */
+const GROUP_ICON: Record<string, string> = {
+  Food: 'food',
+  Grocery: 'grocery',
+  Transport: 'transport',
+  Home: 'home',
+  Shopping: 'shopping',
+  Entertainment: 'entertainment',
+  'Alcohol & Smoking': 'glass',
+  Health: 'health',
+  Financial: 'bank',
+  Travel: 'plane',
+  Personal: 'users',
+};
+
+type AnchorCategory = { name: string; icon: string; color: string; group: string };
+
 function progressFor(
   budget: {
     _id: Types.ObjectId;
     scope: string;
     categoryId?: Types.ObjectId | null;
+    includeGroup?: boolean | null;
     amount: number;
     warnAtPercent: number;
     isActive: boolean;
   },
   spent: number,
-  category?: { name: string; icon: string; color: string },
+  category?: AnchorCategory,
 ): BudgetProgress {
   const amount = budget.amount;
+  const wholeGroup = Boolean(budget.includeGroup && category);
   return {
     id: String(budget._id),
     scope: budget.scope as BudgetScope,
     categoryId: budget.categoryId ? String(budget.categoryId) : null,
-    categoryName: category?.name ?? null,
-    categoryIcon: category?.icon ?? null,
+    categoryName: (wholeGroup ? category?.group : category?.name) ?? null,
+    categoryIcon:
+      (wholeGroup && category ? (GROUP_ICON[category.group] ?? category.icon) : category?.icon) ??
+      null,
     categoryColor: category?.color ?? null,
+    includeGroup: wholeGroup,
     amount,
     spent,
     remaining: Math.max(0, amount - spent),
@@ -133,31 +160,52 @@ export async function getBudgetSummary(
   );
   const totalSpent = totals[0]?.amount ?? 0;
 
-  const categoryIds = budgets
-    .filter((budget) => budget.categoryId)
-    .map((budget) => budget.categoryId as Types.ObjectId);
+  const hasCategoryBudgets = budgets.some((budget) => budget.scope === 'category');
 
-  const categories = categoryIds.length
-    ? await CategoryModel.find({ _id: { $in: categoryIds } })
-        .select('name icon color')
+  // Every expense category this user can see, archived ones included: a group
+  // budget covers spend filed under a category that has since been archived.
+  const categories = hasCategoryBudgets
+    ? await CategoryModel.find({ $or: [{ userId: null }, { userId: objectId }], type: 'expense' })
+        .select('name icon color group')
         .lean()
     : [];
   const categoryById = new Map(categories.map((category) => [String(category._id), category]));
+
+  /** What a group budget has consumed: the spend of every category in the group. */
+  function spentInGroup(group: string): number {
+    let total = 0;
+    for (const [id, amount] of spentByCategory) {
+      if (categoryById.get(id)?.group === group) total += amount;
+    }
+    return total;
+  }
 
   const overallBudget = budgets.find((budget) => budget.scope === 'overall');
   const categoryBudgets = budgets
     .filter((budget) => budget.scope === 'category' && budget.categoryId)
     .map((budget) => {
       const id = String(budget.categoryId);
-      return progressFor(budget, spentByCategory.get(id) ?? 0, categoryById.get(id));
+      const anchor = categoryById.get(id);
+      const spent =
+        budget.includeGroup && anchor ? spentInGroup(anchor.group) : (spentByCategory.get(id) ?? 0);
+      return progressFor(budget, spent, anchor);
     })
     // Closest to trouble first: exceeded, then warning, then by how full it is.
     .sort((a, b) => b.percent - a.percent);
 
   const budgeted = categoryBudgets.reduce((total, budget) => total + budget.amount, 0);
-  const budgetedCategoryIds = new Set(categoryBudgets.map((budget) => budget.categoryId));
+  const budgetedCategoryIds = new Set(
+    categoryBudgets.filter((budget) => !budget.includeGroup).map((budget) => budget.categoryId),
+  );
+  const budgetedGroups = new Set(
+    categoryBudgets
+      .filter((budget) => budget.includeGroup && budget.categoryId)
+      .map((budget) => categoryById.get(budget.categoryId as string)?.group),
+  );
   const unbudgetedSpend = [...spentByCategory.entries()]
-    .filter(([id]) => !budgetedCategoryIds.has(id))
+    .filter(
+      ([id]) => !budgetedCategoryIds.has(id) && !budgetedGroups.has(categoryById.get(id)?.group),
+    )
     .reduce((total, [, amount]) => total + amount, 0);
 
   return {
@@ -180,24 +228,67 @@ export async function createBudget(
   input: CreateBudgetInput,
 ): Promise<BudgetProgress> {
   const objectId = new Types.ObjectId(userId);
+  let categoryId: Types.ObjectId | null = null;
+  const includeGroup = input.scope === 'category' && input.includeGroup === true;
 
   if (input.scope === 'category') {
-    const category = await CategoryModel.findOne({
-      _id: input.categoryId,
-      $or: [{ userId: null }, { userId: objectId }],
-    }).lean();
+    const visible = { $or: [{ userId: null }, { userId: objectId }] };
+    const category = await CategoryModel.findOne({ _id: input.categoryId, ...visible }).lean();
     if (!category) throw ApiError.notFound('Category not found');
     if (category.type !== 'expense') {
       throw ApiError.badRequest('Only spending categories can have a budget', [
         { field: 'categoryId', message: 'Pick an expense category' },
       ]);
     }
+    categoryId = category._id;
+
+    if (includeGroup) {
+      // One budget per group. The groups already budgeted are read off their
+      // anchors, since no field on the budget names the group itself.
+      const groupBudgets = await BudgetModel.find({
+        userId: objectId,
+        scope: 'category',
+        includeGroup: true,
+        isActive: true,
+      })
+        .select('categoryId')
+        .lean();
+      const anchors = await CategoryModel.find({
+        _id: { $in: groupBudgets.map((budget) => budget.categoryId) },
+      })
+        .select('group')
+        .lean();
+      if (anchors.some((anchor) => anchor.group === category.group)) {
+        throw ApiError.conflict(`${category.group} already has a budget. Edit that one instead.`);
+      }
+
+      // The anchor is any category in the group that does not already carry a
+      // budget of its own — the unique index allows one budget per category id.
+      const taken = new Set(
+        (
+          await BudgetModel.find({ userId: objectId, scope: 'category', isActive: true })
+            .select('categoryId')
+            .lean()
+        ).map((budget) => String(budget.categoryId)),
+      );
+      const inGroup = await CategoryModel.find({
+        ...visible,
+        type: 'expense',
+        group: category.group,
+      })
+        .sort({ isActive: -1, sortOrder: 1 })
+        .select('_id')
+        .lean();
+      const free = [category, ...inGroup].find((entry) => !taken.has(String(entry._id)));
+      if (!free) throw ApiError.conflict(`${category.group} already has a budget.`);
+      categoryId = free._id;
+    }
   }
 
   const duplicate = await BudgetModel.exists({
     userId: objectId,
     scope: input.scope,
-    categoryId: input.scope === 'category' ? new Types.ObjectId(input.categoryId) : null,
+    categoryId,
     isActive: true,
   });
   if (duplicate) {
@@ -211,7 +302,8 @@ export async function createBudget(
   const budget = await BudgetModel.create({
     userId: objectId,
     scope: input.scope,
-    categoryId: input.scope === 'category' ? new Types.ObjectId(input.categoryId) : null,
+    categoryId,
+    includeGroup,
     amount: input.amount,
     warnAtPercent: input.warnAtPercent,
   });

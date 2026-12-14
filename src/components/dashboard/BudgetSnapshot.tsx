@@ -70,15 +70,15 @@ export function BudgetSnapshot({
             color={theme.colors.heroText}
             style={{ marginTop: theme.spacing.lg, fontSize: 28, lineHeight: 34 }}
           >
-            Decide where the month goes
+            Set a monthly budget
           </Text>
           <Text
             variant="bodySm"
             color={theme.colors.heroTextMuted}
             style={{ marginTop: theme.spacing.xs, lineHeight: 20 }}
           >
-            Set a cap and Paisa watches the pace: a nudge at 80%, a flag if you
-            cross it, and a safe daily figure in between.
+            Choose how much to spend this month. Paisa shows what is left and
+            how much you can spend each day.
           </Text>
 
           <View
@@ -89,13 +89,13 @@ export function BudgetSnapshot({
               marginTop: theme.spacing.lg,
             }}
           >
-            <HeroChip icon="bellAlert" label="80% alerts" />
-            <HeroChip icon="gauge" label="Daily pace" />
-            <HeroChip icon="shieldCheck" label="Category caps" />
+            <HeroChip icon="bellAlert" label="Alert at 80%" />
+            <HeroChip icon="gauge" label="Daily limit" />
+            <HeroChip icon="shieldCheck" label="Food, travel & more" />
           </View>
 
           <Button
-            label="Set your first cap"
+            label="Set a budget"
             onPress={onCreate}
             variant="brand"
             size="lg"
@@ -127,7 +127,7 @@ export function BudgetSnapshot({
             </Text>
             {summary.totals.unbudgetedSpend > 0 ? (
               <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                {`${formatINR(summary.totals.unbudgetedSpend)} uncapped`}
+                {`${formatINR(summary.totals.unbudgetedSpend)} not in a budget`}
               </Text>
             ) : null}
           </View>

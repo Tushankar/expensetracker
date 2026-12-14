@@ -6,6 +6,7 @@ import { pageMeta, type PageMeta } from '../../lib/pagination';
 import { withTransaction } from '../../lib/session';
 import { zoneOrDefault } from '../../lib/time';
 import { adjustBalance, requireOwnedAccount } from '../accounts/account.service';
+import { fitPaymentMethod } from '../accounts/paymentMethods';
 import { evaluateBudgets } from '../budgets/budget.service';
 import { rememberMerchant } from '../merchants/merchant.service';
 import { detachFromTransaction } from '../receipts/receipt.service';
@@ -132,6 +133,8 @@ export async function resolveReferences(
   session?: ClientSession,
 ): Promise<{
   accountId: Types.ObjectId;
+  /** So the payment method can be made to agree with where the money moved. */
+  accountType: string;
   destinationAccountId: Types.ObjectId | null;
   categoryId: Types.ObjectId | null;
 }> {
@@ -177,7 +180,12 @@ export async function resolveReferences(
     categoryId = category._id;
   }
 
-  return { accountId: account._id, destinationAccountId: destination, categoryId };
+  return {
+    accountId: account._id,
+    accountType: account.type,
+    destinationAccountId: destination,
+    categoryId,
+  };
 }
 
 export async function createTransaction(
@@ -207,7 +215,12 @@ export async function createTransaction(
           categoryId: refs.categoryId,
           merchant: input.merchant,
           description: input.description,
-          paymentMethod: input.paymentMethod,
+          // "UPI from Cash" is not a thing that can happen, so it is never stored:
+          // the method follows the account (see `paymentMethods.ts`).
+          paymentMethod:
+            input.type === 'transfer'
+              ? input.paymentMethod
+              : fitPaymentMethod(refs.accountType, input.paymentMethod),
           date: input.date,
         },
       ],
@@ -226,7 +239,7 @@ export async function createTransaction(
     // telling us where this merchant belongs.
     void rememberMerchant(userId, input.merchant, created.categoryId, {
       accountId: input.accountId,
-      paymentMethod: input.paymentMethod,
+      paymentMethod: created.paymentMethod,
     });
     return created;
   });
@@ -322,6 +335,12 @@ export async function updateTransaction(
     if (patch.description !== undefined) transaction.description = patch.description;
     if (patch.paymentMethod !== undefined) transaction.paymentMethod = patch.paymentMethod;
     if (patch.date !== undefined) transaction.date = patch.date;
+    if (type !== 'transfer') {
+      transaction.paymentMethod = fitPaymentMethod(
+        refs.accountType,
+        transaction.paymentMethod as PaymentMethod | undefined,
+      );
+    }
     transaction.accountId = refs.accountId;
     transaction.destinationAccountId = refs.destinationAccountId;
     transaction.categoryId = refs.categoryId;

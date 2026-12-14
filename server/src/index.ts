@@ -7,6 +7,7 @@ import { logger } from './config/logger';
 import { closeMailTransport, verifyMailTransport } from './lib/mailer';
 import { ensureOtpIndexes } from './modules/auth/otp.model';
 import { startScheduler, stopScheduler } from './modules/recurring/recurring.scheduler';
+import { backfillNewCategories } from './seed/backfillCategories';
 
 async function main(): Promise<void> {
   // Connect first. A server that accepts requests before the database is up
@@ -16,6 +17,12 @@ async function main(): Promise<void> {
   // The unique index on (email, purpose) is part of how codes stay one-per-inbox,
   // so it is built even in production, where autoIndex is off. See otp.model.ts.
   await ensureOtpIndexes();
+
+  // Starter categories added after launch reach accounts that already existed.
+  // Insert-only and idempotent; a failure here must not stop the server.
+  backfillNewCategories(true).catch((error: unknown) =>
+    logger.error({ err: error }, 'category backfill failed'),
+  );
 
   // Checked at boot so a wrong app password shows up in the log now, not as a
   // sign-up that silently fails later. Not fatal: everything except emailed

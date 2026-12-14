@@ -46,6 +46,30 @@ export function recentCategoryIds(history: readonly ChipHistoryEntry[]): string[
 }
 
 /**
+ * Categories ranked by how often they were used, most first; ties go to the more
+ * recent. What the full picker shows at the top as "Your categories".
+ */
+export function frequentCategoryIds(
+  history: readonly ChipHistoryEntry[],
+  limit = CATEGORY_CHIP_LIMIT,
+): string[] {
+  const counts = new Map<string, { count: number; firstSeen: number }>();
+
+  history.forEach((entry, index) => {
+    const id = entry.categoryId;
+    if (!id) return;
+    const current = counts.get(id);
+    if (current) current.count += 1;
+    else counts.set(id, { count: 1, firstSeen: index });
+  });
+
+  return [...counts.entries()]
+    .sort((a, b) => b[1].count - a[1].count || a[1].firstSeen - b[1].firstSeen)
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
+/**
  * The chip row, as category ids in display order.
  *
  * Recent first, then the first category of each group not yet represented, then

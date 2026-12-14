@@ -35,6 +35,7 @@ import { LogoMark } from '@/components/brand/LogoMark';
 import { ChangePasswordSheet } from '@/screens/sheets/ChangePasswordSheet';
 import { TwoFactorSheet } from '@/screens/sheets/TwoFactorSheet';
 import { CloseAccountSheet } from '@/screens/sheets/CloseAccountSheet';
+import { ResetDataSheet } from '@/screens/sheets/ResetDataSheet';
 import { EditProfileSheet } from '@/screens/sheets/EditProfileSheet';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -107,6 +108,7 @@ export function SettingsScreen() {
   /** Fixed when the sheet opens, so it does not flip mid-flow when the toggle changes. */
   const [twoFactorMode, setTwoFactorMode] = useState<'enable' | 'disable'>('enable');
   const [closeOpen, setCloseOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [pendingToggle, setPendingToggle] = useState<string>();
 
   const exportTransactions = useExportTransactions();
@@ -505,6 +507,18 @@ export function SettingsScreen() {
               />
               <Divider inset={DIVIDER_INSET} />
               <ListRow
+                title="Reset all data"
+                subtitle="Start fresh. Keeps your login and settings"
+                leading={<IconTile tone="danger" name="refresh" />}
+                showChevron
+                onPress={() => {
+                  tapFeedback();
+                  openSheet(setResetOpen);
+                }}
+                accessibilityHint="Asks for your password, then clears every entry"
+              />
+              <Divider inset={DIVIDER_INSET} />
+              <ListRow
                 title="Close account"
                 subtitle="Deletes everything, permanently"
                 leading={<IconTile tone="danger" name="trash" />}
@@ -562,6 +576,11 @@ export function SettingsScreen() {
         key={`profile-${sheetSession}`}
         visible={profileOpen}
         onClose={() => setProfileOpen(false)}
+      />
+      <ResetDataSheet
+        key={`reset-${sheetSession}`}
+        visible={resetOpen}
+        onClose={() => setResetOpen(false)}
       />
       <CloseAccountSheet
         key={`close-${sheetSession}`}
