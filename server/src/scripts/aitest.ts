@@ -124,6 +124,7 @@ function overviewFixture(patch: Partial<AnalyticsOverview> = {}): AnalyticsOverv
     expenseCount: 38,
     averageDailySpend: paise(3015.62),
     projectedTotal: paise(90468.75),
+    incomeSources: [],
     topCategories: [
       {
         categoryId: 'c1',

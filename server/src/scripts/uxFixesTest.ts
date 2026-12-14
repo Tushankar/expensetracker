@@ -173,6 +173,17 @@ async function main(): Promise<void> {
     assert.equal(proposal.accountId, cash.id);
   });
 
+  await test('quick entry "Papa gave me 2000" is income from family, not a loan', async () => {
+    const { data } = await call<{
+      proposal?: { type: string; categoryName: string; merchant: string; obligation: unknown };
+    }>('POST', '/ai/parse', { text: 'Papa gave me 2000' });
+    const proposal = data.proposal ?? (data as never as NonNullable<typeof data.proposal>);
+    assert.equal(proposal.type, 'income');
+    assert.equal(proposal.categoryName, 'From Family');
+    assert.equal(proposal.merchant, 'Papa');
+    assert.ok(!proposal.obligation, 'filed as a loan');
+  });
+
   await test('the balance can be set to what was counted', async () => {
     const { status, data } = await call<{ account: Account }>('PUT', `/accounts/${cash.id}/balance`, {
       balance: 250000,

@@ -330,6 +330,7 @@ export type Intent =
   | 'i_owe'
   | 'money_lent'
   | 'repayments'
+  | 'balance'
   | 'general';
 
 export type ResolvedIntent = { intent: Intent; categoryName?: string; groupName?: string };
@@ -347,19 +348,20 @@ const SECTIONS_FOR: Record<Intent, readonly FactSection[]> = {
   total_spend: ['totals', 'categories', 'comparison'],
   category_spend: ['totals'],
   savings: ['totals', 'comparison'],
-  income: ['totals', 'comparison'],
+  income: ['totals', 'income', 'comparison'],
   largest_expenses: ['totals', 'largest'],
   top_category: ['totals', 'categories'],
   comparison: ['totals', 'comparison'],
   budget_status: ['totals', 'budgets'],
   today: ['totals'],
-  advice: ['totals'],
+  advice: ['totals', 'accounts'],
   merchant_spend: ['totals', 'merchants'],
   who_owes_me: ['totals', 'people'],
   i_owe: ['totals', 'people'],
   money_lent: ['totals', 'cashFlow', 'people'],
   repayments: ['totals', 'cashFlow', 'people'],
-  general: ['totals', 'categories', 'comparison', 'merchants', 'people', 'cashFlow'],
+  balance: ['accounts'],
+  general: ['totals', 'categories', 'comparison', 'merchants', 'people', 'cashFlow', 'accounts'],
 };
 
 /**
@@ -403,7 +405,7 @@ async function resolveIntent(
         {
           role: 'system',
           content: `Classify a question about personal spending. Reply with JSON only:
-{"intent":"total_spend|category_spend|savings|income|largest_expenses|top_category|comparison|budget_status|today|advice|who_owes_me|i_owe|money_lent|repayments|merchant_spend|general","category":"exact category name from the list, or null","group":"exact group name from the list, or null"}
+{"intent":"total_spend|category_spend|savings|income|largest_expenses|top_category|comparison|budget_status|today|advice|who_owes_me|i_owe|money_lent|repayments|merchant_spend|balance|general","category":"exact category name from the list, or null","group":"exact group name from the list, or null"}
 
 - "category_spend": about one named category or group of spending.
 - "top_category": "where am I spending the most".
@@ -471,11 +473,20 @@ export function keywordIntent(
   const matchedGroup = [...groupNames].sort(byLength).find((name) => text.includes(name.toLowerCase()));
 
   if (ADVICE_QUESTION.test(text)) return { intent: 'advice' };
+  // "How much cash do I have?", "bank balance", "money left in my account".
+  if (
+    /\b(balance|cash in hand|in my (wallet|account|bank))\b/.test(text) ||
+    /\bhow much (cash|money)\b.*\b(have|left|got)\b/.test(text)
+  ) {
+    return { intent: 'balance' };
+  }
   if (/\btoday\b/.test(text)) return { intent: 'today', categoryName: matched };
   if (matched) return { intent: 'category_spend', categoryName: matched };
   if (matchedGroup) return { intent: 'category_spend', groupName: matchedGroup };
   if (/\b(save|saved|saving|savings)\b/.test(text)) return { intent: 'savings' };
-  if (/\b(earn|earned|income|salary)\b/.test(text)) return { intent: 'income' };
+  if (/\b(earn|earned|income|salary|received|pocket money|from (papa|dad|mom|mummy|family))\b/.test(text)) {
+    return { intent: 'income' };
+  }
   if (/\b(biggest|largest|most expensive|top expenses?)\b/.test(text)) {
     return { intent: 'largest_expenses' };
   }

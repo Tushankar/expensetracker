@@ -24,7 +24,8 @@
     "test:phasec": "tsx src/scripts/testPhaseC.ts",
     "test:otp": "tsx src/scripts/otptest.ts",
     "test:mail": "tsx src/scripts/mailtest.ts",
-    "test:ux": "tsx src/scripts/uxFixesTest.ts"
+    "test:ux": "tsx src/scripts/uxFixesTest.ts",
+    "test:income": "tsx src/scripts/quickEntryIncomeTest.ts"
   },
   "dependencies": {
     "@types/luxon": "^3.7.5",

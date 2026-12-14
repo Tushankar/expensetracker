@@ -94,7 +94,9 @@ export type FactSection =
   | 'budgets'
   | 'merchants'
   | 'people'
-  | 'cashFlow';
+  | 'cashFlow'
+  | 'accounts'
+  | 'income';
 
 /** Everything. The summary and the insight cards draw on all of it. */
 export const ALL_SECTIONS: readonly FactSection[] = [
@@ -106,6 +108,8 @@ export const ALL_SECTIONS: readonly FactSection[] = [
   'merchants',
   'people',
   'cashFlow',
+  'accounts',
+  'income',
 ];
 
 export function buildFactSheet(
@@ -270,6 +274,32 @@ export function buildFactSheet(
       lines.push('  People balances:');
       for (const p of active.slice(0, 5)) {
         lines.push(`    - ${p.name}: ${p.direction === 'they_owe' ? 'owes you' : 'you owe'} ${rupees(p.balance)}`);
+      }
+    }
+  }
+
+  if (include.has('accounts') && overview.accountBreakdown.length > 0) {
+    lines.push('');
+    lines.push('ACCOUNT BALANCES RIGHT NOW (not limited to the period):');
+    for (const account of overview.accountBreakdown) {
+      lines.push(
+        `  - ${account.accountName} (${account.type}): ${account.balance < 0 ? '-' : ''}${rupees(Math.abs(account.balance))}${
+          account.balance < 0 ? ' — BELOW ZERO, more was spent than was in it' : ''
+        }`,
+      );
+    }
+    const total = overview.accountBreakdown.reduce((sum, account) => sum + account.balance, 0);
+    lines.push(`  Total across accounts: ${total < 0 ? '-' : ''}${rupees(Math.abs(total))}`);
+  }
+
+  if (include.has('income')) {
+    lines.push('');
+    if (overview.incomeSources.length === 0) {
+      lines.push('INCOME BY SOURCE: none recorded in this period');
+    } else {
+      lines.push('INCOME BY SOURCE:');
+      for (const source of overview.incomeSources) {
+        lines.push(`  - ${source.name}: ${rupees(source.amount)} (${source.count} ${source.count === 1 ? 'entry' : 'entries'})`);
       }
     }
   }

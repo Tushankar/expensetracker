@@ -31,6 +31,8 @@ export type AccountAnalytics = {
   spending: number;
   incoming: number;
   transfers: number;
+  /** What is in the account right now, in paise. */
+  balance: number;
 };
 
 export type PeopleAnalytics = {
@@ -106,6 +108,8 @@ export type AnalyticsOverview = {
   projectedTotal: number | null;
 
   topCategories: CategoryTotal[];
+  /** Income by category, largest first. */
+  incomeSources: CategoryTotal[];
   /** The single largest category, or null when nothing was spent. */
   highestCategory: CategoryTotal | null;
   largestExpenses: LargeTransaction[];
@@ -265,6 +269,7 @@ function formatComparisonText(
 type FacetResult = {
   totals: { _id: string; amount: number; count: number }[];
   byCategory: { _id: Types.ObjectId | null; amount: number; count: number }[];
+  incomeByCategory: { _id: Types.ObjectId | null; amount: number; count: number }[];
   largest: {
     _id: Types.ObjectId;
     amount: number;
@@ -290,6 +295,11 @@ async function facetForRange(
         ],
         byCategory: [
           { $match: { type: 'expense' } },
+          { $group: { _id: '$categoryId', amount: { $sum: '$amount' }, count: { $sum: 1 } } },
+          { $sort: { amount: -1 } },
+        ],
+        incomeByCategory: [
+          { $match: { type: 'income' } },
           { $group: { _id: '$categoryId', amount: { $sum: '$amount' }, count: { $sum: 1 } } },
           { $sort: { amount: -1 } },
         ],
@@ -332,7 +342,7 @@ async function facetForRange(
   ]);
 
   return (
-    result ?? { totals: [], byCategory: [], largest: [], daily: [], weekly: [] }
+    result ?? { totals: [], byCategory: [], incomeByCategory: [], largest: [], daily: [], weekly: [] }
   );
 }
 
@@ -567,6 +577,7 @@ export async function getOverview(
     ...new Set(
       [
         ...facet.byCategory.map((row) => row._id),
+        ...(facet.incomeByCategory ?? []).map((row) => row._id),
         ...facet.largest.map((row) => row.categoryId),
       ].filter((id): id is Types.ObjectId => id !== null),
     ),
@@ -597,6 +608,20 @@ export async function getOverview(
       amount: row.amount,
       count: row.count,
       share: totalExpenses > 0 ? Math.round((row.amount / totalExpenses) * 1000) / 10 : 0,
+    };
+  });
+
+  // Where the money came in from: Salary, From Family, Freelance…
+  const incomeSources: CategoryTotal[] = (facet.incomeByCategory ?? []).map((row) => {
+    const meta = row._id ? categoryById.get(String(row._id)) : undefined;
+    return {
+      categoryId: row._id ? String(row._id) : null,
+      name: meta?.name ?? 'Uncategorised',
+      icon: meta?.icon ?? 'circle',
+      color: meta?.color ?? 'income',
+      amount: row.amount,
+      count: row.count,
+      share: totalIncome > 0 ? Math.round((row.amount / totalIncome) * 1000) / 10 : 0,
     };
   });
 
@@ -743,6 +768,7 @@ export async function getOverview(
       spending,
       incoming,
       transfers: outTx + inTx,
+      balance: acc.balance,
     };
   });
 
@@ -800,6 +826,7 @@ export async function getOverview(
     averageDailySpend,
     projectedTotal,
     topCategories: topCategories.slice(0, 8),
+    incomeSources: incomeSources.slice(0, 8),
     highestCategory: topCategories[0] ?? null,
     largestExpenses,
     monthlyComparison,

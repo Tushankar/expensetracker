@@ -1,7 +1,28 @@
 import { DateTime } from 'luxon';
 
 import { PAYMENT_METHODS, type PaymentMethod } from '../transactions/transaction.model';
-import { matchDirectCategory, matchIndianMerchant } from './knowledge/indianKnowledge';
+import {
+  FAMILY_WORDS,
+  matchDirectCategory,
+  matchIncomeCategory,
+  matchIndianMerchant,
+} from './knowledge/indianKnowledge';
+
+/** Words that make money from someone a loan rather than a gift. */
+const LOAN_WORDS = /\b(loan|udhar|udhaar|borrow(ed)?|lend|lent|return|repay|owe|owes)\b/i;
+
+/**
+ * Money given by family, as people type it: "papa gave me 2000", "mom sent 500",
+ * "2000 from dad", "got 1000 from bhaiya". Income from family — never a loan,
+ * unless a loan word says otherwise.
+ */
+function isFamilyMoney(input: string): boolean {
+  if (LOAN_WORDS.test(input) || !FAMILY_WORDS.test(input)) return false;
+  // "Sent 2000 to mom", "gift for papa" — money going out to family, not in.
+  const outward = new RegExp(`\\b(to|for)\\s+(my\\s+)?${FAMILY_WORDS.source}`, 'i');
+  if (outward.test(input)) return false;
+  return /\b(gave|give|sent|send|transferred|gifted|paid\s+me|from|by|received|got|credited)\b/i.test(input);
+}
 
 /**
  * Turning "Petrol 1200" into a transaction, without a model touching the money.
@@ -311,6 +332,8 @@ const INCOME_PATTERN =
 export function parseIncomeIntent(input: string): boolean {
   // Obligations take priority — "got paid by Rahul" could be a repayment
   if (/\b(lent|loaned|owes?|borrowed|paid\s+for)\b/i.test(input)) return false;
+  if (isFamilyMoney(input)) return true;
+  if (/\b(pocket\s*money|hath\s*kharcha)\b/i.test(input)) return true;
   return INCOME_PATTERN.test(input);
 }
 
@@ -364,7 +387,9 @@ function parsePersonObligation(input: string): {
     /(?:borrowed|took\s+loan)\s+.*?\s+from\s+([a-zA-Z]+)/i.exec(trimmed) ??
     /(?:borrowed|took\s+loan)\s+from\s+([a-zA-Z]+)/i.exec(trimmed) ??
     /^([a-zA-Z]+)\s+gave\s+me\s+/i.exec(trimmed);
-  if (borrowMatch?.[1] && !/^(?:bank|atm|friend|\d+)$/i.test(borrowMatch[1])) {
+  // "Papa gave me 2000" is family money, not a loan — unless it says so.
+  const familyGift = borrowMatch?.[1] && FAMILY_WORDS.test(borrowMatch[1]) && !LOAN_WORDS.test(trimmed);
+  if (borrowMatch?.[1] && !familyGift && !/^(?:bank|atm|friend|\d+)$/i.test(borrowMatch[1])) {
     return { personName: borrowMatch[1], direction: 'i_owe', type: 'borrowed' };
   }
 
@@ -406,10 +431,24 @@ export function parseQuickEntry(input: string, zone: string, now = new Date()): 
   let categoryAliases: string[] | undefined = undefined;
   let ruleConfidence: 'high' | 'medium' | 'low' = 'low';
 
+  // Income has its own vocabulary: "Papa gave me 2000" is From Family, "salary
+  // 50000" is Salary. Checked first, so "refund from Amazon" does not land on
+  // the Amazon shopping category.
+  const incomeCategory = incomeIntent ? matchIncomeCategory(trimmed) : null;
+
   if (obligation) {
     ruleConfidence = 'high';
     categoryHint = obligation.type === 'paid_for' ? 'Shopping' : null;
     merchant = obligation.personName;
+  } else if (incomeCategory) {
+    categoryHint = incomeCategory.categoryName;
+    categoryGroup = incomeCategory.categoryGroup;
+    categoryAliases = incomeCategory.aliases;
+    ruleConfidence = 'high';
+    // Who it came from, for the "Received from" field: "Papa", "Mom".
+    const who = FAMILY_WORDS.exec(trimmed)?.[1];
+    if (who) merchant = who.charAt(0).toUpperCase() + who.slice(1).toLowerCase();
+    else if (knownMerchant) merchant = knownMerchant.canonicalName;
   } else if (knownMerchant) {
     merchant = knownMerchant.canonicalName;
     categoryHint = knownMerchant.categoryName;

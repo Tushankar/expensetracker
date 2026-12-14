@@ -526,6 +526,37 @@ export const DIRECT_CATEGORY_KEYWORDS: readonly DirectCategoryRule[] = [
 ];
 
 /**
+ * Who in the family money usually comes from, as people type it: English,
+ * Hindi and Bengali forms. "Papa gave me 2000" is pocket money or support, not
+ * a loan, and the parser must never file it as one.
+ */
+export const FAMILY_WORDS =
+  /\b(papa|pappa|dad|daddy|father|baba|bapi|pitaji|mom|mummy|mumma|mum|mother|maa|ammi|amma|bhai|bhaiya|dada|brother|didi|sister|behen|parents?|family|uncle|chacha|chachu|mama|mamu|aunty|aunt|chachi|mami|masi|nana|nani|dadi|grandpa|grandma|husband|wife|hubby)\b/i;
+
+/**
+ * Income shorthand, checked only when the entry is already known to be income.
+ * Order matters: "pocket money from papa" is Pocket Money, not From Family.
+ */
+export const INCOME_CATEGORY_KEYWORDS: readonly DirectCategoryRule[] = [
+  { pattern: /\b(pocket\s*money|hath\s*kharcha|kharcha)\b/i, categoryName: 'Pocket Money', categoryGroup: 'Income', aliases: ['Pocket Money', 'From Family', 'Gift'] },
+  { pattern: FAMILY_WORDS, categoryName: 'From Family', categoryGroup: 'Income', aliases: ['From Family', 'Gift', 'Received money'] },
+  { pattern: /\b(salary|stipend|payslip|wages?)\b/i, categoryName: 'Salary', categoryGroup: 'Income', aliases: ['Salary'] },
+  { pattern: /\b(freelance|client|project\s*payment|invoice)\b/i, categoryName: 'Freelance', categoryGroup: 'Income', aliases: ['Freelance', 'Business'] },
+  { pattern: /\b(bonus|incentive)\b/i, categoryName: 'Bonus', categoryGroup: 'Income', aliases: ['Bonus', 'Salary'] },
+  { pattern: /\b(interest|fd\s*interest)\b/i, categoryName: 'Interest', categoryGroup: 'Income', aliases: ['Interest'] },
+  { pattern: /\b(dividends?)\b/i, categoryName: 'Dividends', categoryGroup: 'Income', aliases: ['Dividends', 'Interest'] },
+  { pattern: /\b(refund|refunded|returned\s+order)\b/i, categoryName: 'Refund', categoryGroup: 'Income', aliases: ['Refund'] },
+  { pattern: /\b(cashback|cash\s*back|reward)\b/i, categoryName: 'Cashback', categoryGroup: 'Income', aliases: ['Cashback', 'Refund'] },
+  { pattern: /\b(rent\s+(received|from)|tenant)\b/i, categoryName: 'Rental Income', categoryGroup: 'Income', aliases: ['Rental Income'] },
+  { pattern: /\b(gift|shagun|birthday\s*money)\b/i, categoryName: 'Gift', categoryGroup: 'Income', aliases: ['Gift', 'From Family'] },
+  { pattern: /\b(received|got|credited)\b/i, categoryName: 'Received money', categoryGroup: 'Income', aliases: ['Received money', 'Other'] },
+];
+
+export function matchIncomeCategory(text: string): DirectCategoryRule | null {
+  return INCOME_CATEGORY_KEYWORDS.find((rule) => rule.pattern.test(text)) ?? null;
+}
+
+/**
  * Searches the Indian Knowledge Base for a merchant match.
  */
 export function matchIndianMerchant(text: string): IndianMerchantRule | null {
