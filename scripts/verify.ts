@@ -22,7 +22,8 @@ import {
   spendingHeadline,
 } from '../src/utils/period';
 import { toBreakdown } from '../src/utils/breakdown';
-import { rankCategoryChips, recentCategoryIds } from '../src/utils/categoryChips';
+import { frequentCategoryIds, rankCategoryChips, recentCategoryIds } from '../src/utils/categoryChips';
+import { defaultAccount, fitMethod, methodsFor } from '../src/utils/paymentMethods';
 import { buildSpendTrend } from '../src/utils/trend';
 import { SUGGESTED_QUESTIONS, isPaymentMethod, QUICK_ENTRY_EXAMPLES } from '../src/api/types';
 import { fileFromUri } from '../src/utils/upload';
@@ -804,6 +805,44 @@ test('an empty or inverted period yields no bars and no peak', () => {
 
   const inverted = buildSpendTrend({ from: iso(2026, 9, 7), to: iso(2026, 9, 1), daily: [] });
   assert.equal(inverted.bars.length, 0);
+});
+
+section('Accounts and payment methods');
+
+test('a new entry starts on the bank account, not Cash', () => {
+  const accounts = [
+    { id: 'cash', type: 'cash' as const },
+    { id: 'bank', type: 'bank' as const },
+  ];
+  assert.equal(defaultAccount(accounts)?.id, 'bank');
+  assert.equal(defaultAccount([{ id: 'cash', type: 'cash' as const }])?.id, 'cash');
+  assert.equal(defaultAccount([]), undefined);
+});
+
+test('the method follows the account: UPI can never come out of Cash', () => {
+  assert.equal(fitMethod({ type: 'cash' }, 'upi'), 'cash');
+  assert.equal(fitMethod({ type: 'bank' }, 'cash'), 'upi');
+  assert.equal(fitMethod({ type: 'bank' }, 'debit_card'), 'debit_card');
+  assert.equal(fitMethod({ type: 'credit_card' }, 'upi'), 'credit_card');
+  assert.equal(fitMethod({ type: 'bank' }, undefined, 'net_banking'), 'net_banking');
+  assert.equal(fitMethod({ type: 'bank' }), 'upi');
+  assert.deepEqual(methodsFor({ type: 'cash' }), ['cash']);
+});
+
+section('Most-used categories');
+
+test('ranks by how often a category was used, recency breaking ties', () => {
+  const history = [
+    { categoryId: 'chai' },
+    { categoryId: 'petrol' },
+    { categoryId: 'swiggy' },
+    { categoryId: 'petrol' },
+    { categoryId: null },
+    { categoryId: 'swiggy' },
+    { categoryId: 'petrol' },
+  ];
+  assert.deepEqual(frequentCategoryIds(history), ['petrol', 'swiggy', 'chai']);
+  assert.deepEqual(frequentCategoryIds(history, 1), ['petrol']);
 });
 
 console.log(`\n${'='.repeat(60)}\n${passed} passed, ${failed} failed\n`);
