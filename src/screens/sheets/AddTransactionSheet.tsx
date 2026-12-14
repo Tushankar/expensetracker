@@ -48,7 +48,7 @@ import {
   type IconName,
   type SegmentOption,
 } from '@/components/ui';
-import { BalanceCorrection } from '@/components/accounts/BalanceCorrection';
+import { HOLDS_MONEY, TopUpChoices } from '@/components/accounts/TopUpChoices';
 import { ProposalPreview, QuickEntryPanel, ReceiptPanel } from '@/components/entry';
 import { AccountPicker, CategoryPicker, DatePicker, MethodPicker } from '@/screens/sheets/pickers';
 import { useUiStore, type EntrySheetState } from '@/store/uiStore';
@@ -136,12 +136,6 @@ const STEP_TITLE: Record<Exclude<Step, 'form'>, string> = {
   receipt: 'Scan a bill',
   shortfall: 'Not enough money',
 };
-
-/**
- * Accounts that hold real money and so cannot go below zero by accident. A
- * credit card is a debt that is meant to grow, and "other" could be anything.
- */
-const HOLDS_MONEY = new Set(['cash', 'bank', 'savings', 'wallet']);
 
 /** A save that was stopped because the account did not have enough in it. */
 type Shortfall = {
@@ -993,43 +987,28 @@ function EntrySheet({ sheet }: { sheet: EntrySheetState }) {
         maxHeightRatio={SHEET_HEIGHT_RATIO}
       >
         {short ? (
-          <ShortfallPanel
-            account={short}
-            accounts={accounts}
-            shortfall={shortfall}
-            availableIn={availableIn}
-            busy={saving}
-            error={error}
-            onWithdraw={async (from, amount) => {
-              try {
-                await createMutation.mutateAsync({
-                  type: 'transfer',
-                  amount,
-                  accountId: from.id,
-                  destinationAccountId: short.id,
-                  merchant: '',
-                  description: 'Cash withdrawal',
-                  paymentMethod: 'bank_transfer',
-                  date: new Date().toISOString(),
-                });
-                shortfall.retry(short.id);
-              } catch (cause) {
-                errorFeedback();
-                setError(errorMessage(cause));
-              }
-            }}
-            onBalanceSaved={(saved) => {
-              const available = availableIn(saved);
-              if (available >= shortfall.amount) shortfall.retry(saved.id);
-              else setShortfall({ ...shortfall, available });
-            }}
-            onPayFrom={(other) => {
-              setAccountPick(other.id);
-              setMethodPick(undefined);
-              shortfall.retry(other.id);
-            }}
-            onBack={() => setStep(shortfall.backTo)}
-          />
+          <View style={{ gap: theme.spacing.lg }}>
+            <Text variant="bodySm" tone="secondary">
+              {`You don't have enough in ${short.name}. Add the money first, so it never goes below ₹0.`}
+            </Text>
+            <TopUpChoices
+              account={short}
+              accounts={accounts}
+              needed={shortfall.amount - Math.max(0, shortfall.available)}
+              onDone={(topped) => {
+                const available = availableIn(topped);
+                if (available >= shortfall.amount) shortfall.retry(topped.id);
+                else setShortfall({ ...shortfall, available });
+              }}
+            />
+            <Button
+              label="Go back"
+              variant="ghost"
+              size="md"
+              fullWidth
+              onPress={() => setStep(shortfall.backTo)}
+            />
+          </View>
         ) : null}
         <View style={{ height: theme.spacing.xl }} />
       </BottomSheet>
@@ -1838,139 +1817,6 @@ function Selector({ label, value, icon, onPress }: SelectorProps) {
       </View>
       <Icon name="chevronDown" size={14} color={theme.colors.textTertiary} />
     </Pressable>
-  );
-}
-
-type ShortfallPanelProps = {
-  account: Account;
-  accounts: Account[];
-  shortfall: Shortfall;
-  availableIn: (account: Account) => number;
-  busy: boolean;
-  error?: string;
-  onWithdraw: (from: Account, amount: number) => void;
-  onBalanceSaved: (account: Account) => void;
-  onPayFrom: (account: Account) => void;
-  onBack: () => void;
-};
-
-/**
- * What to do when an expense is bigger than what is in the account.
- *
- * The usual reason is that Paisa never knew the real balance — every account
- * starts at ₹0 — so setting it comes first. Then the two things that happen in
- * life: you took cash out of the bank, or you actually paid from somewhere else.
- * Nothing is saved until one of them is chosen.
- */
-function ShortfallPanel({
-  account,
-  accounts,
-  shortfall,
-  availableIn,
-  busy,
-  error,
-  onWithdraw,
-  onBalanceSaved,
-  onPayFrom,
-  onBack,
-}: ShortfallPanelProps) {
-  const theme = useTheme();
-  const missing = shortfall.amount - Math.max(0, shortfall.available);
-
-  // Cash usually comes out of the bank, so offer that withdrawal when one can cover it.
-  const bank =
-    account.type === 'cash'
-      ? accounts.find(
-          (entry) =>
-            entry.id !== account.id &&
-            (entry.type === 'bank' || entry.type === 'savings') &&
-            entry.balance >= missing,
-        )
-      : undefined;
-
-  // Anywhere else that can pay the whole amount; a credit card always can.
-  const others = accounts.filter(
-    (entry) =>
-      entry.id !== account.id &&
-      (entry.type === 'credit_card' || availableIn(entry) >= shortfall.amount),
-  );
-
-  return (
-    <View style={{ gap: theme.spacing.lg }}>
-      <Text variant="bodySm" tone="secondary">
-        {`Saving this would take ${account.name} below ₹0. Paisa may just not know your real balance yet.`}
-      </Text>
-
-      {error ? (
-        <Text variant="caption" tone="negative">
-          {error}
-        </Text>
-      ) : null}
-
-      <GlassSurface tone="thin" radius="lg" sheen={false} style={{ padding: theme.spacing.lg }}>
-        <BalanceCorrection
-          account={account}
-          label={`How much is in ${account.name} right now?`}
-          submitLabel="Save and continue"
-          onSaved={onBalanceSaved}
-        />
-      </GlassSurface>
-
-      {bank ? (
-        <Button
-          label={`Took ${formatINR(missing)} out of ${bank.name}`}
-          leftIcon="cash"
-          variant="secondary"
-          size="md"
-          fullWidth
-          loading={busy}
-          onPress={() => onWithdraw(bank, missing)}
-          accessibilityHint={`Records a cash withdrawal from ${bank.name}, then saves this expense`}
-        />
-      ) : null}
-
-      {others.length > 0 ? (
-        <View style={{ gap: theme.spacing.sm }}>
-          <Text variant="overline" tone="tertiary">
-            Or pay from
-          </Text>
-          {others.map((other) => (
-            <Pressable
-              key={other.id}
-              disabled={busy}
-              onPress={() => {
-                tapFeedback();
-                onPayFrom(other);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Pay from ${other.name}, ${formatINR(other.balance)}`}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.md,
-                minHeight: 56,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radius.md,
-                backgroundColor: pressed ? theme.colors.surfaceStrong : theme.colors.surfaceMuted,
-              })}
-            >
-              <IconTile name={toIconName(other.icon)} size="sm" />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="labelSm" numberOfLines={1}>
-                  {other.name}
-                </Text>
-                <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                  {other.type === 'credit_card' ? 'Card payment' : `${formatINR(other.balance)} available`}
-                </Text>
-              </View>
-              <Icon name="chevronRight" size={16} color={theme.colors.textTertiary} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-
-      <Button label="Go back" variant="ghost" size="md" fullWidth onPress={onBack} />
-    </View>
   );
 }
 
