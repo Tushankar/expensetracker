@@ -118,10 +118,13 @@ export function HomeScreen() {
   });
   const budgetsQuery = useBudgets(range.monthKey);
   const upcomingQuery = useUpcomingRecurring(14, 3);
+  // A day is too narrow a window for "Recent": one coffee would be the whole
+  // list. On Today the list keeps the month's latest rows instead.
+  const recentRange = selection.period === 'today' ? monthRange : range;
   const recentQuery = useTransactionList({
     limit: RECENT_COUNT,
-    from: range.from,
-    to: range.to,
+    from: recentRange.from,
+    to: recentRange.to,
   });
   const categories = useCategoryMap();
   const unreadQuery = useUnreadCount();
@@ -271,7 +274,9 @@ export function HomeScreen() {
   const budgetMonthName = budgetMonthLabel.split(' ')[0] ?? budgetMonthLabel;
   // The budget is always a month's. When the period on screen is not that
   // month, the caption has to name which month the bar belongs to.
-  const periodIsMonth = selection.period === 'month' || selection.period === 'last';
+  // Today always sits inside the current month, so its budget is "this month's".
+  const periodIsMonth =
+    selection.period === 'month' || selection.period === 'last' || selection.period === 'today';
   const overallBudget = budgetsQuery.data?.overall ?? null;
 
   // The quieter figure under the big one: the month while the headline is a
