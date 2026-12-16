@@ -181,6 +181,11 @@ export type SpendingSlabProps = {
   /** "Spent in September", "Spent this week". Doubles as the period control. */
   headline: string;
   comparisonLabel: string;
+  /**
+   * A quieter second figure under the big one — "₹12,400 this month" while the
+   * headline is today's — so the wider picture is never a tap away.
+   */
+  context?: { amount: Paise; label: string } | null;
   onPeriodPress: () => void;
   budget: BudgetProgress | null;
   budgetMonth?: string;
@@ -198,6 +203,7 @@ export function SpendingSlab({
   previousSpent,
   headline,
   comparisonLabel,
+  context,
   onPeriodPress,
   budget,
   budgetMonth,
@@ -260,6 +266,23 @@ export function SpendingSlab({
           }}
         />
       </FadeUp>
+
+      {context ? (
+        <FadeUp delay={190} style={{ marginTop: 2 }}>
+          <RNText
+            numberOfLines={1}
+            accessibilityLabel={`${formatINR(context.amount, { showPaise: true })} ${context.label}`}
+            style={{ fontSize: 15 }}
+          >
+            <RNText style={{ color: ink, fontFamily: theme.fontFamily.semibold }}>
+              {formatINR(context.amount)}
+            </RNText>
+            <RNText style={{ color: muted, fontFamily: theme.fontFamily.regular }}>
+              {` ${context.label}`}
+            </RNText>
+          </RNText>
+        </FadeUp>
+      ) : null}
 
       {deltaText ? (
         <FadeUp delay={260} style={styles.deltaWrap}>

@@ -81,11 +81,31 @@ export function HomeScreen() {
   const openAddSheet = useUiStore((state) => state.openAddSheet);
   const showToast = useUiStore((state) => state.showToast);
 
-  const [selection, setSelection] = useState<PeriodSelection>({
-    period: 'month',
-  });
+  /**
+   * The period someone picked from the sheet. Null until they do: Home then
+   * chooses for them — today's spending once anything has gone out today, the
+   * month on a day nothing has, since "₹0 spent today" answers nothing.
+   */
+  const [chosen, setChosen] = useState<PeriodSelection | null>(null);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeSession, setRangeSession] = useState(0);
+
+  // Today and this month are always fetched: one decides the automatic period,
+  // and each is the other's small second line under the figure.
+  const todayRange = useMemo(() => periodRange('today'), []);
+  const monthRange = useMemo(() => periodRange('month'), []);
+  const todayQuery = useSummary({ from: todayRange.from, to: todayRange.to });
+  const monthQuery = useSummary({ from: monthRange.from, to: monthRange.to });
+  const todaySpent = todayQuery.data?.expense ?? 0;
+  const autoPeriod = todaySpent > 0 ? 'today' : 'month';
+  // Held on the skeleton until today's total is known, so the figure does not
+  // land on the month and then jump to today a moment later.
+  const deciding = chosen === null && todayQuery.isLoading;
+
+  const selection = useMemo<PeriodSelection>(
+    () => chosen ?? { period: autoPeriod },
+    [chosen, autoPeriod],
+  );
 
   const range = useMemo(() => periodRange(selection), [selection]);
   const headline = useMemo(() => spendingHeadline(selection), [selection]);
@@ -168,6 +188,8 @@ export function HomeScreen() {
     peopleSummaryQuery.isRefetching;
 
   const refresh = useCallback(() => {
+    void todayQuery.refetch();
+    void monthQuery.refetch();
     void summaryQuery.refetch();
     void previousQuery.refetch();
     void accountsQuery.refetch();
@@ -176,6 +198,8 @@ export function HomeScreen() {
     void upcomingQuery.refetch();
     void peopleSummaryQuery.refetch();
   }, [
+    todayQuery,
+    monthQuery,
     summaryQuery,
     previousQuery,
     accountsQuery,
@@ -250,6 +274,16 @@ export function HomeScreen() {
   const periodIsMonth = selection.period === 'month' || selection.period === 'last';
   const overallBudget = budgetsQuery.data?.overall ?? null;
 
+  // The quieter figure under the big one: the month while the headline is a
+  // day or a week, and today while it is the month — but only when today has
+  // something in it.
+  const slabContext =
+    (selection.period === 'today' || selection.period === 'week') && monthQuery.data
+      ? { amount: monthQuery.data.expense, label: 'this month' }
+      : selection.period === 'month' && todaySpent > 0
+        ? { amount: todaySpent, label: 'today' }
+        : null;
+
   return (
     <>
       <Screen
@@ -277,7 +311,9 @@ export function HomeScreen() {
           onSearchPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
         >
           <QueryState
-            isLoading={!periodSummary && (summaryQuery.isLoading || accountsQuery.isLoading)}
+            isLoading={
+              deciding || (!periodSummary && (summaryQuery.isLoading || accountsQuery.isLoading))
+            }
             error={headlineError}
             onRetry={refresh}
             fill={false}
@@ -289,6 +325,7 @@ export function HomeScreen() {
                 previousSpent={periodSummary.previousSpent}
                 headline={headline.headline}
                 comparisonLabel={headline.comparison}
+                context={slabContext}
                 onPeriodPress={openRangeSheet}
                 budget={overallBudget}
                 budgetMonth={periodIsMonth ? undefined : budgetMonthName}
@@ -473,7 +510,7 @@ export function HomeScreen() {
         value={selection}
         onClose={() => setRangeOpen(false)}
         onApply={(next) => {
-          setSelection(next);
+          setChosen(next);
           setRangeOpen(false);
         }}
       />

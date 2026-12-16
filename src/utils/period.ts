@@ -8,7 +8,7 @@ import { monthLabel, monthRangeLabel } from './date';
  * utility reaching back into a component for a type is the dependency pointing
  * the wrong way.
  */
-export type Period = 'week' | 'month' | 'last' | '3m' | '6m' | 'year' | 'custom';
+export type Period = 'today' | 'week' | 'month' | 'last' | '3m' | '6m' | 'year' | 'custom';
 
 export type PeriodSelection = {
   period: Period;
@@ -32,6 +32,9 @@ export const EXTRA_PERIODS: readonly { value: Period; label: string }[] = [
 ];
 
 export const ALL_PERIODS: readonly { value: Period; label: string }[] = [
+  // Only in the sheet: a chip row of "Today" on Activity or Insights would be a
+  // window too narrow to say much. Home is where a single day is worth a figure.
+  { value: 'today', label: 'Today' },
   ...PRIMARY_PERIODS.filter((option) => option.value !== 'custom'),
   ...EXTRA_PERIODS,
 ];
@@ -127,6 +130,18 @@ export function periodRange(selection: PeriodSelection | Period, now: Date = new
     typeof selection === 'string' ? { period: selection } : selection;
 
   switch (value.period) {
+    case 'today': {
+      const yesterday = addDays(now, -1);
+      return {
+        from: startOfDay(now).toISOString(),
+        to: endOfDay(now).toISOString(),
+        label: 'Today',
+        previousFrom: startOfDay(yesterday).toISOString(),
+        previousTo: endOfDay(yesterday).toISOString(),
+        monthKey: monthKeyOf(now),
+      };
+    }
+
     case 'week': {
       const from = startOfWeek(now);
       const to = endOfDay(addDays(from, 6));
@@ -241,6 +256,8 @@ export function spendingHeadline(
   const month = monthNameOf(range.monthKey);
 
   switch (selection.period) {
+    case 'today':
+      return { headline: 'Spent today', comparison: 'yesterday' };
     case 'week':
       return { headline: 'Spent this week', comparison: 'last week' };
     case 'month':
